@@ -1,6 +1,15 @@
 import { pointStageReminder, updatePoint } from "@gap/engine";
 import { FLOW_POSITIONS, SAMPLING_TYPES, reportOnlyAllowed, type FlowPosition, type SamplingPlan, type SamplingPoint, type SamplingType } from "@gap/process-model";
 import { METHOD_LABEL, NOT_ON_DIAGRAM, POSITION_NOT_SET, STATUS_TEXT, SLOT_LABEL, TYPE_LABEL, checkPoint, tableOrder, typeCode, unitsPerBatch, usesSampleSizeMethod, stepOf } from "@gap/sampling";
+
+/**
+ * The Type option's words: the short code the flow figure prints, then the full name, so the table can be matched to the figure. The code is
+ * left out when the name already says it ("PPQ enhanced sampling", "In-process control (IPC)"); the option read "PPQ PPQ enhanced sampling".
+ */
+const typeOption = (t: SamplingType): string => {
+  const code = typeCode(t);
+  return TYPE_LABEL[t].includes(code) ? TYPE_LABEL[t] : `${code} ${TYPE_LABEL[t]}`;
+};
 import { useMemo } from "react";
 import { useProjectStage } from "../stage-ui";
 import { PointRiskLinks } from "./RiskLinks";
@@ -160,15 +169,26 @@ function PointRow({ plan, point, selected, highlighted, onHighlight, onSelect, r
           <option value="">Not chosen ({typeCode(undefined)})</option>
           {SAMPLING_TYPES.map((t) => (
             <option key={t} value={t}>
-              {typeCode(t)} {TYPE_LABEL[t]}
+              {typeOption(t)}
             </option>
           ))}
         </select>
-        <input
+        <textarea
           // Keyed by the stored text so a change made elsewhere (the interview form) replaces what is shown.
+          // A text box that wraps and grows instead of a one-line input: a long test name ("Visible particles, sub-visible particles and
+          // container closure integrity") was cut off in the box and could only be read in full under Open.
           key={point.attribute}
           defaultValue={point.attribute}
+          rows={Math.min(4, Math.max(1, Math.ceil(point.attribute.length / 32)))}
+          className="pt-what"
           placeholder="Not named"
+          // The test name is one line of text, so Enter saves it (as leaving the box does) instead of starting a new line.
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          }}
           aria-label={`What is tested at ${point.id}`}
           data-testid={`row-what-${point.id}`}
           onBlur={(e) => {

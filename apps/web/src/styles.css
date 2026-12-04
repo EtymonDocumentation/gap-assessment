@@ -2849,9 +2849,16 @@ details > summary {
 .sampling-points td > select + input {
   margin-top: 0.25rem;
 }
-.sampling-points td > select + input {
+.sampling-points td > select + .pt-what {
+  display: block;
   width: 100%;
   min-width: 14rem;
+  margin-top: 0.25rem;
+  padding: 4px 8px;
+  resize: vertical;
+  /* Grows with the text where the browser supports it; elsewhere the rows set from the text length apply. */
+  field-sizing: content;
+  max-height: 7.5em;
 }
 .sampling-points tbody th {
   white-space: nowrap;

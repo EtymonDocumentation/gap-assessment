@@ -242,6 +242,24 @@ test("the Type select in the points table can go back to Not chosen", async ({ p
   await expect(page.getByTestId("status-SP-002")).toContainText(/incomplete/i);
   await sel.selectOption("ipc");
   await expect(sel).toHaveValue("ipc");
+  // The short code is shown once: the option once read "PPQ PPQ enhanced sampling".
+  const options = await sel.locator("option").allTextContents();
+  expect(options).toContain("PPQ enhanced sampling");
+  expect(options).toContain("REL Release testing");
+  expect(options.some((o) => /\b(\w+) \1\b/.test(o))).toBe(false);
+});
+
+test("a long What is tested text wraps in the points table and Enter saves it", async ({ page }) => {
+  await openDemoPlan(page);
+  const box = page.getByTestId("row-what-SP-002");
+  const long = "Visible particles, sub-visible particles and container closure integrity by dye ingress";
+  await box.fill(long);
+  await box.press("Enter");
+  await expect(box).not.toBeFocused();
+  await expect(page.getByTestId("row-what-SP-002")).toHaveValue(long);
+  // Nothing is cut off: the box is as tall as its text needs.
+  const fits = await page.getByTestId("row-what-SP-002").evaluate((el) => el.scrollHeight <= el.clientHeight + 2);
+  expect(fits).toBe(true);
 });
 
 for (const scheme of ["light", "dark"] as const) {
