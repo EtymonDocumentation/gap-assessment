@@ -12,7 +12,7 @@ import { isValidContentPath, unitDef } from "@gap/process-model";
 import { describe, expect, it } from "vitest";
 import { content, demos, rawContent } from "../index";
 
-type Mut = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Mut = Record<string, any>;
 
 // ------------------------------------------------------------------ helpers
 

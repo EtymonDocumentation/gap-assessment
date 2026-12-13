@@ -97,7 +97,7 @@ export function TrdEditor({ d, initialTab, initialShow, initialQuestion, initial
     // An address that names a question goes to that question (the interview scrolls to it and puts the cursor there), not to the top. That is why
     // this calls landAtTop() itself instead of useLandAtTop(d.id), which would always scroll back to the top after the interview had jumped.
     if (!initialQuestion) landAtTop();
-  }, [d.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d.id]);
   // The question an Open items entry points to. Used once: choosing a tab by hand drops it, so the Interview tab does not jump back to it later.
   const [jump, setJump] = useState<string | undefined>(initialQuestion);
   const run: Run = (fn, status) => {

@@ -75,7 +75,6 @@ export function TrdSteps({ d, run }: { d: TrdDocument; run: Run }) {
       if (fresh.length) setExplicit({ ...explicit, ...Object.fromEntries(fresh.map((id) => [id, true])) });
     }
     known.current = ids;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.steps]);
   const isOpen = (id: string) => explicit[id] ?? filter !== "all";
   const [pendingRemove, setPendingRemove] = useState<TrdStep | null>(null);

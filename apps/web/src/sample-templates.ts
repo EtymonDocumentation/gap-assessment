@@ -1,8 +1,8 @@
-import { FIXTURE_FILES, FIXTURE_LABELS, type FixtureKey } from "@gap/docx/src/fixtures";
-import macroUrl from "../../../packages/docx/fixtures/brightwater-macro.docm?url";
-import outlineUrl from "../../../packages/docx/fixtures/brightwater-outline.pdf?url";
-import tagsUrl from "../../../packages/docx/fixtures/brightwater-tags.docx?url";
-import templateUrl from "../../../packages/docx/fixtures/brightwater-template.docx?url";
+import { FIXTURE_FILES, FIXTURE_LABELS, type FixtureKey } from "@gap/docx/fixtures";
+import macroUrl from "@gap/docx/fixtures/brightwater-macro.docm?url";
+import outlineUrl from "@gap/docx/fixtures/brightwater-outline.pdf?url";
+import tagsUrl from "@gap/docx/fixtures/brightwater-tags.docx?url";
+import templateUrl from "@gap/docx/fixtures/brightwater-template.docx?url";
 
 /** The four fictional Brightwater sample templates. Only their addresses are imported here; the files load when asked for. */
 export const SAMPLE_TEMPLATES: { key: FixtureKey; fileName: string; name: string; url: string }[] = [

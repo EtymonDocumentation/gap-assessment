@@ -1,5 +1,5 @@
 import type { DocumentTagData, SamplingTagData, TagData, TemplateAnalysis, TemplateMode } from "@gap/docx";
-import { BUILTIN_TEMPLATE_VERSION } from "@gap/docx/src/version";
+import { BUILTIN_TEMPLATE_VERSION } from "@gap/docx/version";
 import { optionalSectionTitle, rematchTrdMapping, setGapUnplacedChoice, setTrdUnplacedChoice, TRD_TO_COMPLETE_TEXT, trdHeadingPlan, trdHeadingsToComplete, trdLeftOut, trdUnitsOf, UNPLACED_LABEL, withAddedBack, type Assessment, type ContentBundle, type DocModel, type TrdUnitInfo, type UnplacedChoice, type UnplacedChoices } from "@gap/engine";
 import type { DocumentExport, Project, TemplateRecord, TrdDocument } from "@gap/process-model";
 import { useEffect, useMemo, useState } from "react";

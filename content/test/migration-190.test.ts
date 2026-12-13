@@ -23,21 +23,21 @@ import { kit, q, T1 } from "../../packages/engine/test/helpers";
  *     cannot be verified), so a later change to TBD handling cannot silently change what a migrated file means.
  */
 
-const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>;
 
 /** Every entry object of a raw project file, with the dotted path the entry carries. */
-function rawEntries(raw: Record<string, any>): any[] { // eslint-disable-line @typescript-eslint/no-explicit-any
-  const out: any[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const take = (fields: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
-    for (const e of Object.values<any>(fields ?? {})) out.push(e); // eslint-disable-line @typescript-eslint/no-explicit-any
+function rawEntries(raw: Record<string, any>): any[] {
+  const out: any[] = [];
+  const take = (fields: any) => {
+    for (const e of Object.values<any>(fields ?? {})) out.push(e);
   };
   take(raw.scope);
   for (const side of ["source", "target"]) {
     const m = raw.processes?.[side];
     take(m?.site?.fields);
-    for (const uo of Object.values<any>(m?.unitOperations ?? {})) { // eslint-disable-line @typescript-eslint/no-explicit-any
+    for (const uo of Object.values<any>(m?.unitOperations ?? {})) {
       take(uo.fields);
-      for (const coll of Object.values<any>(uo.collections ?? {})) for (const item of Object.values<any>(coll)) take(item.fields); // eslint-disable-line @typescript-eslint/no-explicit-any
+      for (const coll of Object.values<any>(uo.collections ?? {})) for (const item of Object.values<any>(coll)) take(item.fields);
     }
   }
   return out;
@@ -47,7 +47,7 @@ function rawEntries(raw: Record<string, any>): any[] { // eslint-disable-line @t
  * Writes a current project the way a 1.8.0 build stored it: a TBD with no details at all was an "unknown" entry.
  * (A TBD that names an owner, a due date, a note or a best guess was already a TBD in 1.8.0 and stays one.)
  */
-function asVersion180(p: unknown): Record<string, any> { // eslint-disable-line @typescript-eslint/no-explicit-any
+function asVersion180(p: unknown): Record<string, any> {
   const raw = json(p);
   raw.schemaVersion = "1.8.0";
   for (const e of rawEntries(raw)) {

@@ -19,7 +19,7 @@ import { content as realContent } from "../../../content/index";
 
 const ACTOR: Actor = { name: "Alex Example (fictional)", role: "MSAT engineer", at: "2026-11-10T09:00:00.000Z" };
 const empty = (): Project => emptyProject({ title: "Facility schema test (fictional)", actor: ACTOR, contentRefs: realContent.versions });
-const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>;
 
 const area = (id: string, over: Partial<FacilityArea> = {}): FacilityArea => ({ id, name: `Room ${id} (fictional)`, stepKeys: [], createdAt: ACTOR.at, updatedAt: ACTOR.at, ...over });
 const refuses = (f: unknown, message: RegExp) => {

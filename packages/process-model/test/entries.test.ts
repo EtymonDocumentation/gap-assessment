@@ -496,7 +496,7 @@ describe("paths and entry helpers", () => {
 
 describe("parseProject", () => {
   const demo = buildDemoProject(realContent, demos["arx-217"]);
-  const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>;
 
   it("round-trips the demo project through JSON without loss", () => {
     expect(demo.sources.length).toBeGreaterThan(50);
@@ -520,7 +520,7 @@ describe("parseProject", () => {
     expect(JSON.stringify(raw)).toBe(snapshot);
   });
 
-  const mutated = (edit: (raw: Record<string, any>) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const mutated = (edit: (raw: Record<string, any>) => void) => {
     const raw = json(pair(base(), "fill.pump", "rotary_piston", "peristaltic"));
     edit(raw);
     return raw;
@@ -613,7 +613,7 @@ describe("parseProject", () => {
 
   it("reports at most 20 issues", () => {
     const raw = mutated((r) => {
-      for (const e of Object.values(r.scope) as Record<string, any>[]) e.sourceIds = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+      for (const e of Object.values(r.scope) as Record<string, any>[]) e.sourceIds = [];
       for (let i = 0; i < 30; i++) r.scope[`extra${i}`] = { ...r.scope.modality, id: `x${i}`, path: `scope.extra${i}`, sourceIds: [] };
     });
     const issues = issuesOf(raw);

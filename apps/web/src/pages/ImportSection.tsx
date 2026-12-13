@@ -86,7 +86,6 @@ export function ImportSection() {
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetId, openId]);
   // Keep the open project's own copy fresh (it is the one that is edited).
   useEffect(() => {

@@ -32,7 +32,7 @@ const COMMENT = {
 
 /** The demo as a 1.9.0 file that went through the review workflow. */
 function oldFile() {
-  const raw = JSON.parse(JSON.stringify(buildDemoProject(content, demos["arx-217"]))) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const raw = JSON.parse(JSON.stringify(buildDemoProject(content, demos["arx-217"]))) as Record<string, any>;
   raw.schemaVersion = "1.9.0";
   delete raw.stepScope;
   raw.document = {

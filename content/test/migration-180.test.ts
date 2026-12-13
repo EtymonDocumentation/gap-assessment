@@ -8,7 +8,7 @@ import { kit } from "../../packages/engine/test/helpers";
  * be filled in for the user.
  */
 
-const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>;
 
 function oldFile() {
   const raw = json(kit.v(kit.base(), "fill.pump", "source", "rotary_piston"));

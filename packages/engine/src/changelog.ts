@@ -291,8 +291,8 @@ function sourceNames(project: Project, ids: unknown): string {
 }
 
 function overlayDiff(before: unknown, after: unknown): { before: string; after: string } {
-  const b = (isObj(before) ? before : {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const a = (isObj(after) ? after : {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const b = (isObj(before) ? before : {}) as Record<string, any>;
+  const a = (isObj(after) ? after : {}) as Record<string, any>;
   const STATUS: Record<string, string> = { open: "Open", in_progress: "In progress", closed: "Closed", accepted_no_action: "Accepted, no action" };
   const parts: [string, string, string][] = [];
   const push = (name: string, x: string, y: string) => {
@@ -301,7 +301,7 @@ function overlayDiff(before: unknown, after: unknown): { before: string; after: 
   push("Status", STATUS[b.status] ?? NONE, STATUS[a.status] ?? NONE);
   push("Owner", b.owner ?? NONE, a.owner ?? NONE);
   push("Notes", b.notes ?? NONE, a.notes ?? NONE);
-  const sev = (o: any) => (o.severityOverride ? `${o.severityOverride.value} (${o.severityOverride.justification})` : NONE); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const sev = (o: any) => (o.severityOverride ? `${o.severityOverride.value} (${o.severityOverride.justification})` : NONE);
   push("Severity", sev(b), sev(a));
   return { before: parts.map(([n, x]) => `${n}: ${x}`).join("; ") || NONE, after: parts.map(([n, , y]) => `${n}: ${y}`).join("; ") || NONE };
 }

@@ -33,10 +33,10 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const NOW = "2026-11-03T09:00:00.000Z";
 const ACTOR: Actor = { name: "A. Tester (fictional)", role: "QA", at: NOW };
-const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>;
 
 /** The arx-217 demo written the way a 1.28.0 build stored it, with the given RU stage (undefined = unanswered) and optional old TRD text. */
-function oldFile(ruStage: string | undefined, trdText?: string): Record<string, any> { // eslint-disable-line @typescript-eslint/no-explicit-any
+function oldFile(ruStage: string | undefined, trdText?: string): Record<string, any> {
   const raw = json(buildDemoProject(content, demos["arx-217"]));
   const fields = raw.processes.target.site.fields;
   if (ruStage === undefined) delete fields.programStage;

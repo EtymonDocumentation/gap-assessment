@@ -40,7 +40,7 @@ const COMMENT = {
 
 /** A project file as a 1.9.0 build stored it, with a revision and a reviewer comment. */
 function oldStoredFile() {
-  const p = JSON.parse(JSON.stringify(sampleProject("Old reviewed project (fictional)"))) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const p = JSON.parse(JSON.stringify(sampleProject("Old reviewed project (fictional)"))) as Record<string, any>;
   p.schemaVersion = "1.9.0";
   delete p.stepScope;
   p.document = { revisions: [REVISION], comments: [COMMENT], exports: [] };

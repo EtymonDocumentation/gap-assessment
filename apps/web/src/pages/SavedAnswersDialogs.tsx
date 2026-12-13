@@ -123,7 +123,7 @@ export function ApplyAnswersDialog({ initialId, onClose, onApplied }: { initialI
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
   // Every applicable row starts ticked (the product owner's decision): the author unticks, rather than ticks, what they do not want.
-  useEffect(() => setTicked(keysReady(rows)), [setId, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setTicked(keysReady(rows)), [setId, ready]);
 
   const applicable = rows.filter((r) => r.state === "ready");
   const skipped = rows.filter((r) => r.state !== "ready");

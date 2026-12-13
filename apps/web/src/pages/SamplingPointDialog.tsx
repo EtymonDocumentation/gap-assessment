@@ -103,7 +103,6 @@ export function NumField({
   // Follow the outside value when it changes by other means (for example "use updated table"), not while typing.
   useEffect(() => {
     if (shown(parse(text)) !== shown(value)) setText(shown(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
   return (
     <label className="field">

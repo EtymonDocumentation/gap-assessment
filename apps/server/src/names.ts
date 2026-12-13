@@ -16,7 +16,6 @@ export function isSourceId(value: unknown): value is string {
 // digits Windows also treats as device names (com¹, lpt³).
 const RESERVED = /^(con|prn|aux|nul|conin\$|conout\$|clock\$|com[0-9¹²³]|lpt[0-9¹²³])$/i;
 // Also zero-width and right-to-left override characters, which can make "evil‮fdp.exe" look like a PDF.
-// eslint-disable-next-line no-control-regex
 const BAD_CHARS = /[\u0000-\u001f\u007f-\u009f<>:"/\\|?*​-‏‪-‮⁦-⁩﻿]/g;
 const MAX_NAME = 120;
 
@@ -47,7 +46,6 @@ export function safeName(input: string): string {
 
 /** The name as shown back to the user: control characters removed, length capped. */
 export function displayName(input: string): string {
-  // eslint-disable-next-line no-control-regex
   return input.normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g, "").trim().slice(0, 255) || "file";
 }
 
@@ -59,7 +57,6 @@ export function safeContentType(input: string | undefined): string {
 
 // Direction-override and zero-width characters can make "evil‮fdp.exe" look like a PDF; path separators would
 // make a label read as a path in the download name.
-// eslint-disable-next-line no-control-regex
 const LABEL_BAD = /[\u0000-\u001f\u007f-\u009f/\\\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
 export const MAX_LABEL = 200;
 

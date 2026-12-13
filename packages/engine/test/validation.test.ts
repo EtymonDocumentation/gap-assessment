@@ -26,8 +26,8 @@ import { ACTOR, makeKit, q, rng, withEntry, rawContent } from "./helpers";
 
 const act = (key: string, label: string, extra: Record<string, unknown> = {}) => ({ key, label, description: `${label} description (fictional).`, ...extra });
 
-function fixtureRaw(mutate?: (r: Record<string, any>) => void): RawContent { // eslint-disable-line @typescript-eslint/no-explicit-any
-  const raw: Record<string, any> = { // eslint-disable-line @typescript-eslint/no-explicit-any
+function fixtureRaw(mutate?: (r: Record<string, any>) => void): RawContent {
+  const raw: Record<string, any> = {
     catalog: {
       catalog: { id: "fixture", version: "1.0.0" },
       stageGroups: [{ key: "fixture_group", label: "Fixture group", description: "Both fixture unit operations.", unitOperations: ["fill_x", "cap_x"] }],

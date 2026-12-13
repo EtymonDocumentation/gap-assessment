@@ -21,7 +21,7 @@ const PROJECT_ID = "5f0c8a52-3f5e-4d7e-9a41-0a1b2c3d4e5f";
 
 /** A project file as a 1.8.0 build stored it, with one Unknown entry and the old log record saying so. */
 function oldStoredFile() {
-  const p = JSON.parse(JSON.stringify(sampleProject("Old stored project (fictional)"))) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const p = JSON.parse(JSON.stringify(sampleProject("Old stored project (fictional)"))) as Record<string, any>;
   p.schemaVersion = "1.8.0";
   p.scope.modality = {
     id: "ent-old-modality",

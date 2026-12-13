@@ -778,7 +778,6 @@ function QuestionCard({
     headingFocusKey = null;
     if (byLink) focusPanel(current.side);
     else headingRef.current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current.key, nonce]);
 
   // Previous / next question: the nearest instance of another question (the other side of this one is on this card).

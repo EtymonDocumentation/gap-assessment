@@ -400,20 +400,20 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
     pendingNode.current = undefined;
     const n = map.nodes.find((x) => x.id === id);
     if (n && nodeIsOpenable(n)) openNode(n);
-  }, [map, follow.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [map, follow.status]);
   // A link to this page that names another view (same page, new address) switches the view.
   // A view named only by the address is remembered like a click on its radio button, so the next visit without an address opens it too.
   useEffect(() => {
     if (initialView && initialView !== view) setViewState(initialView);
     if (initialView) writeView(projectId, d.id, initialView);
     else if (initialNode) writeView(projectId, d.id, /^(area:|unplaced$)/.test(initialNode) ? "areas" : "process");
-  }, [initialView, initialNode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [initialView, initialNode]);
   // The list comes back on one question at a time when that is how it was left.
   useEffect(() => {
     if (restored.current || follow.status === "loading") return;
     restored.current = true;
     if (view === "list" && !initialQuestion && !initialNode && readOne(projectId, d.id)) startOne(last);
-  }, [follow.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [follow.status]);
   /** The one line that says what a run follows, so a short run is not a surprise. */
   const runLine = (label: string): string =>
     [
@@ -429,7 +429,7 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
     if (current) writeLast(projectId, d.id, current.key);
     // The heading takes the focus on each move, so a keyboard or screen reader user lands on the new question.
     if (one) (ended ? endRef.current : headingRef.current)?.focus();
-  }, [one, idx, ended]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [one, idx, ended]);
 
   // ---- a link from the Open items tab: show everything (and More detail when the question is one), then go to the question
   useEffect(() => {

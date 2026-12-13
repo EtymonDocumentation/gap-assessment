@@ -32,7 +32,7 @@ export function ExpectedStudiesPage() {
   // The ticks being edited. They start from the list in force and start again whenever a version is saved or removed.
   const [picked, setPicked] = useState<Set<string>>(() => new Set(inForce));
   const forceKey = inForce.join("|");
-  useEffect(() => setPicked(new Set(inForce)), [forceKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setPicked(new Set(inForce)), [forceKey]);
   const [reason, setReason] = useState("");
   const [find, setFind] = useState("");
   const [msg, setMsg] = useState("");

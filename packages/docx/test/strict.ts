@@ -28,7 +28,6 @@ export function parseStrict(name: string, text: string): Document {
   if (!doc || !doc.documentElement) throw new Error(`${name} has no root element`);
   if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error(`${name} contains a DOCTYPE or ENTITY`);
   // Characters that are not allowed in XML 1.0.
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/.test(text)) throw new Error(`${name} contains a character that XML does not allow`);
   return doc;
 }

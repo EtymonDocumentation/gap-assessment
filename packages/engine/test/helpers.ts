@@ -154,7 +154,7 @@ export type Kit = ReturnType<typeof makeKit>;
 export const kit = makeKit(realContent);
 export { realContent as content, rawContent };
 
-type Mutable = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Mutable = Record<string, any>;
 
 /** Deep clone of the raw YAML content, ready to be broken or tweaked. */
 export function cloneRaw(): RawContent & Mutable {

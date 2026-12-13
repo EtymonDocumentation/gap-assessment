@@ -166,7 +166,7 @@ test("a saved Commercial project gets a stage check; choosing the stage again cl
   await page.goto("./");
   await openDemo(page, "arx", "#/");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export project (JSON)" }).click()]);
-  const raw = JSON.parse(readFileSync((await download.path()) as string, "utf8")) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const raw = JSON.parse(readFileSync((await download.path()) as string, "utf8")) as Record<string, any>;
   // The project as a 1.28.0 build saved it: Commercial was the closest to PPQ that could be chosen.
   raw.schemaVersion = "1.28.0";
   raw.meta.title = "Saved before PPQ (fictional)";

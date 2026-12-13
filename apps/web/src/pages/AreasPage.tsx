@@ -73,7 +73,7 @@ export function AreasPage({ params }: { params: URLSearchParams }) {
   // A link from the empty state's "Add the first area" lands with the cursor in the name box.
   useEffect(() => {
     if (params.get("add") === "1") nameRef.current?.focus();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const back = fromTrd ? href("/trd", { trd: fromTrd, tab: "interview", view: "areas", unit }) : href("/interview", { view: "areas", unit });
   const here = (u: FacilityUnit) => {
@@ -257,7 +257,7 @@ function AreaCard({ area: a, all, steps, onGone }: { area: FacilityArea; all: re
     setInside(a.insideAreaId ?? "");
     setNote(a.note ?? "");
     setPicked(new Set(a.stepKeys));
-  }, [a.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [a.updatedAt]);
 
   const blocked = useMemo(() => new Set([a.id, ...descendants(all, a.id)]), [all, a.id]);
   const parents = all.filter((x) => !blocked.has(x.id));

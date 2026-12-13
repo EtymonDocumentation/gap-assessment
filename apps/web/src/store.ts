@@ -493,7 +493,7 @@ export function useContent(): ContentBundle {
   const stage = useStore((s) => (s.project ? projectStage(s.project) : undefined));
   const project = useStore.getState().project;
   // The bundle is staged for the sending site's state (validated or not) and the project stage, so every text and label in the app uses the right wording.
-  return useMemo(() => stagedContent(project ? effectiveContent(content, project) : content, validated, stage), [custom, validated, stage]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => stagedContent(project ? effectiveContent(content, project) : content, validated, stage), [custom, validated, stage]);
 }
 
 /** The stage-aware wording of the open project: both stage labels, the source column header and the category labels. */

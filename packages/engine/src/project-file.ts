@@ -576,7 +576,7 @@ export async function replaceProjectFromFile(existing: Project, incoming: Projec
   const saved = await saveVersion(existing, actor, `Saved before the project was replaced from the file ${fileName}. Reason: ${reason.trim()}`);
   const before = holdsText(holdsOf(existing));
   const after = holdsText(holdsOf(incoming));
-  const { versionHistory: _fileHistory, ...content } = incoming; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const { versionHistory: _fileHistory, ...content } = incoming;
   const project: Project = {
     ...content,
     // The project keeps what makes it THIS project: its id, name and who made it, and the history that holds the way back.

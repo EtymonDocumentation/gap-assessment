@@ -33,7 +33,6 @@ export function HelpTip({ label, text }: { label: string; text: string }) {
   // Second pass once the width is known, so the height used for "above or below" is the real one.
   useLayoutEffect(() => {
     if (open && pos) place();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, pos?.width]);
 
   useEffect(() => {

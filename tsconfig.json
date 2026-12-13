@@ -3,6 +3,7 @@
   "include": [
     "types/**/*.d.ts",
     "test-support/**/*",
+    "tests/**/*",
     "packages/*/src/**/*",
     "packages/*/test/**/*",
     "content/*.ts",

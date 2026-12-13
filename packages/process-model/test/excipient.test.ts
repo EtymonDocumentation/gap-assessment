@@ -21,7 +21,7 @@ import { content as realContent } from "../../../content/index";
 
 const ACTOR: Actor = { name: "Alex Example (fictional)", role: "MSAT engineer", at: "2026-11-09T09:00:00.000Z" };
 const empty = (): Project => emptyProject({ title: "Excipient schema test (fictional)", actor: ACTOR, contentRefs: realContent.versions });
-const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>;
 
 const entry = (path: string, over: Partial<Entry> = {}): Entry => ({ id: "ent_1", path, status: "established", value: "x", sourceIds: ["src_1"], recordedBy: ACTOR.name, recordedAt: ACTOR.at, revision: 1, ...over });
 const line = (facts: Record<string, Entry> = {}) => ({

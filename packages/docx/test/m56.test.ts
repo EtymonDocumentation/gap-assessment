@@ -20,10 +20,10 @@ vi.setConfig({ testTimeout: 60000 });
  */
 
 function convertedProject() {
-  const raw = JSON.parse(JSON.stringify(buildDemoProject(content, demos["arx-217"]))) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const raw = JSON.parse(JSON.stringify(buildDemoProject(content, demos["arx-217"]))) as Record<string, any>;
   raw.schemaVersion = "1.8.0";
-  const take = (fields: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
-    for (const e of Object.values<any>(fields ?? {})) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const take = (fields: any) => {
+    for (const e of Object.values<any>(fields ?? {})) {
       if (e.status === "tbd" && Object.keys(e.tbd ?? {}).length === 0) {
         e.status = "unknown";
         delete e.tbd;
@@ -34,9 +34,9 @@ function convertedProject() {
   for (const side of ["source", "target"]) {
     const m = raw.processes[side];
     take(m.site.fields);
-    for (const uo of Object.values<any>(m.unitOperations)) { // eslint-disable-line @typescript-eslint/no-explicit-any
+    for (const uo of Object.values<any>(m.unitOperations)) {
       take(uo.fields);
-      for (const coll of Object.values<any>(uo.collections)) for (const item of Object.values<any>(coll)) take(item.fields); // eslint-disable-line @typescript-eslint/no-explicit-any
+      for (const coll of Object.values<any>(uo.collections)) for (const item of Object.values<any>(coll)) take(item.fields);
     }
   }
   return parseProject(raw, { now: "2026-10-21T08:00:00.000Z" });

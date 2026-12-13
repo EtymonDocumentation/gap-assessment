@@ -95,7 +95,7 @@ export function ExcipientInterview({ a, initialShow, initialQuestion, onAdded }:
     if (current) seen(current);
     // The heading takes the focus on each move, so a keyboard or screen reader user lands on the new question.
     if (one) (ended ? endRef.current : headingRef.current)?.focus();
-  }, [one, idx, ended]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [one, idx, ended]);
 
   // ---- a link from the Open items tab: show everything, then go to the question
   useEffect(() => {

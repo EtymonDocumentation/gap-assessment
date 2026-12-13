@@ -11,9 +11,9 @@ import { content } from "../index";
 
 const T0 = "2026-10-01T09:00:00.000Z";
 const ACTOR: Actor = { name: "Alex Example (fictional)", role: "MSAT engineer", at: T0 };
-const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>;
 
-type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Raw = Record<string, any>;
 
 let counter = 0;
 function entry(path: string, value: unknown, extra: Raw = {}): Raw {

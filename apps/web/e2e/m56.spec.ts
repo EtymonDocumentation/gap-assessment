@@ -132,15 +132,15 @@ test("an old project (schema 1.8.0, with Unknown answers) converts on import and
 
   // Write the project the way a 1.8.0 build stored it: a TBD with no details at all was an Unknown entry.
   project.schemaVersion = "1.8.0";
-  const entries: any[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const take = (fields: any) => entries.push(...Object.values<any>(fields ?? {})); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const entries: any[] = [];
+  const take = (fields: any) => entries.push(...Object.values<any>(fields ?? {}));
   take(project.scope);
   for (const side of ["source", "target"]) {
     const m = project.processes[side];
     take(m.site.fields);
-    for (const uo of Object.values<any>(m.unitOperations)) { // eslint-disable-line @typescript-eslint/no-explicit-any
+    for (const uo of Object.values<any>(m.unitOperations)) {
       take(uo.fields);
-      for (const coll of Object.values<any>(uo.collections)) for (const item of Object.values<any>(coll)) take(item.fields); // eslint-disable-line @typescript-eslint/no-explicit-any
+      for (const coll of Object.values<any>(uo.collections)) for (const item of Object.values<any>(coll)) take(item.fields);
     }
   }
   let unknowns = 0;

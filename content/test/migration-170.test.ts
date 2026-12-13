@@ -9,7 +9,7 @@ import { kit } from "../../packages/engine/test/helpers";
  * 1.8.0 -> 1.9.0 step (see migration-190.test.ts), because the answer was retired.
  */
 
-const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>;
 
 function oldFile() {
   let p = kit.ask(kit.base(), "fill.pump", "target", { kind: "tbd" });

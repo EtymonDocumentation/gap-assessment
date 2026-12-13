@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it } from "vitest";
 import { customKeyFromLabel, emptyProject, ImportError, isCustomKey, isValidCustomKey, parseProject, SCHEMA_VERSION } from "@gap/process-model";
 

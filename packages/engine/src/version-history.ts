@@ -93,7 +93,7 @@ function hash64(s: string): string {
 
 /** The project as a version holds it: everything except the history itself (a version never contains the other versions). */
 export function withoutHistory(project: Project): Omit<Project, "versionHistory"> {
-  const { versionHistory: _history, ...rest } = project; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const { versionHistory: _history, ...rest } = project;
   return rest;
 }
 

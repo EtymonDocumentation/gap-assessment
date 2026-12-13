@@ -400,7 +400,7 @@ const MIGRATIONS: { from: string; to: string; migrate: Migrate }[] = [
     from: "1.1.0",
     to: "1.2.0",
     migrate: (raw) => {
-      const next = structuredClone(raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const next = structuredClone(raw) as Record<string, any>;
       next.schemaVersion = "1.2.0";
       const fixEntry = (e: any) => {
         const v = e?.verification;
@@ -734,23 +734,23 @@ export const STEP_ORDER_AT_1130: readonly (readonly [key: string, label: string]
 ];
 
 function migrateTo1130(raw: Record<string, unknown>, now: string): Record<string, unknown> {
-  const next = structuredClone(raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const next = structuredClone(raw) as Record<string, any>;
   next.schemaVersion = "1.13.0";
   const log: Record<string, unknown>[] = [];
-  const plans: any[] = Array.isArray(next.sampling?.plans) ? next.sampling.plans : []; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const customLabels = new Map<string, string>((Array.isArray(next.custom?.unitOperations) ? next.custom.unitOperations : []).map((u: any) => [String(u.key), String(u.label ?? u.key)])); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const plans: any[] = Array.isArray(next.sampling?.plans) ? next.sampling.plans : [];
+  const customLabels = new Map<string, string>((Array.isArray(next.custom?.unitOperations) ? next.custom.unitOperations : []).map((u: any) => [String(u.key), String(u.label ?? u.key)]));
   const rankOf = new Map(STEP_ORDER_AT_1130.map(([k], i) => [k, i]));
   const labelOf = new Map(STEP_ORDER_AT_1130);
   const special = new Set(["finished_product", "none", "custom_step"]);
   for (const plan of plans) {
     if (Array.isArray(plan.steps)) continue; // already has steps (a hand-edited file): keep them
-    const points: any[] = Array.isArray(plan.points) ? plan.points : []; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const points: any[] = Array.isArray(plan.points) ? plan.points : [];
     const used: string[] = [];
     for (const p of points) if (typeof p.unitOp === "string" && !special.has(p.unitOp) && !used.includes(p.unitOp)) used.push(p.unitOp);
     // Catalog steps in process order; the project's own unit operations after them, in the order the points first used them.
     used.sort((a, b) => (rankOf.get(a) ?? 1000 + used.indexOf(a)) - (rankOf.get(b) ?? 1000 + used.indexOf(b)));
     plan.steps = used.map((uo, i) => ({ id: `ST-${String(i + 1).padStart(2, "0")}`, unitOp: uo, label: labelOf.get(uo) ?? customLabels.get(uo) ?? uo }));
-    const stepOf = new Map<string, string>(plan.steps.map((s: any) => [s.unitOp, s.id])); // eslint-disable-line @typescript-eslint/no-explicit-any
+    const stepOf = new Map<string, string>(plan.steps.map((s: any) => [s.unitOp, s.id]));
     let placed = 0;
     for (const p of points) {
       const id = stepOf.get(p.unitOp);
@@ -766,7 +766,7 @@ function migrateTo1130(raw: Record<string, unknown>, now: string): Record<string
       path: `sampling.${plan.id}`,
       detail: `Process steps built from the points (schema 1.13.0): ${plan.steps.length} step${plan.steps.length === 1 ? "" : "s"}, ${placed} point${placed === 1 ? "" : "s"} placed on a step with the position not set. The other ${points.length - placed} stay "Not on the diagram".`,
       before: {},
-      after: { steps: plan.steps.map((s: any) => s.label) }, // eslint-disable-line @typescript-eslint/no-explicit-any
+      after: { steps: plan.steps.map((s: any) => s.label) },
     });
   }
   next.changeLog = [...(Array.isArray(next.changeLog) ? next.changeLog : []), ...log];
@@ -796,7 +796,7 @@ function stageNamedBy(text: string): string | undefined {
 }
 
 /** What an old TRD detail field read as: the author's own text over the project's pulled one. Empty when it held nothing. */
-function trdDetailText(f: any): string { // eslint-disable-line @typescript-eslint/no-explicit-any
+function trdDetailText(f: any): string {
   if (f?.override) return f.override.status === "established" && typeof f.override.display === "string" ? f.override.display.trim() : "";
   const p = f?.pulled;
   if (!p || p.status !== "established") return "";
@@ -815,16 +815,16 @@ function trdDetailText(f: any): string { // eslint-disable-line @typescript-esli
  *  3. A sampling plan's run type was always "ppq"; the plan's purpose now follows the project stage, so the field goes.
  */
 function migrateTo1290(raw: Record<string, unknown>, now: string): Record<string, unknown> {
-  const next = structuredClone(raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const next = structuredClone(raw) as Record<string, any>;
   next.schemaVersion = "1.29.0";
   const log: Record<string, unknown>[] = [];
   const fields = next.processes?.target?.site?.fields;
-  const answered = (e: any) => e?.status === "established" && typeof e.value === "string"; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const answered = (e: any) => e?.status === "established" && typeof e.value === "string";
   let differed = false;
 
   // 2. The TRD form's own stage.
   for (const d of Array.isArray(next.trd?.documents) ? next.trd.documents : []) {
-    const idx = Array.isArray(d.details) ? d.details.findIndex((f: any) => f?.key === "programStage") : -1; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const idx = Array.isArray(d.details) ? d.details.findIndex((f: any) => f?.key === "programStage") : -1;
     if (idx < 0) continue;
     const text = trdDetailText(d.details[idx]);
     d.details.splice(idx, 1);
@@ -868,12 +868,12 @@ function migrateTo1290(raw: Record<string, unknown>, now: string): Record<string
 }
 
 function migrateTo190(raw: Record<string, unknown>, now: string): Record<string, unknown> {
-  const next = structuredClone(raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const next = structuredClone(raw) as Record<string, any>;
   next.schemaVersion = "1.9.0";
   const log: Record<string, unknown>[] = [];
-  const convert = (fields: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const convert = (fields: any) => {
     if (!fields || typeof fields !== "object") return;
-    for (const e of Object.values<any>(fields)) { // eslint-disable-line @typescript-eslint/no-explicit-any
+    for (const e of Object.values<any>(fields)) {
       if (!e || typeof e !== "object") continue;
       // A verification can only name the status it verified; unknown entries could not be verified, but a stray record is mapped too.
       if (e.verification?.status === "unknown") e.verification.status = "tbd";
@@ -896,10 +896,10 @@ function migrateTo190(raw: Record<string, unknown>, now: string): Record<string,
   for (const side of ["source", "target"]) {
     const model = next.processes?.[side];
     convert(model?.site?.fields);
-    for (const uo of Object.values<any>(model?.unitOperations ?? {})) { // eslint-disable-line @typescript-eslint/no-explicit-any
+    for (const uo of Object.values<any>(model?.unitOperations ?? {})) {
       convert(uo?.fields);
-      for (const coll of Object.values<any>(uo?.collections ?? {})) { // eslint-disable-line @typescript-eslint/no-explicit-any
-        for (const item of Object.values<any>(coll ?? {})) convert(item?.fields); // eslint-disable-line @typescript-eslint/no-explicit-any
+      for (const coll of Object.values<any>(uo?.collections ?? {})) {
+        for (const item of Object.values<any>(coll ?? {})) convert(item?.fields);
       }
     }
   }
@@ -909,10 +909,10 @@ function migrateTo190(raw: Record<string, unknown>, now: string): Record<string,
 }
 
 function migrateTo1120(raw: Record<string, unknown>, now: string): Record<string, unknown> {
-  const next = structuredClone(raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const next = structuredClone(raw) as Record<string, any>;
   next.schemaVersion = "1.12.0";
   const log: Record<string, unknown>[] = [];
-  const plans: any[] = Array.isArray(next.sampling?.plans) ? next.sampling.plans : []; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const plans: any[] = Array.isArray(next.sampling?.plans) ? next.sampling.plans : [];
   for (const plan of plans) {
     plan.parties = Array.isArray(plan.parties) ? plan.parties : [];
     plan.agencyRequests = Array.isArray(plan.agencyRequests) ? plan.agencyRequests : [];
@@ -943,7 +943,7 @@ function migrateTo1120(raw: Record<string, unknown>, now: string): Record<string
 }
 
 function migrateTo1100(raw: Record<string, unknown>, now: string): Record<string, unknown> {
-  const next = structuredClone(raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const next = structuredClone(raw) as Record<string, any>;
   next.schemaVersion = "1.10.0";
   next.stepScope = next.stepScope ?? { excluded: [] };
   const doc = (next.document ??= { exports: [] });
@@ -991,9 +991,9 @@ function remapEntryPath(path: string): string {
 }
 
 function migrateTo160(raw: Record<string, unknown>): Record<string, unknown> {
-  const next = structuredClone(raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const next = structuredClone(raw) as Record<string, any>;
   next.schemaVersion = "1.6.0";
-  const original = structuredClone(raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const original = structuredClone(raw) as Record<string, any>;
 
   for (const side of ["source", "target"] as const) {
     const model = next.processes?.[side];

@@ -187,8 +187,8 @@ describe("range comparator (process parameter, R-PARAM-RANGE)", () => {
 
   it("prefers the SU validated range over the PAR when both are recorded", () => {
     const k = customKit((raw) => {
-      const mixSpeed = Object.values(raw.questionFiles as Record<string, any>) // eslint-disable-line @typescript-eslint/no-explicit-any
-        .flatMap((f) => f.questions as any[]) // eslint-disable-line @typescript-eslint/no-explicit-any
+      const mixSpeed = Object.values(raw.questionFiles as Record<string, any>)
+        .flatMap((f) => f.questions as any[])
         .find((x) => x.id === "comp.mixing_speed");
       mixSpeed.input.sourceFields = ["classification", "setPoint", "nor", "par", "validatedRange", "rangeBasis"];
     });
@@ -221,8 +221,8 @@ describe("scale comparator", () => {
 
     it("equivalent is reachable when both sides hold a NOR (modified copy of the question)", () => {
       const k = customKit((raw) => {
-        const files = Object.values(raw.questionFiles as Record<string, any>); // eslint-disable-line @typescript-eslint/no-explicit-any
-        const bs = files.flatMap((f) => f.questions as any[]).find((x) => x.id === "comp.batch_size"); // eslint-disable-line @typescript-eslint/no-explicit-any
+        const files = Object.values(raw.questionFiles as Record<string, any>);
+        const bs = files.flatMap((f) => f.questions as any[]).find((x) => x.id === "comp.batch_size");
         bs.input.sourceFields = ["setPoint", "nor", "par", "rangeBasis"];
       });
       const p = k.par(k.base(), "comp.batch_size", "source", { setPoint: L(100), nor: rng(90, 110, "L"), par: rng(80, 120, "L"), rangeBasis: "PPQ" });
@@ -852,7 +852,7 @@ describe("regulatory note rules", () => {
 
   it("never appears on equivalent or information_required rows, even when every rule is flagged", () => {
     const k = customKit((raw) => {
-      for (const file of Object.values(raw.ruleFiles) as any[]) for (const r of file.rules) r.regulatory = true; // eslint-disable-line @typescript-eslint/no-explicit-any
+      for (const file of Object.values(raw.ruleFiles) as any[]) for (const r of file.rules) r.regulatory = true;
     });
     let p = k.pair(k.base(), "fill.pump", "rotary_piston", "rotary_piston"); // equivalent
     p = k.unk(p, "comp.mixer", "source"); // information required

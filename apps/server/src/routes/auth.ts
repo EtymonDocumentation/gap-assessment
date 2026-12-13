@@ -30,7 +30,6 @@ const signupSchema = z.object({
   displayName: z
     .string({ error: "Enter your name." })
     .trim()
-    // eslint-disable-next-line no-control-regex
     .regex(/^[^\u0000-\u001f\u007f]{1,80}$/, "Your name must be 1 to 80 characters."),
   password: z.string({ error: "Choose a password." }),
 });

@@ -65,7 +65,7 @@ export function ExcipientEditor({ a, initialTab, initialShow, initialQuestion, i
   useEffect(() => setSpecLine(initialLine), [initialLine]);
   useEffect(() => {
     if (!initialQuestion) landAtTop();
-  }, [a.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [a.id]);
 
   const open = useMemo(() => excipientOpenItems(project, a), [project, a]);
   const count = open.length;

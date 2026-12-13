@@ -6,6 +6,18 @@
   "main": "index.ts",
   "types": "index.ts",
   "dependencies": {
-    "@gap/engine": "^0.1.0"
+    "@gap/engine": "^0.1.0",
+    "@gap/process-model": "^1.0.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.ts",
+      "default": "./index.ts"
+    },
+    "./ai-reading": {
+      "types": "./ai-reading/index.ts",
+      "default": "./ai-reading/index.ts"
+    },
+    "./package.json": "./package.json"
   }
 }

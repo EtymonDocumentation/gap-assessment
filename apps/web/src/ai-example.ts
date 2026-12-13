@@ -20,7 +20,7 @@ export async function buildAiExample(): Promise<{ session: ImportSession; file: 
   if (!res.ok) throw new Error(`the example file could not be loaded (${res.status})`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   // The recording is a separate download, only fetched when someone asks for the example.
-  const [m, { exampleTrdReading }] = await Promise.all([loadDocx(), import("@gap/content/ai-reading/index")]);
+  const [m, { exampleTrdReading }] = await Promise.all([loadDocx(), import("@gap/content/ai-reading")]);
   const read = m.readUpload(bytes, EXAMPLE_TRD_FILE);
   const base = sessionFromOther(read, content.catalog, trdImportSynonyms);
   const { session, skipped } = overlayAiReading(base, exampleTrdReading);
@@ -43,7 +43,7 @@ export async function buildAiSamplingExample(): Promise<{ session: SamplingImpor
   const res = await fetch(EXAMPLE_SAMPLING_URL);
   if (!res.ok) throw new Error(`the example file could not be loaded (${res.status})`);
   const bytes = new Uint8Array(await res.arrayBuffer());
-  const [m, { exampleSamplingReading }] = await Promise.all([loadDocx(), import("@gap/content/ai-reading/index")]);
+  const [m, { exampleSamplingReading }] = await Promise.all([loadDocx(), import("@gap/content/ai-reading")]);
   const read = m.readUpload(bytes, EXAMPLE_SAMPLING_FILE);
   const steps = content.catalog.unitOperations.map((u) => ({ key: u.key, label: u.label }));
   const base = samplingSessionFromOther(read, { syn: samplingImportSynonyms, steps, tests: samplingSuggestions.candidates });
@@ -67,7 +67,7 @@ export async function buildAiGapExample(): Promise<{ session: GapImportSession; 
   const res = await fetch(EXAMPLE_GAP_URL);
   if (!res.ok) throw new Error(`the example file could not be loaded (${res.status})`);
   const bytes = new Uint8Array(await res.arrayBuffer());
-  const [m, { exampleGapReading }] = await Promise.all([loadDocx(), import("@gap/content/ai-reading/index")]);
+  const [m, { exampleGapReading }] = await Promise.all([loadDocx(), import("@gap/content/ai-reading")]);
   const read = m.readUpload(bytes, EXAMPLE_GAP_FILE);
   const base = gapSessionFromOther(read, content, gapImportSynonyms);
   const { session, skipped } = overlayGapAiReading(base, exampleGapReading, { content, syn: gapImportSynonyms });

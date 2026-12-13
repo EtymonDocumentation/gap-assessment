@@ -444,7 +444,6 @@ function Register({ a, evals, onEdit }: { a: RiskAssessment; evals: Evals; onEdi
       if (!ly) return -1;
       return lx.localeCompare(ly) || x.id.localeCompare(y.id);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a, evals, filter, sort]);
 
   return (

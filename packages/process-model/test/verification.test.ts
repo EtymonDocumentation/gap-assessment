@@ -31,7 +31,7 @@ const REVIEWER: Actor = { name: "A. Reviewer (fictional)", role: "QA", at: T1 };
 const T2 = "2026-10-03T08:00:00.000Z";
 
 const recorded = () => v(newProject(), "comp.vessel_type", "source", "stainless_tank");
-const json = (p: Project) => JSON.parse(JSON.stringify(p)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const json = (p: Project) => JSON.parse(JSON.stringify(p)) as Record<string, any>;
 
 describe("verification states", () => {
   it("is unverified until someone verifies", () => {

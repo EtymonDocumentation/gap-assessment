@@ -39,7 +39,6 @@ export function RiskMethod({ a, run }: { a: RiskAssessment; run: Run }) {
       return;
     }
     setDraft(a.config ? configToDraft(a.config) : null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfgKey]);
 
   const scored = a.items.filter((i) => !scoreIsEmpty(i.initial) || !scoreIsEmpty(i.residual)).length;
@@ -66,7 +65,7 @@ export function RiskMethod({ a, run }: { a: RiskAssessment; run: Run }) {
 
   // The library is read here too (not only in the Library card below) so the note about a newer library version can show.
   const lib = useRiskMethods();
-  useEffect(() => void lib.load(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void lib.load(), []);
   const libEntry = a.config?.libraryRef ? lib.items.find((m) => m.id === a.config!.libraryRef!.id) : undefined;
   const status = libraryStatus(a.config, libEntry);
   const [updating, setUpdating] = useState(false);
@@ -791,7 +790,7 @@ function QualitativeEditor({ d, edit }: { d: D<"qualitative">; edit: Edit<D<"qua
 
 function Library({ a, run, apply }: { a: RiskAssessment; run: Run; apply: (c: RiskConfig | null, label: string, status: string, forceAsk?: boolean) => void }) {
   const lib = useRiskMethods();
-  useEffect(() => void lib.load(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void lib.load(), []);
   const [pick, setPick] = useState("");
   const [name, setName] = useState("");
   const [version, setVersion] = useState("");

@@ -7,7 +7,7 @@ const T0 = "2026-10-01T09:00:00.000Z";
 const ACTOR: Actor = { name: "Alex Example (fictional)", role: "MSAT engineer", at: T0 };
 
 const empty = (): Project => emptyProject({ title: "Document state test (fictional)", actor: ACTOR, contentRefs: realContent.versions });
-const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const json = (p: unknown) => JSON.parse(JSON.stringify(p)) as Record<string, any>;
 
 const REVISION = {
   number: 1,
@@ -257,7 +257,7 @@ describe("migration to 1.5.0: per-gap notes and omitted sections", () => {
 });
 
 describe("invalid document data is rejected with a useful message", () => {
-  const bad = (edit: (raw: Record<string, any>) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const bad = (edit: (raw: Record<string, any>) => void) => {
     const raw = exported();
     edit(raw);
     return issuesOf(raw).join("\n");
