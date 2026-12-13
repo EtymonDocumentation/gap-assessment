@@ -18,4 +18,5 @@ export * from "./trd-writeups";
 export * from "./trd-image";
 export * from "./mbr";
 export * from "./saved-answers";
+export * from "./modules";
 export * from "./version";

@@ -4,20 +4,7 @@ import { mbrLibraryBlockSchema } from "@gap/process-model";
 import { z } from "zod";
 import { HttpError, sendJson, sendNoContent, type Ctx, type Route } from "../http";
 import { MAX_LIBRARY_BODY_BYTES, MAX_LIBRARY_ITEMS, requireRoomForItem } from "../limits";
-import { notFound, parseBody, userPath } from "./util";
-
-/** The module key an account needs to keep batch-record step blocks (the MBR library) on the server. */
-export const MBR_MODULE = "mbr";
-
-/**
- * The batch-record module is a paid add-on: an account without it gets a plain refusal. (Hiding the menu in the web app is only a
- * convenience; this is the check that counts.)
- */
-export function requireMbrModule(ctx: Ctx): void {
-  if (!ctx.user.plan.modules.includes(MBR_MODULE)) {
-    throw new HttpError(403, "module-not-included", "This account does not include the batch record module.");
-  }
-}
+import { notFound, parseBody, requireModule, userPath } from "./util";
 
 // A block id is the readable id of the library ("filling_run"). The check keeps anything but letters, digits and underscores out of
 // the file name, so the id can be used as the file name directly.
@@ -38,7 +25,7 @@ export const mbrBlockRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireMbrModule(ctx);
+      requireModule(ctx, "mbr");
       const { store } = ctx.app;
       const folder = userPath(ctx, "mbr-blocks");
       const blocks: unknown[] = [];
@@ -60,7 +47,7 @@ export const mbrBlockRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireMbrModule(ctx);
+      requireModule(ctx, "mbr");
       const id = blockIdParam(ctx);
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       if (body.block.id !== id) throw new HttpError(400, "invalid", "The block id in the address and in the block differ.");
@@ -80,7 +67,7 @@ export const mbrBlockRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireMbrModule(ctx);
+      requireModule(ctx, "mbr");
       const id = blockIdParam(ctx);
       const { store } = ctx.app;
       await store.withLock(`mbr-blocks:${ctx.user.id}`, async () => {

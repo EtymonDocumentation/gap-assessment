@@ -6,8 +6,7 @@ import { z } from "zod";
 import { HttpError, MAX_JSON_BYTES, sendJson, sendNoContent, type Ctx, type Route } from "../http";
 import { MAX_PROJECTS, requireRoomForItem } from "../limits";
 import { isId } from "../names";
-import { MBR_MODULE } from "./mbr-blocks";
-import { idParam, notFound, parseBody, userPath } from "./util";
+import { idParam, notFound, parseBody, requireModule, userPath } from "./util";
 
 interface ProjectFile {
   id: string;
@@ -22,22 +21,15 @@ const updateSchema = z.object({
   baseRevision: z.number({ error: "baseRevision must be a number." }).int("baseRevision must be a whole number.").min(1, "baseRevision must be 1 or more."),
 });
 
-/** The module key an account needs to keep TRD documents inside its projects. */
-export const TRD_MODULE = "trd";
-
 /**
  * A TRD lives inside the project file, so the server-side check for the TRD module is made where the project is saved: a project
  * that holds TRD documents is refused for an account without the module (the menu being hidden in the web app is only a
  * convenience). A project with no TRD documents is never affected.
  */
-function requireTrdModuleForProject(ctx: Ctx, project: Project): void {
-  if (project.trd.documents.length > 0 && !ctx.user.plan.modules.includes(TRD_MODULE)) {
-    throw new HttpError(403, "module-not-included", "This account does not include the TRD module, and the project holds a TRD.");
-  }
+function requireProjectModules(ctx: Ctx, project: Project): void {
+  if (project.trd.documents.length > 0) requireModule(ctx, "trd", "This account does not include the TRD module, and the project holds a TRD.");
   // Likewise a project that holds batch records needs the batch record module (the data is refused, not dropped).
-  if (project.mbr.records.length > 0 && !ctx.user.plan.modules.includes(MBR_MODULE)) {
-    throw new HttpError(403, "module-not-included", "This account does not include the batch record module, and the project holds a batch record.");
-  }
+  if (project.mbr.records.length > 0) requireModule(ctx, "mbr", "This account does not include the batch record module, and the project holds a batch record.");
 }
 
 /** Runs the shared project check; its message names what is wrong with the file. */
@@ -88,7 +80,7 @@ export const projectRoutes: Route[] = [
       // A project can be large (figures and attached documents), so it gets the large body limit; everything else gets the small one.
       const body = parseBody(createSchema, await ctx.json(MAX_JSON_BYTES));
       const project = checkProject(body.project);
-      requireTrdModuleForProject(ctx, project);
+      requireProjectModules(ctx, project);
       const id = randomUUID();
       const file: ProjectFile = { id, revision: 1, updatedAt: new Date().toISOString(), project };
       // The count and the write happen together, so two quick requests cannot both take the last place.
@@ -122,7 +114,7 @@ export const projectRoutes: Route[] = [
       const id = idParam(ctx);
       const body = parseBody(updateSchema, await ctx.json(MAX_JSON_BYTES));
       const project = checkProject(body.project);
-      requireTrdModuleForProject(ctx, project);
+      requireProjectModules(ctx, project);
       let saved: ProjectFile | undefined;
       // Read, compare and write as one step, so two computers cannot both win with the same base revision.
       await ctx.app.store.update<ProjectFile | null>(userPath(ctx, "projects", `${id}.json`), null, (current) => {

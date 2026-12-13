@@ -3,7 +3,8 @@ import { createStore, del, set, values } from "idb-keyval";
 import { create } from "zustand";
 import * as api from "./server/api";
 import { SERVER_MODE } from "./server/mode";
-import { afterSessionEnds, remoteStorage, useSession } from "./server/session-store";
+import { afterSessionEnds, remoteStorage } from "./server/session-store";
+import { moduleAllowedNow } from "./module-access";
 
 /**
  * The Plan subsections library: reusable text blocks (a sample-handling paragraph, a deviation note) that a plan can copy in.
@@ -100,7 +101,7 @@ export const useSubsectionLibrary = /* @__PURE__ */ create<State>((setState, get
   },
 
   async ensure(items) {
-    if (SERVER_MODE && !(remoteStorage() && useSession.getState().user?.plan.modules.includes("sampling"))) return;
+    if (SERVER_MODE && !(remoteStorage() && moduleAllowedNow("sampling"))) return;
     try {
       await getState().load();
       for (const t of items) if (!getState().items.some((x) => x.id === t.id)) await getState().save(t);

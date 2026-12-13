@@ -53,7 +53,8 @@ import { TourHost } from "./tour";
 import { ConflictDialog, ServerGate, useIsRemote } from "./server/ServerUi";
 import { SERVER_MODE } from "./server/mode";
 import { useSession } from "./server/session-store";
-import { useExcipientAllowed, useMbrAllowed, useRiskAllowed, useTrdAllowed } from "./risk-module";
+import { useModuleAllowed } from "./module-access";
+import { moduleInfo, moduleOfPath, type ModuleId } from "@gap/process-model";
 import { ExcipientLibraryPage } from "./pages/ExcipientLibraryPage";
 import { ExcipientPage } from "./pages/ExcipientPage";
 import { useStore } from "./store";
@@ -64,11 +65,12 @@ import { VersionBanner } from "./version-ui";
  * open: asking for a project to open a page that can never open was a detour to a dead end (EOU-41). It also says what still works and links
  * back to Home, so the page is not the end of the road (EOU-42). The first sentence is the same for every module.
  */
-function ModuleNotIncluded({ testId, title, module }: { testId: string; title: string; module: string }) {
+function ModuleNotIncluded({ id }: { id: ModuleId }) {
+  const m = moduleInfo(id);
   return (
-    <section className="card stack" data-testid={testId}>
-      <h1>{title}</h1>
-      <p>This account does not include the {module} module. Ask the administrator to add it.</p>
+    <section className="card stack" data-testid={`${id}-not-included`}>
+      <h1>{m?.pageTitle ?? id}</h1>
+      <p>This account does not include the {m?.pageName ?? id} module. Ask the administrator to add it.</p>
       <p className="muted">Everything else in your account works as before. Home shows the documents you can start.</p>
       <p>
         <a className="btn" href={href("/")}>
@@ -79,13 +81,8 @@ function ModuleNotIncluded({ testId, title, module }: { testId: string; title: s
   );
 }
 
-const SamplingNotIncluded = () => <ModuleNotIncluded testId="sampling-not-included" title="Sampling plan" module="sampling" />;
 /** A template's "Match your headings" page for the TRD. It works without an open project (it then lists the whole TRD write-up library). */
 const TRD_MATCH_PATH = /^\/templates\/([^/]+)\/trd-match$/;
-const TrdNotIncluded = () => <ModuleNotIncluded testId="trd-not-included" title="Technical requirements document (TRD)" module="TRD" />;
-const MbrNotIncluded = () => <ModuleNotIncluded testId="mbr-not-included" title="Batch record" module="batch record" />;
-const RiskNotIncluded = () => <ModuleNotIncluded testId="risk-not-included" title="Risk assessment" module="risk" />;
-const ExcipientNotIncluded = () => <ModuleNotIncluded testId="excipient-not-included" title="Excipient assessment" module="excipient" />;
 
 /** In server mode the app opens behind the sign-in page; the static build (GitHub Pages) has no sign-in and no network calls. */
 export function App() {
@@ -103,14 +100,13 @@ function AppShell() {
   const route = useRoute();
   const remote = SERVER_MODE && useIsRemote();
   const { ready, project, error, status, init, clearError } = useStore();
-  // The sampling module is always on in the static demo. On the server it needs the "sampling" module on the account; the menu
-  // entry is hidden without it, and the server refuses the data calls too.
-  const modules = useSession((s) => s.user?.plan.modules);
-  const samplingAllowed = !SERVER_MODE || !!modules?.includes("sampling");
-  const riskAllowed = useRiskAllowed();
-  const trdAllowed = useTrdAllowed();
-  const mbrAllowed = useMbrAllowed();
-  const excipientAllowed = useExcipientAllowed();
+  // A module is always on in the static demo. On the server it needs the module on the account; the menu entry is hidden without it,
+  // and the server refuses the data calls too.
+  const samplingAllowed = useModuleAllowed("sampling");
+  const riskAllowed = useModuleAllowed("risk");
+  const trdAllowed = useModuleAllowed("trd");
+  const mbrAllowed = useModuleAllowed("mbr");
+  const excipientAllowed = useModuleAllowed("excipient");
 
   useEffect(() => {
     void init();
@@ -192,9 +188,9 @@ function AppShell() {
       ],
     },
   ];
-  const moduleOf = /^\/(sampling|trd|risk|mbr|excipient)(\/|$)/.exec(route.path)?.[1];
-  const notIncluded: React.ReactNode =
-    moduleOf === "excipient" && !excipientAllowed ? <ExcipientNotIncluded /> : moduleOf === "sampling" && !samplingAllowed ? <SamplingNotIncluded /> : moduleOf === "trd" && !trdAllowed ? <TrdNotIncluded /> : moduleOf === "risk" && !riskAllowed ? <RiskNotIncluded /> : moduleOf === "mbr" && !mbrAllowed ? <MbrNotIncluded /> : null;
+  const moduleOf = moduleOfPath(route.path)?.id;
+  const allowedByModule: Partial<Record<ModuleId, boolean>> = { sampling: samplingAllowed, risk: riskAllowed, trd: trdAllowed, mbr: mbrAllowed, excipient: excipientAllowed };
+  const notIncluded: React.ReactNode = moduleOf && allowedByModule[moduleOf] === false ? <ModuleNotIncluded id={moduleOf} /> : null;
   let page: React.ReactNode;
   if (!pageReady) page = <p className="muted">Loading…</p>;
   // A project page with no project open used to show Home with a one-line notice, which looked as if the menu click had done nothing. The box
@@ -215,21 +211,21 @@ function AppShell() {
   else if (route.path === "/validation") page = <ValidationPage />;
   else if (route.path === "/document") page = <DocumentPage />;
   else if (route.path === "/trd-seed") page = <TrdSeedPage />;
-  else if (route.path === "/sampling/tables") page = samplingAllowed ? <SamplingTablesPage /> : <SamplingNotIncluded />;
-  else if (route.path === "/sampling/subsections") page = samplingAllowed ? <SamplingSubsectionsPage /> : <SamplingNotIncluded />;
-  else if (route.path === "/sampling/expected") page = samplingAllowed ? <ExpectedStudiesPage /> : <SamplingNotIncluded />;
-  else if (route.path === "/sampling/import") page = samplingAllowed ? <SamplingImportPage /> : <SamplingNotIncluded />;
-  else if (route.path === "/sampling") page = samplingAllowed ? <SamplingPage params={route.params} /> : <SamplingNotIncluded />;
-  else if (route.path === "/risk/methods") page = riskAllowed ? <RiskMethodsPage /> : <RiskNotIncluded />;
-  else if (route.path === "/risk") page = riskAllowed ? <RiskPage params={route.params} /> : <RiskNotIncluded />;
-  else if (route.path === "/excipient/library") page = excipientAllowed ? <ExcipientLibraryPage /> : <ExcipientNotIncluded />;
-  else if (route.path === "/excipient") page = excipientAllowed ? <ExcipientPage params={route.params} /> : <ExcipientNotIncluded />;
-  else if (route.path === "/trd/writeups") page = trdAllowed ? <TrdLibraryPage /> : <TrdNotIncluded />;
-  else if (route.path === "/trd/import") page = trdAllowed ? <TrdImportPage /> : <TrdNotIncluded />;
-  else if (route.path === "/trd") page = trdAllowed ? <TrdPage params={route.params} /> : <TrdNotIncluded />;
-  else if (route.path === "/mbr/library") page = mbrAllowed ? <MbrLibraryPage /> : <MbrNotIncluded />;
-  else if (route.path === "/mbr/view") page = mbrAllowed ? <MbrProcessViewPage params={route.params} /> : <MbrNotIncluded />;
-  else if (route.path === "/mbr") page = mbrAllowed ? <MbrPage params={route.params} /> : <MbrNotIncluded />;
+  else if (route.path === "/sampling/tables") page = samplingAllowed ? <SamplingTablesPage /> : <ModuleNotIncluded id="sampling" />;
+  else if (route.path === "/sampling/subsections") page = samplingAllowed ? <SamplingSubsectionsPage /> : <ModuleNotIncluded id="sampling" />;
+  else if (route.path === "/sampling/expected") page = samplingAllowed ? <ExpectedStudiesPage /> : <ModuleNotIncluded id="sampling" />;
+  else if (route.path === "/sampling/import") page = samplingAllowed ? <SamplingImportPage /> : <ModuleNotIncluded id="sampling" />;
+  else if (route.path === "/sampling") page = samplingAllowed ? <SamplingPage params={route.params} /> : <ModuleNotIncluded id="sampling" />;
+  else if (route.path === "/risk/methods") page = riskAllowed ? <RiskMethodsPage /> : <ModuleNotIncluded id="risk" />;
+  else if (route.path === "/risk") page = riskAllowed ? <RiskPage params={route.params} /> : <ModuleNotIncluded id="risk" />;
+  else if (route.path === "/excipient/library") page = excipientAllowed ? <ExcipientLibraryPage /> : <ModuleNotIncluded id="excipient" />;
+  else if (route.path === "/excipient") page = excipientAllowed ? <ExcipientPage params={route.params} /> : <ModuleNotIncluded id="excipient" />;
+  else if (route.path === "/trd/writeups") page = trdAllowed ? <TrdLibraryPage /> : <ModuleNotIncluded id="trd" />;
+  else if (route.path === "/trd/import") page = trdAllowed ? <TrdImportPage /> : <ModuleNotIncluded id="trd" />;
+  else if (route.path === "/trd") page = trdAllowed ? <TrdPage params={route.params} /> : <ModuleNotIncluded id="trd" />;
+  else if (route.path === "/mbr/library") page = mbrAllowed ? <MbrLibraryPage /> : <ModuleNotIncluded id="mbr" />;
+  else if (route.path === "/mbr/view") page = mbrAllowed ? <MbrProcessViewPage params={route.params} /> : <ModuleNotIncluded id="mbr" />;
+  else if (route.path === "/mbr") page = mbrAllowed ? <MbrPage params={route.params} /> : <ModuleNotIncluded id="mbr" />;
   else if (route.path === "/builder" || route.path === "/model") page = <BuilderPage />;
   else if (route.path === "/sources") page = <SourcesPage />;
   else if (route.path === "/tbd") page = <TbdPage />;
@@ -241,7 +237,7 @@ function AppShell() {
   else if (route.path === "/guidance") page = <GuidancePage />;
   else if (route.path === "/saved-answers") page = <SavedAnswersPage />;
   else if (mappingId) page = <MappingPage id={decodeURIComponent(mappingId)} />;
-  else if (trdMatchId) page = trdAllowed ? <TrdMatchPage id={decodeURIComponent(trdMatchId)} params={route.params} /> : <TrdNotIncluded />;
+  else if (trdMatchId) page = trdAllowed ? <TrdMatchPage id={decodeURIComponent(trdMatchId)} params={route.params} /> : <ModuleNotIncluded id="trd" />;
   else page = <HomePage />;
 
   return (

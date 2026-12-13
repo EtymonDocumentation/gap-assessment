@@ -6,18 +6,11 @@ import { z } from "zod";
 import { HttpError, sendJson, sendNoContent, type Ctx, type Route } from "../http";
 import { MAX_LIBRARY_BODY_BYTES, MAX_LIBRARY_ITEMS, requireRoomForItem } from "../limits";
 import { isId } from "../names";
-import { SAMPLING_MODULE } from "./sampling-tables";
-import { assertNotChanged, baseUpdatedAtSchema, idParam, notFound, parseBody, userPath } from "./util";
+import { assertNotChanged, baseUpdatedAtSchema, idParam, notFound, parseBody, requireModule, userPath } from "./util";
 
 type Stored = Record<string, unknown> & { id: string };
 
 // The Plan subsections library is part of the sampling module, so it is gated exactly like the company sampling tables.
-function requireSamplingModule(ctx: Ctx): void {
-  if (!ctx.user.plan.modules.includes(SAMPLING_MODULE)) {
-    throw new HttpError(403, "module-not-included", "This account does not include the sampling module.");
-  }
-}
-
 // A library item is the shared shape plus the library's bookkeeping (when it was made, and its edit history, which keeps what
 // each earlier version said). Unknown extra fields are kept so a newer web app does not lose data on an older server.
 const itemSchema = subsectionLibraryItemSchema
@@ -41,7 +34,7 @@ export const subsectionRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireSamplingModule(ctx);
+      requireModule(ctx, "sampling");
       const { store } = ctx.app;
       const folder = userPath(ctx, "subsections");
       const items: Stored[] = [];
@@ -60,7 +53,7 @@ export const subsectionRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireSamplingModule(ctx);
+      requireModule(ctx, "sampling");
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       const { store } = ctx.app;
       const id = await store.withLock(`subsections:${ctx.user.id}`, async () => {
@@ -82,7 +75,7 @@ export const subsectionRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireSamplingModule(ctx);
+      requireModule(ctx, "sampling");
       const id = idParam(ctx);
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       const { store } = ctx.app;
@@ -102,7 +95,7 @@ export const subsectionRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireSamplingModule(ctx);
+      requireModule(ctx, "sampling");
       const id = idParam(ctx);
       const { store } = ctx.app;
       await store.withLock(`subsections:${ctx.user.id}`, async () => {

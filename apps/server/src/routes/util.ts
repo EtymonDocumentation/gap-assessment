@@ -1,3 +1,4 @@
+import { moduleInfo, type ModuleId } from "@gap/process-model";
 import { z } from "zod";
 import { HttpError, type Ctx } from "../http";
 import { isId } from "../names";
@@ -45,4 +46,15 @@ export function assertNotChanged(current: Record<string, unknown>, base: string 
 
 export function notFound(what: string): HttpError {
   return new HttpError(404, "not-found", `That ${what} was not found.`);
+}
+
+/**
+ * Refuses (403 module-not-included) an account whose plan lacks the module. The menu being hidden in the web app is only a
+ * convenience; this is the check that counts. `message` overrides the standard wording for a check made on stored data (a project
+ * that holds a TRD).
+ */
+export function requireModule(ctx: Ctx, id: ModuleId, message?: string): void {
+  if (!ctx.user.plan.modules.includes(id)) {
+    throw new HttpError(403, "module-not-included", message ?? `This account does not include the ${moduleInfo(id)?.refusalName ?? id}.`);
+  }
 }

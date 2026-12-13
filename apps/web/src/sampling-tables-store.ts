@@ -4,7 +4,8 @@ import { createStore, del, set, values } from "idb-keyval";
 import { create } from "zustand";
 import * as api from "./server/api";
 import { SERVER_MODE } from "./server/mode";
-import { afterSessionEnds, remoteStorage, useSession } from "./server/session-store";
+import { afterSessionEnds, remoteStorage } from "./server/session-store";
+import { moduleAllowedNow } from "./module-access";
 
 /**
  * The company sampling tables library. Like the template library it is not part of a project file: a table is a company document
@@ -104,7 +105,7 @@ export const useSamplingTables = /* @__PURE__ */ create<State>((setState, getSta
 
   async ensure(tables) {
     // On the server the library needs the sampling module; without it there is nothing to add to.
-    if (SERVER_MODE && !(remoteStorage() && useSession.getState().user?.plan.modules.includes("sampling"))) return;
+    if (SERVER_MODE && !(remoteStorage() && moduleAllowedNow("sampling"))) return;
     try {
       await getState().load();
       for (const t of tables) if (!getState().items.some((x) => x.id === t.id)) await getState().save(t, "created");

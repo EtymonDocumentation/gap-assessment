@@ -4,20 +4,7 @@ import { trdLibraryWriteupSchema } from "@gap/process-model";
 import { z } from "zod";
 import { HttpError, sendJson, sendNoContent, type Ctx, type Route } from "../http";
 import { MAX_LIBRARY_BODY_BYTES, MAX_LIBRARY_ITEMS, requireRoomForItem } from "../limits";
-import { notFound, parseBody, userPath } from "./util";
-
-/** The module key an account needs to keep TRD process-description write-ups (the write-up library) on the server. */
-export const TRD_MODULE = "trd";
-
-/**
- * The TRD module is a paid add-on: an account without it gets a plain refusal. (Hiding the menu in the web app is only a
- * convenience; this is the check that counts.)
- */
-export function requireTrdModule(ctx: Ctx): void {
-  if (!ctx.user.plan.modules.includes(TRD_MODULE)) {
-    throw new HttpError(403, "module-not-included", "This account does not include the technical requirements document module.");
-  }
-}
+import { notFound, parseBody, requireModule, userPath } from "./util";
 
 // A write-up id is the readable id of the library ("wu_compounding"). The check keeps anything but letters, digits and underscores out of
 // the file name, so the id can be used as the file name directly.
@@ -38,7 +25,7 @@ export const trdWriteupRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireTrdModule(ctx);
+      requireModule(ctx, "trd");
       const { store } = ctx.app;
       const folder = userPath(ctx, "trd-writeups");
       const writeups: unknown[] = [];
@@ -60,7 +47,7 @@ export const trdWriteupRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireTrdModule(ctx);
+      requireModule(ctx, "trd");
       const id = writeupIdParam(ctx);
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       if (body.writeup.id !== id) throw new HttpError(400, "invalid", "The write-up id in the address and in the write-up differ.");
@@ -80,7 +67,7 @@ export const trdWriteupRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireTrdModule(ctx);
+      requireModule(ctx, "trd");
       const id = writeupIdParam(ctx);
       const { store } = ctx.app;
       await store.withLock(`trd-writeups:${ctx.user.id}`, async () => {

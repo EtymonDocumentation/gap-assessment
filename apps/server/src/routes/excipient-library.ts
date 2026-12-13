@@ -4,20 +4,7 @@ import { EXCIPIENT_LIBRARY_ID, excipientLibraryRecordSchema } from "@gap/process
 import { z } from "zod";
 import { HttpError, sendJson, sendNoContent, type Ctx, type Route } from "../http";
 import { MAX_LIBRARY_BODY_BYTES, MAX_LIBRARY_ITEMS, requireRoomForItem } from "../limits";
-import { notFound, parseBody, userPath } from "./util";
-
-/** The module key an account needs to keep saved excipients (the excipient library) on the server. */
-export const EXCIPIENT_MODULE = "excipient";
-
-/**
- * The excipient assessment is a paid add-on: an account without it gets a plain refusal. (Hiding the menu in the web app is only a
- * convenience; this is the check that counts.)
- */
-export function requireExcipientModule(ctx: Ctx): void {
-  if (!ctx.user.plan.modules.includes(EXCIPIENT_MODULE)) {
-    throw new HttpError(403, "module-not-included", "This account does not include the excipient assessment module.");
-  }
-}
+import { notFound, parseBody, requireModule, userPath } from "./util";
 
 // The record id is the file name, so it is checked against the same pattern the record schema uses before it is used in a path.
 function recordIdParam(ctx: Ctx): string {
@@ -37,7 +24,7 @@ export const excipientLibraryRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireExcipientModule(ctx);
+      requireModule(ctx, "excipient");
       const { store } = ctx.app;
       const folder = userPath(ctx, "excipient-library");
       const records: unknown[] = [];
@@ -59,7 +46,7 @@ export const excipientLibraryRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireExcipientModule(ctx);
+      requireModule(ctx, "excipient");
       const id = recordIdParam(ctx);
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       if (body.record.id !== id) throw new HttpError(400, "invalid", "The id in the address and in the saved excipient differ.");
@@ -79,7 +66,7 @@ export const excipientLibraryRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireExcipientModule(ctx);
+      requireModule(ctx, "excipient");
       const id = recordIdParam(ctx);
       const { reason } = parseBody(removeSchema, await ctx.json(4096));
       const { store } = ctx.app;

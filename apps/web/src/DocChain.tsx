@@ -1,7 +1,8 @@
 import { useTrdTemplateFor } from "./trd-template-source";
 import { useMemo } from "react";
 import { ALONGSIDE_STAGES, chainBar, chainStages, type ChainAllowed, type ChainLink, type ChainRoute } from "./chain";
-import { useExcipientAllowed, useMbrAllowed, useRiskAllowed, useSamplingAllowed, useTrdAllowed } from "./risk-module";
+import { useModuleAllowed } from "./module-access";
+import type { ModuleId } from "@gap/process-model";
 import { useEffectiveSuggestions } from "./expected-studies-store";
 import { href } from "./router";
 import { SERVER_MODE } from "./server/mode";
@@ -13,11 +14,11 @@ const to = (l: ChainLink) => href(l.path, l.params);
 
 /** Which modules this account has: the chain leaves out the stages of modules it does not include. */
 export function useChainAllowed(): ChainAllowed {
-  const trd = useTrdAllowed();
-  const sampling = useSamplingAllowed();
-  const mbr = useMbrAllowed();
-  const risk = useRiskAllowed();
-  const excipient = useExcipientAllowed();
+  const trd = useModuleAllowed("trd");
+  const sampling = useModuleAllowed("sampling");
+  const mbr = useModuleAllowed("mbr");
+  const risk = useModuleAllowed("risk");
+  const excipient = useModuleAllowed("excipient");
   return useMemo(() => ({ trd, sampling, mbr, risk, excipient }), [trd, sampling, mbr, risk, excipient]);
 }
 
@@ -159,7 +160,7 @@ export function DocChainBar({ route }: { route: ChainRoute }) {
 }
 
 /** The module libraries, next to the module that uses them (they used to sit in the Library menu, far from their module). */
-const LIBRARIES: { module: string; id: string; test: (p: string) => boolean; links: { label: string; path: string }[] }[] = [
+const LIBRARIES: { module: string; id: ModuleId; test: (p: string) => boolean; links: { label: string; path: string }[] }[] = [
   { module: "TRD", id: "trd", test: (p) => p === "/trd", links: [{ label: "Process descriptions", path: "/trd/writeups" }] },
   {
     module: "Sampling plan",
@@ -177,10 +178,11 @@ const LIBRARIES: { module: string; id: string; test: (p: string) => boolean; lin
 ];
 
 export function ModuleLibraryLinks({ path }: { path: string }) {
-  const modules = useSession((s) => s.user?.plan.modules);
   const lib = LIBRARIES.find((l) => l.test(path));
+  // Hooks cannot be skipped, so with no library on this path the question is asked about "gap" and its answer is not used.
+  const allowed = useModuleAllowed(lib?.id ?? "gap");
   // A module page that says "not included" must not point into that module's library (the library pages say the same thing).
-  if (!lib || (SERVER_MODE && !modules?.includes(lib.id))) return null;
+  if (!lib || !allowed) return null;
   return (
     <div className="module-library no-print" role="group" aria-label={`${lib.module} library`} data-testid="module-library">
       <span className="muted small">Library</span>

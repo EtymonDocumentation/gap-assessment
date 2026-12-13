@@ -8,7 +8,7 @@ import { Modal } from "../components";
 import { loadDocx } from "../docx-loader";
 import { APP_VERSION, download, projectFileStem, today } from "../lib";
 import { href } from "../router";
-import { useTrdAllowed } from "../risk-module";
+import { useModuleAllowed } from "../module-access";
 import { useContent, useStore } from "../store";
 import { useVersionStamp } from "../version-ui";
 import { BUILTIN_RECORD, ExportHistory, WORD_BUILDING_LABEL } from "./document-panels";
@@ -25,7 +25,7 @@ export function TrdSeedPage() {
   const update = useStore((s) => s.update);
   // The export time is fixed when the page opens so the preview and every download match.
   const [generatedAt] = useState(() => new Date().toISOString());
-  const trdAllowed = useTrdAllowed();
+  const trdAllowed = useModuleAllowed("trd");
   const [traceability, setTraceability] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

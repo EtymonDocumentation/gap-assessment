@@ -6,22 +6,9 @@ import { z } from "zod";
 import { HttpError, sendJson, sendNoContent, type Ctx, type Route } from "../http";
 import { MAX_LIBRARY_BODY_BYTES, MAX_LIBRARY_ITEMS, requireRoomForItem } from "../limits";
 import { isId } from "../names";
-import { assertNotChanged, baseUpdatedAtSchema, idParam, notFound, parseBody, userPath } from "./util";
+import { assertNotChanged, baseUpdatedAtSchema, idParam, notFound, parseBody, requireModule, userPath } from "./util";
 
 type Stored = Record<string, unknown> & { id: string };
-
-/** The module key an account needs to keep risk methods (the method library) on the server. */
-export const RISK_MODULE = "risk";
-
-/**
- * The risk module is a paid add-on: an account without it gets a plain refusal. (Hiding the menu in the web app is only a
- * convenience; this is the check that counts.)
- */
-function requireRiskModule(ctx: Ctx): void {
-  if (!ctx.user.plan.modules.includes(RISK_MODULE)) {
-    throw new HttpError(403, "module-not-included", "This account does not include the risk module.");
-  }
-}
 
 // A method is the shared snapshot shape (name, version, document reference, owner, configuration) plus the library's own
 // bookkeeping (when it was made, and its edit history). Unknown extra fields are kept as given so a newer web app does not lose
@@ -46,7 +33,7 @@ export const riskMethodRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireRiskModule(ctx);
+      requireModule(ctx, "risk");
       const { store } = ctx.app;
       const folder = userPath(ctx, "risk-methods");
       const methods: Stored[] = [];
@@ -65,7 +52,7 @@ export const riskMethodRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireRiskModule(ctx);
+      requireModule(ctx, "risk");
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       const { store } = ctx.app;
       const id = await store.withLock(`risk-methods:${ctx.user.id}`, async () => {
@@ -87,7 +74,7 @@ export const riskMethodRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireRiskModule(ctx);
+      requireModule(ctx, "risk");
       const id = idParam(ctx);
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       const { store } = ctx.app;
@@ -107,7 +94,7 @@ export const riskMethodRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireRiskModule(ctx);
+      requireModule(ctx, "risk");
       const id = idParam(ctx);
       const { store } = ctx.app;
       await store.withLock(`risk-methods:${ctx.user.id}`, async () => {

@@ -1,6 +1,6 @@
 import { pointRef, risksForGap, risksForSamplingPoint, type RiskRef } from "@gap/engine";
 import { href } from "../router";
-import { useRiskAllowed } from "../risk-module";
+import { useModuleAllowed } from "../module-access";
 import { useStore } from "../store";
 
 /*
@@ -28,7 +28,7 @@ function Links({ refs, prefix, testid }: { refs: RiskRef[]; prefix: string; test
 
 /** For a gap by its display id (G-003). */
 export function GapRiskLinks({ gapId }: { gapId: string }) {
-  const allowed = useRiskAllowed();
+  const allowed = useModuleAllowed("risk");
   const project = useStore((s) => s.project)!;
   if (!allowed) return null;
   return <Links refs={risksForGap(project, gapId)} prefix="In risk assessment:" testid={`gap-risk-${gapId}`} />;
@@ -36,7 +36,7 @@ export function GapRiskLinks({ gapId }: { gapId: string }) {
 
 /** For a sampling point of a plan. */
 export function PointRiskLinks({ planId, pointId }: { planId: string; pointId: string }) {
-  const allowed = useRiskAllowed();
+  const allowed = useModuleAllowed("risk");
   const project = useStore((s) => s.project)!;
   if (!allowed) return null;
   return <Links refs={risksForSamplingPoint(project, planId, pointId)} prefix="Linked risk:" testid={`point-risk-${pointRef(planId, pointId)}`} />;

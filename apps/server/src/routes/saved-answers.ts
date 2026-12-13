@@ -6,18 +6,9 @@ import { z } from "zod";
 import { HttpError, sendJson, sendNoContent, type Ctx, type Route } from "../http";
 import { MAX_LIBRARY_BODY_BYTES, MAX_LIBRARY_ITEMS, requireRoomForItem } from "../limits";
 import { isId } from "../names";
-import { assertNotChanged, baseUpdatedAtSchema, idParam, notFound, parseBody, userPath } from "./util";
+import { assertNotChanged, baseUpdatedAtSchema, idParam, notFound, parseBody, requireModule, userPath } from "./util";
 
 type Stored = Record<string, unknown> & { id: string };
-
-/** The module key an account needs to keep saved answer sets: the gap assessment itself, which every account has. */
-export const SAVED_ANSWERS_MODULE = "gap";
-
-function requireModule(ctx: Ctx): void {
-  if (!ctx.user.plan.modules.includes(SAVED_ANSWERS_MODULE)) {
-    throw new HttpError(403, "module-not-included", "This account does not include the gap assessment.");
-  }
-}
 
 // The shared set shape (name, sides, answers ...). The id is the server's to hand out. Unknown extra fields are kept as given so a
 // newer web app does not lose data on an older server.
@@ -35,7 +26,7 @@ export const savedAnswerRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireModule(ctx);
+      requireModule(ctx, "gap");
       const { store } = ctx.app;
       const folder = userPath(ctx, "saved-answers");
       const sets: Stored[] = [];
@@ -54,7 +45,7 @@ export const savedAnswerRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireModule(ctx);
+      requireModule(ctx, "gap");
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       const { store } = ctx.app;
       const id = await store.withLock(`saved-answers:${ctx.user.id}`, async () => {
@@ -76,7 +67,7 @@ export const savedAnswerRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireModule(ctx);
+      requireModule(ctx, "gap");
       const id = idParam(ctx);
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       const { store } = ctx.app;
@@ -96,7 +87,7 @@ export const savedAnswerRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireModule(ctx);
+      requireModule(ctx, "gap");
       const id = idParam(ctx);
       const { store } = ctx.app;
       await store.withLock(`saved-answers:${ctx.user.id}`, async () => {

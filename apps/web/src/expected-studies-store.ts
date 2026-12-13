@@ -5,7 +5,8 @@ import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import * as api from "./server/api";
 import { SERVER_MODE } from "./server/mode";
-import { afterSessionEnds, remoteStorage, useSession } from "./server/session-store";
+import { afterSessionEnds, remoteStorage } from "./server/session-store";
+import { moduleAllowedNow } from "./module-access";
 
 /**
  * The account's "Expected studies" list (which catalog entries the design review's D2 treats as expected), with its versions and
@@ -34,7 +35,7 @@ export const useExpectedStudies = /* @__PURE__ */ create<State>((setState, getSt
   async load() {
     if (getState().ready) return;
     // An account without the sampling module has no such list (and the server would refuse): the shipped marks stay.
-    if (SERVER_MODE && !(remoteStorage() && useSession.getState().user?.plan.modules.includes("sampling"))) return;
+    if (SERVER_MODE && !(remoteStorage() && moduleAllowedNow("sampling"))) return;
     try {
       const raw = (onServer() ? await api.getExpectedStudies() : await get<ExpectedListDoc>(KEY, db)) as Partial<ExpectedListDoc> | null | undefined;
       setState({ doc: { versions: raw?.versions ?? [], removed: raw?.removed ?? [] }, ready: true, error: null });

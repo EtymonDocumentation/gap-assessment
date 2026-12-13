@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Empty } from "../components";
 import { EXCIPIENT_PATH } from "../excipient-ui";
 import { excipientOpenCount, openItemsCount } from "../open-count";
-import { useExcipientAllowed } from "../risk-module";
+import { useModuleAllowed } from "../module-access";
 import { PageHeader } from "../PageHeader";
 import { href } from "../router";
 import { useAssessment, useContent, useStore } from "../store";
@@ -24,7 +24,7 @@ export function TbdPage() {
   const summary = tbdSummary(items, today);
   // Stage-review items are open items too: they stay here until each one is ticked. They live in the real project's history, which a saved
   // version being viewed does not carry, so this reads the real project.
-  const excipientAllowed = useExcipientAllowed();
+  const excipientAllowed = useModuleAllowed("excipient");
   const excipients = excipientAssessments(project);
   const real = useRealProject();
   const review = useMemo(() => (real ? openReviewItems(real) : []), [real]);

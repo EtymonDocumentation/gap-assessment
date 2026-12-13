@@ -1,18 +1,11 @@
 import { z } from "zod";
 import { HttpError, sendJson, type Ctx, type Route } from "../http";
 import { MAX_LIBRARY_BODY_BYTES } from "../limits";
-import { SAMPLING_MODULE } from "./sampling-tables";
-import { parseBody, userPath } from "./util";
+import { parseBody, requireModule, userPath } from "./util";
 
 // The account's "Expected studies" list (which catalog entries the sampling design review treats as expected) is one document per
 // account: its versions with the reason for each change, and a log of removed versions with the reason. It belongs to the sampling
-// module, so it is gated like the company sampling tables.
-function requireSamplingModule(ctx: Ctx): void {
-  if (!ctx.user.plan.modules.includes(SAMPLING_MODULE)) {
-    throw new HttpError(403, "module-not-included", "This account does not include the sampling module.");
-  }
-}
-
+// module, so it is gated like the company sampling tables (requireModule with "sampling").
 const version = z
   .object({
     id: z.string().min(1).max(100),
@@ -36,7 +29,7 @@ export const expectedStudiesRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireSamplingModule(ctx);
+      requireModule(ctx, "sampling");
       const doc = await ctx.app.store.readJson<unknown>(userPath(ctx, FILE), null).catch(() => null);
       sendJson(ctx.res, 200, { doc });
     },
@@ -48,7 +41,7 @@ export const expectedStudiesRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireSamplingModule(ctx);
+      requireModule(ctx, "sampling");
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       const { store } = ctx.app;
       await store.withLock(`expected-studies:${ctx.user.id}`, async () => {

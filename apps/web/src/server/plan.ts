@@ -1,13 +1,12 @@
+import { moduleInfo } from "@gap/process-model";
 import type { UserInfo } from "./api";
 
 /** Plain-word names for the plan ids the server uses. An id not listed here is shown as it is. */
 const PLAN_LABELS: Record<string, string> = { "trial-free": "Trial (free)" };
 
-/** Plain-word names for the module ids an account can hold. An id not listed here is shown as it is. */
-const MODULE_LABELS: Record<string, string> = { gap: "Gap assessment", sampling: "Sampling plan", risk: "Risk assessment", trd: "TRD", mbr: "Batch record", excipient: "Excipient assessment" };
-
+/** Plain-word name of a module id (from the module registry). An id the registry does not know is shown as it is. */
 export function moduleLabel(id: string): string {
-  return MODULE_LABELS[id] ?? id;
+  return moduleInfo(id)?.label ?? id;
 }
 
 /** "Gap assessment" or "Gap assessment, Reports"; "none" when the account has no module. */

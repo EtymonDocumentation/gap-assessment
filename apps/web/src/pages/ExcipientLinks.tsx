@@ -14,7 +14,7 @@ import type { ExcipientAssessment, ExcipientLine } from "@gap/process-model";
 import { useMemo, useRef, useState } from "react";
 import { classText, useExcipientQuestions } from "../excipient-ui";
 import { href } from "../router";
-import { useRiskAllowed, useTrdAllowed } from "../risk-module";
+import { useModuleAllowed } from "../module-access";
 import { useAssessment, useStore } from "../store";
 import { ReasonDialog } from "./ReasonDialog";
 
@@ -31,8 +31,8 @@ export function ExcipientLinksBox({ a, line }: { a: ExcipientAssessment; line: E
   const project = useStore((s) => s.project)!;
   const update = useStore((s) => s.update);
   const assessment = useAssessment();
-  const riskAllowed = useRiskAllowed();
-  const trdAllowed = useTrdAllowed();
+  const riskAllowed = useModuleAllowed("risk");
+  const trdAllowed = useModuleAllowed("trd");
   const questions = useExcipientQuestions(a);
   const [message, setMessage] = useState("");
   const [problem, setProblem] = useState("");

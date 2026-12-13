@@ -13,7 +13,7 @@ export function thresholdText(above: boolean | undefined, t: number | undefined)
 
 const acceptedText = (v: "yes" | "no" | undefined): string => (v === "yes" ? "Yes" : v === "no" ? "No" : "Not answered");
 import { href } from "../router";
-import { useSamplingAllowed } from "../risk-module";
+import { useModuleAllowed } from "../module-access";
 import { useContent, useStore } from "../store";
 import { RiskItemForm } from "./RiskItemForm";
 import { ScoreBadge } from "./RiskScore";
@@ -341,7 +341,7 @@ function ItemEditing({ a, item, run, onClose }: { a: RiskAssessment; item: RiskI
 
 /** A collapsed item: one summary with the answers, the score and the links, and an Edit button. */
 function ItemCard({ a, item, ev, onEdit }: { a: RiskAssessment; item: RiskItem; ev: ReturnType<typeof evaluateItem>; onEdit: () => void }) {
-  const samplingAllowed = useSamplingAllowed();
+  const samplingAllowed = useModuleAllowed("sampling");
   const open = openActions(a, item.id).length;
   const total = a.actions.filter((x) => x.itemId === item.id).length;
   return (

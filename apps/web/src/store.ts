@@ -43,6 +43,7 @@ import { useSamplingTables } from "./sampling-tables-store";
 import { useSubsectionLibrary } from "./subsections-library-store";
 import { resetFiles } from "./server/files";
 import { SERVER_MODE } from "./server/mode";
+import { moduleAllowedNow } from "./module-access";
 import { afterSessionEnds, remoteStorage, useSession } from "./server/session-store";
 import * as sync from "./server/sync";
 
@@ -364,8 +365,8 @@ export const useStore = create<State>((setState, getState) => ({
       const demo = await buildDemoAway(id);
       // The demo carries a TRD. An account without the TRD module could not save it (the server refuses a project holding TRD
       // documents), so the demo opens without it there; the rest of the demo is unchanged.
-      const trdOn = !SERVER_MODE || !!useSession.getState().user?.plan.modules.includes("trd");
-      const mbrOn = !SERVER_MODE || !!useSession.getState().user?.plan.modules.includes("mbr");
+      const trdOn = moduleAllowedNow("trd");
+      const mbrOn = moduleAllowedNow("mbr");
       // The batch record is built from the TRD, so it goes with the TRD; an account without the batch record module gets the demo without it.
       let shown = trdOn ? demo : { ...demo, trd: { documents: [] }, changeLog: demo.changeLog.filter((e) => !(e.path ?? "").startsWith("trd.")) };
       if (!trdOn || !mbrOn) shown = { ...shown, mbr: { records: [] }, changeLog: shown.changeLog.filter((e) => !(e.path ?? "").startsWith("mbr.")) };

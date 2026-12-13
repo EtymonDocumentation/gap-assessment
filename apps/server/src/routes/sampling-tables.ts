@@ -6,22 +6,9 @@ import { z } from "zod";
 import { HttpError, sendJson, sendNoContent, type Ctx, type Route } from "../http";
 import { MAX_LIBRARY_BODY_BYTES, MAX_LIBRARY_ITEMS, requireRoomForItem } from "../limits";
 import { isId } from "../names";
-import { assertNotChanged, baseUpdatedAtSchema, idParam, notFound, parseBody, userPath } from "./util";
+import { assertNotChanged, baseUpdatedAtSchema, idParam, notFound, parseBody, requireModule, userPath } from "./util";
 
 type Stored = Record<string, unknown> & { id: string };
-
-/** The module key an account needs to keep company sampling tables on the server. */
-export const SAMPLING_MODULE = "sampling";
-
-/**
- * The sampling module is a paid add-on: an account without it gets a plain refusal. (Hiding the menu in the web app is only a
- * convenience; this is the check that counts.)
- */
-function requireSamplingModule(ctx: Ctx): void {
-  if (!ctx.user.plan.modules.includes(SAMPLING_MODULE)) {
-    throw new HttpError(403, "module-not-included", "This account does not include the sampling module.");
-  }
-}
 
 // A table is the shared company-table shape plus the library's own bookkeeping (when it was made, and its edit history). Unknown
 // extra fields are kept as given so a newer web app does not lose data on an older server.
@@ -46,7 +33,7 @@ export const samplingTableRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireSamplingModule(ctx);
+      requireModule(ctx, "sampling");
       const { store } = ctx.app;
       const folder = userPath(ctx, "sampling-tables");
       const tables: Stored[] = [];
@@ -65,7 +52,7 @@ export const samplingTableRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireSamplingModule(ctx);
+      requireModule(ctx, "sampling");
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       const { store } = ctx.app;
       const id = await store.withLock(`sampling-tables:${ctx.user.id}`, async () => {
@@ -87,7 +74,7 @@ export const samplingTableRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireSamplingModule(ctx);
+      requireModule(ctx, "sampling");
       const id = idParam(ctx);
       const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
       const { store } = ctx.app;
@@ -107,7 +94,7 @@ export const samplingTableRoutes: Route[] = [
     auth: true,
     storage: true,
     async handler(ctx) {
-      requireSamplingModule(ctx);
+      requireModule(ctx, "sampling");
       const id = idParam(ctx);
       const { store } = ctx.app;
       await store.withLock(`sampling-tables:${ctx.user.id}`, async () => {

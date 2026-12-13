@@ -2,7 +2,7 @@ import { evaluateItem, gapSeeds, linkedConfidence, pointRef, removeItem, samplin
 import { RISK_INTERVENTION_FACTORS, type RiskAccepted, type RiskAssessment, type RiskIntervention, type RiskItem, type RiskLmh } from "@gap/process-model";
 import { INTERVENTION_LABEL, INTERVENTION_SIMULATION_HINT, interventionTally, LMH_LABEL, severityConfidenceText, TR44_GUIDANCE } from "@gap/risk";
 import { useMemo, useState } from "react";
-import { useSamplingAllowed } from "../risk-module";
+import { useModuleAllowed } from "../module-access";
 import { useContent, useStore } from "../store";
 import { blankScore, formIsEmpty, formToScore, ScoreInputs, scoreToForm } from "./RiskScore";
 import type { Run } from "./SamplingFlow";
@@ -25,7 +25,7 @@ export function useProjectPoints() {
 export function RiskItemForm({ a, item, run, onDone, onCancel }: { a: RiskAssessment; item: RiskItem; run: Run; onDone: () => void; onCancel: () => void }) {
   const content = useContent();
   const project = useStore((s) => s.project)!;
-  const samplingAllowed = useSamplingAllowed();
+  const samplingAllowed = useModuleAllowed("sampling");
   const points = useProjectPoints();
   const [stepId, setStepId] = useState(item.stepId ?? "");
   const [failureMode, setFailureMode] = useState(item.failureMode);
