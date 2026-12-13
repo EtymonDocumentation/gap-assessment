@@ -45,6 +45,10 @@ async function emptyReasonRefused(page: Page, stage: StageKey) {
   await dialog.getByRole("button", { name: "Next" }).click();
   await dialog.getByRole("button", { name: /^Save v[\d.]+ and change the stage/ }).click();
   await expect(dialog.getByRole("alert")).toContainText("Say why the project stage is changing");
+  // EOU3 job E: a valid reason takes the red line away at once; emptied again, so the rest of the test starts as before.
+  await dialog.getByLabel(/Why is the stage changing/).fill("PPQ protocol approved (fictional)");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await dialog.getByLabel(/Why is the stage changing/).fill("");
   await dialog.getByRole("button", { name: "Back" }).click();
 }
 

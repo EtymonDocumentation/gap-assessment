@@ -376,6 +376,9 @@ export interface WordPanelProps {
   showButton?: boolean;
   /** The TRD (see `TrdWordInput`): "A template's headings" then uses the TRD's own match, and the panel links to it. */
   trd?: TrdWordInput;
+  /** How many open items the document lists. The check says it once, after "No problems found", so it never contradicts the
+   *  "Download with open items?" question that follows (open items are not problems with the file). */
+  openItems?: number;
 }
 
 /** The TRD's match of a template: how many sections the template has no heading for, and the link to the match screen. */
@@ -407,6 +410,7 @@ export function WordPanelView({
   buttonLabel = "Download gap assessment (Word)",
   showButton = true,
   trd,
+  openItems = 0,
 }: WordPanelProps & { exporter: WordExporter }) {
   const { checks, busy, error, result, blocked } = exporter;
   const items = useTemplates((s) => s.items);
@@ -568,7 +572,7 @@ export function WordPanelView({
                 </ul>
               </div>
             )}
-            {checks.blockers.length + checks.warnings.length + checks.notes.length === 0 && <p className="small muted">No problems found.</p>}
+            {checks.blockers.length + checks.warnings.length + checks.notes.length === 0 && <p className="small muted" data-testid={testIdPrefix ? `${testIdPrefix}-check-ok` : undefined}>{openItems > 0 ? `No problems found with the file. ${openItems} open ${openItems === 1 ? "item is" : "items are"} still open; ${openItems === 1 ? "it is" : "they are"} listed in the document.` : "No problems found."}</p>}
           </>
         )}
       </div>

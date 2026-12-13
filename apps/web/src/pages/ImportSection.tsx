@@ -423,7 +423,11 @@ export function ImportSection() {
           )}
           <label className="field">
             <span>Reason (required)</span>
-            <textarea value={reason} rows={3} data-testid="replace-reason" onChange={(e) => setReason(e.target.value)} />
+            <textarea value={reason} rows={3} data-testid="replace-reason" onChange={(e) => {
+                setReason(e.target.value);
+                // The red line goes as soon as the reason is valid.
+                if (!reasonProblem(e.target.value)) setReasonError("");
+              }} />
           </label>
           {reasonError && (
             <p className="error" role="alert">

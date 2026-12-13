@@ -1,6 +1,6 @@
 import { useTrdTemplateFor } from "../trd-template-source";
 import { exportedProjectMessage, localDate, openItemsText, PRODUCT_NAME, PRODUCT_SUBTITLE, renameProject, tbdItems, tbdSummary } from "@gap/engine";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { thenStep, chainStages } from "../chain";
 import { useEffectiveSuggestions } from "../expected-studies-store";
 import { useChainAllowed } from "../DocChain";
@@ -36,6 +36,18 @@ const CARD_PURPOSE: Record<DocCardSpec["id"], string> = {
   mbr: "The batch record (MBR): the step-by-step instruction for making one batch.",
   risk: "Rate what could go wrong with a method you choose.",
   excipient: "Compare the excipients of the product between the sending and the receiving site: supplier, grade, origin and specification.",
+};
+
+/** What to have ready for each document (the "Before you start" box). One entry per document, the same words whichever document is chosen. */
+const NEEDS: Partial<Record<DocCardSpec["id"], { id: string; text: ReactNode }[]>> = {
+  gap: [
+    { id: "gap", text: "Gap assessment: a project title and the name (and optionally the role) of the person answering; the sending unit process description and the documents you will cite as sources (a process description, a batch record, specifications); what the receiving site plans (the filling line, the equipment, the scale); and which process steps and document sections apply (the Scope step asks for this before the interview)." },
+  ],
+  trd: [{ id: "trd", text: "TRD: what you know of the product, the process steps and the receiving site's equipment and limits. You can answer plain questions, upload a document you have, or start blank." }],
+  sampling: [{ id: "sampling", text: "Sampling plan: the process steps, the PPQ batches and where samples are taken. No TRD is needed." }],
+  mbr: [{ id: "mbr", text: "Batch record: a TRD to take its values from. A sampling plan is welcome but not needed." }],
+  risk: [{ id: "risk", text: "Risk assessment: the process steps, the risks you already know, and the rating method you want to use." }],
+  excipient: [{ id: "excipient", text: "Excipient assessment: for each excipient, the supplier, grade, origin and specification at the sending and the receiving site." }],
 };
 
 export function HomePage() {
@@ -120,6 +132,13 @@ export function HomePage() {
     if (!project || status === undefined || status === "Not started") return "Start";
     return c.id === "gap" && /questions answered/.test(status) ? "Continue" : "Open";
   };
+
+  // "What you need" depends on the document (EOU3 row 29): one line for each document this account can make. With no project open every one is
+  // shown (the person is about to choose). With a project open only the documents not started yet are listed, so a project whose documents
+  // are all started has nothing left to prepare and the box is left out.
+  const needs: { id: string; text: ReactNode }[] = cards
+    .filter((c) => !project || statusOf(c.id) === "Not started")
+    .flatMap((c): { id: string; text: ReactNode }[] => NEEDS[c.id] ?? []);
 
   // Renames the open project. A name another saved project has is refused (server mode), so My projects never shows two projects with one name.
   const saveName = (title: string): string | null => {
@@ -370,18 +389,21 @@ export function HomePage() {
         )}
       </div>
 
-      <details className="card needs" open={!project} data-testid="before-you-start">
-        <summary>
-          <h2 id="needs-h">Before you start: what you need</h2>
-        </summary>
-        <ul className="plain-list">
-          <li>A project title, and the name (and optionally the role) of the person answering.</li>
-          <li>The sending unit process description, and the documents you will cite as sources, such as the process description, a batch record or specifications.</li>
-          <li>What the receiving site plans: the filling line, the equipment and the scale.</li>
-          <li>Your choice of which process steps and document sections apply (the Scope step asks for this before the interview).</li>
-          <li>Unknowns are fine. Choose <GlossaryLink id="tbd">TBD</GlossaryLink> for anything not known yet: it becomes an open item you can track, and nothing is filled in for you.</li>
-        </ul>
-      </details>
+      {needs.length > 0 && (
+        <details className="card needs" open={!project} data-testid="before-you-start">
+          <summary>
+            <h2 id="needs-h">Before you start: what you need</h2>
+          </summary>
+          <ul className="plain-list">
+            {needs.map((n) => (
+              <li key={n.id} data-testid={`needs-${n.id}`}>
+                {n.text}
+              </li>
+            ))}
+            <li>Unknowns are fine. Choose <GlossaryLink id="tbd">TBD</GlossaryLink> for anything not known yet: it becomes an open item you can track, and nothing is filled in for you.</li>
+          </ul>
+        </details>
+      )}
 
       <ImportSection />
 

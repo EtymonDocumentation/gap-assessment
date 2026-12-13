@@ -152,7 +152,7 @@ export function DocumentPage() {
           {omitted.length ? ` (${omitted.length} optional ${omitted.length === 1 ? "section" : "sections"} left out)` : ""}. They match the preview below.
         </p>
       </div>
-      <WordPanelView choice={choice} exporter={word} showButton={false} />
+      <WordPanelView choice={choice} exporter={word} showButton={false} openItems={open} />
       <section className="card no-print" aria-labelledby="verif-summary-title">
         <h2 id="verif-summary-title">Verification status</h2>
         <p className="small muted">Verifying an entry records who checked it against its source. It is optional, and it is done one entry at a time in the <a href={href("/builder")}>Builder</a>.</p>

@@ -119,7 +119,7 @@ function AboutBody({ copy }: { copy: Copy }) {
             <strong>A security log on the server.</strong> It records when someone signs up, signs in (failed tries too), signs out or changes a password
             {onServer ? ", and when files or projects are uploaded or deleted" : ""}. Each line holds the time, what happened, the username or account number and the network (IP) address
             the request came from. It never holds passwords or invite codes.
-            {onServer ? " My files also notes which browser a file was uploaded from, for example “Chrome on Windows”, and shows it in the From column." : ""}
+            {onServer ? " My files also notes which browser a file was uploaded from, for example “Chrome on Windows”, and shows it in the Uploaded from column." : ""}
           </p>
         )}
       </Topic>

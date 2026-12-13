@@ -201,6 +201,7 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
       </section>
 
       <WordPanel
+        openItems={tbd}
         choice={choice}
         doc={doc}
         content={content}
@@ -257,6 +258,7 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
       </section>
 
       <WordPanel
+        openItems={tbd}
         choice={evidenceChoice}
         doc={evidenceDoc}
         content={content}

@@ -51,7 +51,10 @@ function RemoveDialog({ entry, onClose, restoreFocus }: { entry: VersionEntry | 
         >
           <label className="field" htmlFor={reasonId}>
             <span>Why is {entry.label} removed?</span>
-            <textarea id={reasonId} rows={2} maxLength={REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)} aria-describedby={error ? errId : undefined} autoFocus />
+            <textarea id={reasonId} rows={2} maxLength={REASON_MAX} value={reason} onChange={(e) => {
+              setReason(e.target.value);
+              if (e.target.value.trim().length >= REASON_MIN) setError("");
+            }} aria-describedby={error ? errId : undefined} autoFocus />
           </label>
           {error && (
             <p className="error" role="alert" id={errId}>

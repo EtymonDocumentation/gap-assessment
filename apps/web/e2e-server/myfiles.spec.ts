@@ -139,7 +139,7 @@ test("auto-delete: the setting gives new files a date; a single file can be set 
   await open(page);
   const settings = page.getByRole("region", { name: "Settings" }).or(page.locator("section[aria-labelledby=mf-settings-h]"));
   await settings.getByLabel("Delete new files after (days)").fill("7");
-  await settings.getByRole("button", { name: "Save" }).click();
+  await settings.getByRole("button", { name: "Turn auto-delete on" }).click();
   await expect(settings.getByText("Auto-delete is on: new files are deleted 7 days after upload.")).toBeVisible();
 
   await page.getByLabel("Files to upload").setInputFiles({ name: "temp.txt", mimeType: "text/plain", buffer: Buffer.from("fictional") });

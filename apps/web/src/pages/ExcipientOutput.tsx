@@ -126,6 +126,7 @@ export function ExcipientOutput({ a }: { a: ExcipientAssessment }) {
       </section>
 
       <WordPanel
+        openItems={tbd}
         choice={choice}
         doc={doc}
         content={content}

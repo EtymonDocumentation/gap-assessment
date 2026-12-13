@@ -25,7 +25,11 @@ export function ReasonDialog({ title, description, confirmLabel, keepLabel, test
         <span>
           Why are you removing it? <span className="muted">(kept in the log)</span>
         </span>
-        <input value={why} onChange={(e) => setWhy(e.target.value)} data-testid={`${testId}-reason`} aria-describedby={msg ? `${testId}-msg` : undefined} />
+        <input value={why} onChange={(e) => {
+            setWhy(e.target.value);
+            // The red line goes as soon as the reason is good enough (it must not stay beside a valid answer).
+            if (e.target.value.trim()) setMsg("");
+          }} data-testid={`${testId}-reason`} aria-describedby={msg ? `${testId}-msg` : undefined} />
       </label>
       {msg && (
         <p className="error" role="alert" id={`${testId}-msg`} data-testid={`${testId}-msg`}>

@@ -1,10 +1,10 @@
 import { content } from "@gap/content";
 import { effectiveSuggestions } from "./expected-studies-store";
-import { isAnswered, planDesignReview, type Assessment, type TrdTemplateFor } from "@gap/engine";
+import { isAnswered, planDesignReview, samplingOpenItems, type Assessment, type TrdTemplateFor } from "@gap/engine";
 import { designReviewLine, type DesignReviewView } from "@gap/sampling";
 import type { Project } from "@gap/process-model";
 import { interviewCounts, scopeRecorded } from "./next-step";
-import { excipientOpenCount, openItemsCountOrNone, trdOpenCount } from "./open-count";
+import { excipientOpenCount, openItemsCount, openItemsCountOrNone, trdOpenCount } from "./open-count";
 import { excipientAssessments } from "@gap/process-model";
 
 /**
@@ -118,14 +118,21 @@ function countStatus(ids: string[], many: string): string {
 function samplingStatus(project: Project): string {
   const base = countStatus(project.sampling.plans.map((p) => p.id), "plans");
   const total = { questions: 0, unanswered: 0, lookAgain: 0 };
+  let open = 0;
   for (const plan of project.sampling.plans) {
+    // The plan page's own "Open items" number, so the card and the table agree (EOU3 row 26).
+    open += samplingOpenItems(content, project, plan, effectiveSuggestions()).length;
     const v = planDesignReview(content, project, plan, effectiveSuggestions());
     total.questions += v.questions;
     total.unanswered += v.unanswered;
     total.lookAgain += v.lookAgain;
   }
-  // The same words as the plan's Overview tab ("15 design review questions not answered yet, 1 to look at again").
-  return total.unanswered + total.lookAgain === 0 ? base : `${base}, ${designReviewLine(total as DesignReviewView).replace(/^Design review: /, "")}`;
+  // One number, the plan page's "Open items", and what part of it is the design review, in the same words as the plan's Overview tab
+  // ("26 open items, including 14 design review questions not answered yet"). Before, the card showed only the review part, so it read
+  // as a different number from the table's.
+  if (open === 0) return base;
+  const review = total.unanswered + total.lookAgain === 0 ? "" : ` (including ${designReviewLine(total as DesignReviewView).replace(/^Design review: /, "design review: ")})`;
+  return `${base}, ${openItemsCount(open)}${review}`;
 }
 
 /** The stages shown for this account and project, in chain order, with the route's stage marked current. */

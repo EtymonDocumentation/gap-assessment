@@ -352,7 +352,7 @@ test("document: the tag sample passes the pre-export check", async ({ page }) =>
   const panel = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Word document" }) });
   await checkWordKind(panel, /^Placeholder tags/);
   await panel.locator("select").selectOption({ index: 1 });
-  await expect(panel.getByText("No problems found.").or(panel.getByText("Warnings"))).toBeVisible();
+  await expect(panel.getByText(/No problems found/).or(panel.getByText("Warnings"))).toBeVisible();
   await expect(page.getByRole("button", { name: "Download gap assessment (Word)" })).toBeEnabled();
 });
 

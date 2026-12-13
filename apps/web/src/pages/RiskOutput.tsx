@@ -109,6 +109,7 @@ export function RiskOutput({ a, run }: { a: RiskAssessment; run: Run }) {
       </section>
 
       <WordPanel
+        openItems={tbd}
         choice={choice}
         doc={doc}
         content={content}

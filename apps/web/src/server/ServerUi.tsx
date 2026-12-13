@@ -114,7 +114,7 @@ function messageOf(e: unknown): string {
   return err.message || "Something went wrong. Try again.";
 }
 
-const PASSWORD_RULES = "Use at least 12 characters. A few unrelated words in a row make a good password. Do not use a password from another site.";
+const PASSWORD_RULES = "Use at least 12 characters. A few unrelated words in a row make a good password. Do not use a password from another site. Too common means a well-known password such as “password” or “qwerty” (with or without numbers on the end), one character repeated, or one that contains your user name.";
 
 function SignInPage() {
   const storage = useSession((s) => s.storage);

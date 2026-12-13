@@ -41,6 +41,17 @@ interface QueueItem {
 const joinFolder = (parent: string, name: string): string => (parent ? `${parent}/${name}` : name);
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
+/** What the person is told after a batch of uploads: every name (a long list is shortened), and a word on files the site cannot preview. */
+export function uploadedMessage(saved: { name: string; previewable: boolean }[]): string {
+  const NAMES = 5;
+  const noPreview = saved.filter((f) => !f.previewable).length;
+  if (saved.length === 1) return `${saved[0]!.name} was uploaded.${noPreview ? " Stored. The site can't preview this type." : ""}`;
+  const names = saved.slice(0, NAMES).map((f) => f.name).join(", ");
+  const more = saved.length > NAMES ? ` and ${saved.length - NAMES} more` : "";
+  const preview = noPreview === 0 ? "" : ` Stored. The site can't preview ${noPreview === saved.length ? "these types" : `${noPreview} of them`}.`;
+  return `${saved.length} files uploaded: ${names}${more}.${preview}`;
+}
+
 /** The name a pasted screenshot gets: screenshot-2026-10-22-143005.png (local time, so it matches the person's clock). */
 export function screenshotName(type: string, now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
@@ -112,6 +123,11 @@ function MyFilesView({ folder }: { folder: string }) {
   const nextId = useRef(1);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dragDepth = useRef(0);
+  // The latest queue, readable inside an upload's completion handler (which runs outside React's render).
+  const queueRef = useRef<QueueItem[]>([]);
+  queueRef.current = queue;
+  // Files saved since the last time nothing was waiting: one message names them all (a batch of 5 says so, not just the last one).
+  const batch = useRef<{ order: number; file: MyFile }[]>([]);
 
   const refresh = useCallback(async () => {
     try {
@@ -169,7 +185,9 @@ function MyFilesView({ folder }: { folder: string }) {
         else if (listing && file.size > listing.usage.quotaBytes - listing.usage.usedBytes) error = "There is not enough space left in your file space.";
         return { id: nextId.current++, file, folder: target, state: error ? "error" : "queued", fraction: 0, error };
       });
-      setQueue((q) => [...q, ...added]);
+      // A new action starts: an old upload error is gone (it must never sit beside a later success).
+      setProblem("");
+      setQueue((q) => [...q.filter((x) => x.state !== "error"), ...added]);
       setNotice(`${plural(items.length, "file")} added to the upload list.`);
     },
     [folder, listing],
@@ -189,7 +207,12 @@ function MyFilesView({ folder }: { folder: string }) {
         (saved) => {
           running.current.delete(item.id);
           setQueue((q) => q.filter((x) => x.id !== item.id));
-          setNotice(`${saved.name} was uploaded.`);
+          batch.current.push({ order: item.id, file: saved });
+          // Say it once, when nothing else is still waiting or uploading.
+          if (!queueRef.current.some((x) => x.id !== item.id && x.state !== "error")) {
+            setNotice(uploadedMessage(batch.current.sort((a, b) => a.order - b.order).map((b) => b.file))); // in the order the files were chosen, not the order they finished
+            batch.current = [];
+          }
           clearTimeout(refreshTimer.current);
           refreshTimer.current = setTimeout(() => void refresh(), 150);
         },
@@ -283,6 +306,10 @@ function MyFilesView({ folder }: { folder: string }) {
     });
 
   const run = async (what: () => Promise<string>) => {
+    // A new action starts: whatever the last one said is gone, and so are upload errors already shown.
+    setNotice("");
+    setProblem("");
+    setQueue((q) => q.filter((x) => x.state !== "error"));
     try {
       setNotice(await what());
       setProblem("");
@@ -298,6 +325,20 @@ function MyFilesView({ folder }: { folder: string }) {
         <h1 id="myfiles-h" ref={heading} tabIndex={-1}>
           My files
         </h1>
+        {folder && (
+          <nav aria-label="Folder path" className="myfiles-path">
+            <ol className="crumbs">
+              <li>
+                <a href={href("/myfiles")}>My files</a>
+              </li>
+              {crumbs.map((name, i) => {
+                const path = crumbs.slice(0, i + 1).join("/");
+                const last = i === crumbs.length - 1;
+                return <li key={path}>{last ? <span aria-current="page">{name}</span> : <a href={href("/myfiles", { folder: path })}>{name}</a>}</li>;
+              })}
+            </ol>
+          </nav>
+        )}
         <p className="lede">
           Move files between your own computers. Upload here on one computer, sign in on another and download. Files are private to your account and are kept on the server, as they are, with no scan.
         </p>
@@ -305,8 +346,8 @@ function MyFilesView({ folder }: { folder: string }) {
           {notice}
         </p>
         <p className="small muted">
-          Moving a file between computers
-          <HelpTip label="moving files between computers" text="Upload a file here, sign in on your other computer and download it from the same list. Files are stored on the server for your account only, exactly as you uploaded them. Use it for drafts and downloads you need on another machine." />
+          Using My files on more than one computer
+          <HelpTip label="using My files on more than one computer" text="Upload a file here, sign in on your other computer and download it from the same list. Files are stored on the server for your account only, exactly as you uploaded them. Use it for drafts and downloads you need on another machine." />
         </p>
       </div>
 
@@ -394,24 +435,6 @@ function MyFilesView({ folder }: { folder: string }) {
 
       {listing && (
         <section className="stack" aria-labelledby="folder-h">
-          <nav aria-label="Folder path">
-            <ol className="crumbs">
-              <li>{folder ? <a href={href("/myfiles")}>My files</a> : <span aria-current="page">My files</span>}</li>
-              {crumbs.map((name, i) => {
-                const path = crumbs.slice(0, i + 1).join("/");
-                const last = i === crumbs.length - 1;
-                return (
-                  <li key={path}>
-                    {last ? (
-                      <span aria-current="page">{name}</span>
-                    ) : (
-                      <a href={href("/myfiles", { folder: path })}>{name}</a>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
           <h2 id="folder-h" ref={folderHeading} tabIndex={-1}>
             {folder ? `Folder: ${crumbs[crumbs.length - 1]}` : "All files"}
           </h2>
@@ -463,7 +486,7 @@ function MyFilesView({ folder }: { folder: string }) {
                     <th scope="col" role="columnheader">Name</th>
                     <th scope="col" role="columnheader">Size</th>
                     <th scope="col" role="columnheader">Uploaded</th>
-                    <th scope="col" role="columnheader">From</th>
+                    <th scope="col" role="columnheader">Uploaded from</th>
                     <th scope="col" role="columnheader">Auto-delete</th>
                     <th scope="col" role="columnheader">Actions</th>
                   </tr>
@@ -509,7 +532,7 @@ function MyFilesView({ folder }: { folder: string }) {
                       <td role="cell" className="nowrap myfiles-size">{formatBytes(f.size)}</td>
                       <td role="cell" className="nowrap myfiles-date">{dateTime(f.uploadedAt)}</td>
                       <td role="cell" className="myfiles-from">
-                        <span className="myfiles-label" aria-hidden="true">From </span>
+                        <span className="myfiles-label" aria-hidden="true">Uploaded from </span>
                         {f.uploadedFrom}
                       </td>
                       <td role="cell" className="nowrap myfiles-expiry">
@@ -544,7 +567,7 @@ function MyFilesView({ folder }: { folder: string }) {
         </section>
       )}
 
-      {listing && <SettingsPanel listing={listing} onSaved={(m) => { setNotice(m); void refresh(); }} onError={setProblem} />}
+      {listing && <SettingsPanel listing={listing} onSaved={(m) => { setProblem(""); setNotice(m); void refresh(); }} onError={(m) => { setNotice(""); setProblem(m); }} />}
 
       {dialog?.kind === "new-folder" && (
         <NameDialog
@@ -926,11 +949,13 @@ function SettingsPanel({ listing, onSaved, onError }: { listing: MyListing; onSa
             <input className="num" type="number" min={1} max={3650} step={1} value={days} onChange={(e) => setDays(e.target.value)} aria-invalid={!!error} />
           </label>
           <button type="submit" className="btn primary">
-            Save
+            {current === null ? "Turn auto-delete on" : "Save"}
           </button>
-          <button type="button" className="btn" disabled={current === null} onClick={() => void save(null)}>
-            Turn auto-delete off
-          </button>
+          {current !== null && (
+            <button type="button" className="btn" onClick={() => void save(null)}>
+              Turn auto-delete off
+            </button>
+          )}
         </div>
         {error && (
           <p className="error" role="alert">

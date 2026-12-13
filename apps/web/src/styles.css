@@ -6464,3 +6464,9 @@ input[type="file"]:disabled::file-selector-button {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* The "My files > Tests" path line sits right under the page title, readable at body size (EOU3 row 17). */
+.myfiles-path .crumbs {
+  font-size: 1rem;
+  color: var(--text);
+}

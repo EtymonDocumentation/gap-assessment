@@ -116,6 +116,7 @@ export function MbrOutput({ rec }: { rec: MbrRecord }) {
       </section>
 
       <WordPanel
+        openItems={tbd}
         choice={choice}
         doc={doc}
         content={content}

@@ -49,7 +49,7 @@ test("each file is a card: Download first, a long name wraps, nothing scrolls si
   }
 
   // The same page still reads as a table: the column headings are there for a screen reader and hidden from the eye at phone width.
-  for (const heading of ["Name", "Size", "Uploaded", "From", "Auto-delete", "Actions"]) {
+  for (const heading of ["Name", "Size", "Uploaded", "Uploaded from", "Auto-delete", "Actions"]) {
     const box = (await page.getByRole("columnheader", { name: heading, exact: true }).boundingBox())!;
     expect(box.width, `phone: the ${heading} heading is not drawn`).toBeLessThanOrEqual(1);
   }

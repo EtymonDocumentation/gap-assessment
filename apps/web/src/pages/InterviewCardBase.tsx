@@ -192,7 +192,11 @@ export function InterviewCardBase<Q extends CardQuestion, A>(props: BaseCardProp
     setChanging: (f) => setChangingState(f),
     exit,
     exitDraft,
-    setExitDraft: (patch) => setExitDraftState((d) => ({ ...d, ...patch })),
+    setExitDraft: (patch) => {
+      setExitDraftState((d) => ({ ...d, ...patch }));
+      // "Say why this is not applicable" goes away once a reason is typed.
+      if (patch.reason !== undefined && patch.reason.trim()) setError("");
+    },
   };
 
   function submit(a: A | string): boolean {

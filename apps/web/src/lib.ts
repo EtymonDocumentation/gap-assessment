@@ -38,6 +38,17 @@ export function projectFileStem(meta: { title: string; id: string }): string {
   return slug(meta.title) || slug(meta.id) || "project";
 }
 
+/**
+ * The short, automatic name of a downloaded document file, without the extension: the document type, its ID, the version (when there is
+ * one) and the date, for example "sampling-plan-spl-001-v2-2026-12-13" (EOU3 row 27: names built from the whole project title ran past 100
+ * characters). The project title is left out on purpose; the title is inside the file. A saved version says "v2"; a working copy that is not
+ * a saved version says "draft"; a project with no version history adds nothing.
+ */
+export function shortDocumentFileName(prefix: string, id: string, versionLabel: string, extra: string[] = []): string {
+  const version = /^v\d+(\.\d+)*$/.test(versionLabel) ? versionLabel : versionLabel ? "draft" : "";
+  return [prefix, slug(id), version, ...extra, today()].filter(Boolean).join("-");
+}
+
 /** Version of this web app (package.json); written into the generator field of a TRD seed. */
 export const APP_VERSION: string = pkg.version;
 

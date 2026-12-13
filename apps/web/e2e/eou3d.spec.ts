@@ -87,6 +87,9 @@ test("import asks what to do (nothing preselected); replace says what changes, n
   await dialog.getByTestId("replace-confirm").click();
   await expect(dialog.getByRole("alert")).toContainText("Say why it is replaced");
   await dialog.getByTestId("replace-reason").fill("Corrected file from the sending site (fictional)");
+  // EOU3 job E: the red line goes as soon as the reason is valid (it used to stay beside a good answer).
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  if (test.info().project.name === "desktop") await page.screenshot({ path: join(tmpdir(), "eou3e-11-reason-cleared.png") });
   await expectAccessible(page, "replace confirm");
   await shot(page, "02-replace-confirm");
   await dialog.getByTestId("replace-confirm").click();

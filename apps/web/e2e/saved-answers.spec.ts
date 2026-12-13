@@ -37,7 +37,8 @@ async function openDemo(page: Page, which: "arx" | "syr") {
   await page.goto("./");
   await expectNotice(page);
   const details = page.getByTestId("before-you-start");
-  if (!(await details.evaluate((el) => (el as HTMLDetailsElement).open))) await details.locator("summary").click();
+  // EOU3 row 29: the box is left out when every document is already started, so open it only when it is there.
+  if ((await details.count()) > 0 && !(await details.evaluate((el) => (el as HTMLDetailsElement).open))) await details.locator("summary").click();
   await openDemoFromHome(page, which);
   await expect(page.getByTestId("home-chain")).toBeVisible();
 }

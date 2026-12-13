@@ -220,7 +220,11 @@ function StageDialog({ open, onClose, restoreFocus }: { open: boolean; onClose: 
               rows={2}
               maxLength={REASON_MAX}
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => {
+                setReason(e.target.value);
+                // A reason that is long enough takes its own red line away.
+                if (e.target.value.trim().length >= REASON_MIN) setError("");
+              }}
               aria-describedby={[hintId, error ? errId : ""].filter(Boolean).join(" ")}
               aria-invalid={error ? true : undefined}
               aria-required={stage === undefined ? undefined : true}

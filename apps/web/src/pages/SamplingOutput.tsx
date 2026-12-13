@@ -6,7 +6,7 @@ import { FIGURE_STYLE_LABEL, FIGURE_STYLES, SAMPLING_STATS_VERSION, type FigureS
 import { useEffectiveSuggestions } from "../expected-studies-store";
 import { useMemo, useRef, useState } from "react";
 import { Modal } from "../components";
-import { APP_VERSION, download, projectFileStem, today } from "../lib";
+import { APP_VERSION, download, shortDocumentFileName } from "../lib";
 import { useContent, useStore } from "../store";
 import { useVersionStamp } from "../version-ui";
 import { SamplingBomView } from "./SamplingBomView";
@@ -57,7 +57,8 @@ function OutputCard({ plan, variant }: { plan: SamplingPlan; variant: "plan" | "
   const doc = useMemo(() => stampDocument((bom ? buildSamplingBomDocument : cmo ? buildCmoInstructionsDocument : buildSamplingPlanDocument)(content, project, plan, samplingSuggestions, { generatedAt, appVersion: APP_VERSION, ...(cmo || bom ? {} : { figureStyle }) }), versionStamp), [content, project, plan, samplingSuggestions, generatedAt, cmo, bom, figureStyle, versionStamp]);
   const body = useMemo(() => (showPreview ? renderHtmlPreview(doc) : ""), [doc, showPreview]);
   // The plan can be downloaded with each flow figure style; the style is in the name so the three files do not overwrite one another.
-  const stamp = `${projectFileStem(project.meta)}-${plan.id}${cmo || bom ? "" : `-${figureStyle.replace(/_/g, "-")}`}-${today()}`;
+  // Short on purpose (EOU3 row 27): document type, plan ID, version, figure style, date. Under about 60 characters.
+  const fileName = shortDocumentFileName(filePrefix, plan.id, versionStamp.label, cmo || bom ? [] : [figureStyle.replace(/_/g, "-")]);
   const tbd = doc.tbdCount ?? 0;
 
   const [pending, setPending] = useState<(() => void) | null>(null);
@@ -126,7 +127,7 @@ function OutputCard({ plan, variant }: { plan: SamplingPlan; variant: "plan" | "
             data-testid={`${p}-download-html`}
             onClick={() =>
               guard(() => {
-                const file = `${filePrefix}-${stamp}.html`;
+                const file = `${fileName}.html`;
                 download(file, renderHtml(doc), "text/html;charset=utf-8");
                 saved(file, record(`${kindPrefix}html` as DocumentExport["format"], BUILTIN_RECORD));
               })
@@ -154,12 +155,13 @@ function OutputCard({ plan, variant }: { plan: SamplingPlan; variant: "plan" | "
       </section>
 
       <WordPanel
+        openItems={tbd}
         choice={choice}
         doc={doc}
         content={content}
         project={project}
         generatedAt={generatedAt}
-        fileBase={`${filePrefix}-${stamp}`}
+        fileBase={fileName}
         guard={guard}
         onExported={(template) => record(`${kindPrefix}docx` as DocumentExport["format"], template)}
         modes={GENERIC_MODES}
