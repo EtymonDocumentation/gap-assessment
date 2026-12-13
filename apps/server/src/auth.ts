@@ -92,12 +92,18 @@ const TOUCH_AFTER_MS = 10 * 60 * 1000;
 
 export const sha256Hex = (text: string | Uint8Array): string => createHash("sha256").update(text).digest("hex");
 
+/**
+ * SameSite=Lax, not Strict: Strict drops the cookie when the site is opened from a link in another app (an email or a
+ * chat message), so that first page showed the user as signed out (EOU3 row 32). Lax still keeps the cookie off
+ * cross-site form posts and background requests, and every change through /api is separately guarded by csrfOk
+ * (custom header + matching Origin), so letting plain link visits carry the sign-in changes nothing that matters.
+ */
 export function sessionCookie(token: string): string {
-  return `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_SECONDS}`;
+  return `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_SECONDS}`;
 }
 
 export function clearedCookie(): string {
-  return `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
+  return `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
 }
 
 export function readCookie(header: string | undefined, name: string): string | undefined {

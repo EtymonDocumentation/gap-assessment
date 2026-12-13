@@ -137,7 +137,7 @@ describe("login, session and cookie", () => {
     expect(res.json.user.username).toBe("login.ok");
     const cookie = [res.headers["set-cookie"]].flat().find((x) => x?.startsWith("gap_session=")) ?? "";
     expect(cookie).toMatch(/^gap_session=[A-Za-z0-9_-]{43};/);
-    for (const flag of ["HttpOnly", "Secure", "SameSite=Strict", "Path=/", "Max-Age=1209600"]) expect(cookie).toContain(flag);
+    for (const flag of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/", "Max-Age=1209600"]) expect(cookie).toContain(flag);
 
     // only the hash of the token is stored
     const token = cookie.split(";")[0]!.split("=")[1]!;
