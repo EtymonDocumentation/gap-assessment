@@ -2,7 +2,7 @@
  * Project files and single-document files (ease-of-use pass 3, job D).
  *
  * A project file (the whole project as JSON) has always existed. Since schema 1.38.0 each document can also be exported ON ITS OWN
- * (gap assessment, sampling plan, risk assessment, TRD, batch record) and imported INTO an existing project, or as a new project that
+ * (gap assessment, sampling plan, risk assessment, TRD, batch record, and since schema 1.39.0 the excipient assessment) and imported INTO an existing project, or as a new project that
  * holds only that document. Three product rules drive this file:
  *  - Nothing breaks silently. A document points at other things (a batch record at the TRD it was built from, a risk item at sampling
  *    points, a sampling plan at a custom unit operation, everything at its sources). The file carries what it can carry (the sources it
@@ -18,36 +18,24 @@ import {
   ImportError,
   isCustomKey,
   isNewerSchemaVersion,
-  mbrRecordSchema,
   NEWER_FILE,
   NOT_A_PROJECT_FILE,
   parseProject,
   plainProblem,
   projectSchema,
-  riskAssessmentSchema,
-  samplingPlanSchema,
   SCHEMA_VERSION,
-  trdDocumentSchema,
+  DOC_FILE_TYPES,
+  DOC_WORDS,
   type Actor,
+  type DocFileType,
   type Project,
   type Source,
 } from "@gap/process-model";
+import { DOC_LISTS, mapStrings, type ListDoc } from "./doc-kinds";
 import { REASON_MAX, REASON_MIN, saveVersion } from "./version-history";
-
-export type DocFileType = "gap" | "sampling" | "risk" | "trd" | "mbr";
-export const DOC_FILE_TYPES: readonly DocFileType[] = ["gap", "sampling", "risk", "trd", "mbr"];
 
 /** The first schema version that has single-document files. */
 const FIRST_DOCUMENT_FILE_VERSION = "1.38.0";
-
-/** What each document is called, in the words the site uses. */
-export const DOC_WORDS: Record<DocFileType, { one: string; many: string }> = {
-  gap: { one: "gap assessment", many: "gap assessments" },
-  sampling: { one: "sampling plan", many: "sampling plans" },
-  risk: { one: "risk assessment", many: "risk assessments" },
-  trd: { one: "technical requirements document (TRD)", many: "technical requirements documents (TRDs)" },
-  mbr: { one: "batch record", many: "batch records" },
-};
 
 /** The parts of a project that together are the gap assessment: what was asked and answered, and what the answers describe. */
 const GAP_KEYS = ["interview", "scope", "processes", "custom", "tailoring", "stepScope", "answers", "gapOverlays", "excipients", "facility"] as const;
@@ -55,7 +43,7 @@ type GapKey = (typeof GAP_KEYS)[number];
 export type GapPart = Partial<Pick<Project, GapKey>>;
 
 export interface DocLink {
-  kind: "trd" | "sampling" | "sampling-point" | "excipient" | "gap-register" | "custom-unit";
+  kind: "trd" | "sampling" | "sampling-point" | "excipient" | "risk" | "gap-register" | "custom-unit";
   id: string;
   /** The title the other document had when the file was made: a link is only "linked" when the project has the same one. */
   title?: string;
@@ -88,6 +76,7 @@ export interface Holds {
   risk: number;
   trd: number;
   mbr: number;
+  excipient: number;
 }
 
 /** True when the project's gap assessment has anything in it (an answer, a scope choice or a process description). */
@@ -97,7 +86,7 @@ export function gapHasContent(p: Project): boolean {
 }
 
 export function holdsOf(p: Project): Holds {
-  return { gap: gapHasContent(p), sampling: p.sampling.plans.length, risk: p.risk.assessments.length, trd: p.trd.documents.length, mbr: p.mbr.records.length };
+  return { gap: gapHasContent(p), sampling: p.sampling.plans.length, risk: p.risk.assessments.length, trd: p.trd.documents.length, mbr: p.mbr.records.length, excipient: excipientAssessments(p).length };
 }
 
 const count = (n: number, w: { one: string; many: string }) => `${n} ${n === 1 ? w.one : w.many}`;
@@ -110,32 +99,17 @@ export function holdsText(h: Holds): string {
   if (h.risk) parts.push(count(h.risk, DOC_WORDS.risk));
   if (h.trd) parts.push(count(h.trd, DOC_WORDS.trd));
   if (h.mbr) parts.push(count(h.mbr, DOC_WORDS.mbr));
+  if (h.excipient) parts.push(count(h.excipient, DOC_WORDS.excipient));
   if (parts.length === 0) return "no documents yet";
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
 // ------------------------------------------------------------------ the lists a document lives in
 
-interface ListDoc {
-  id: string;
-  title: string;
-}
-interface ListAccess {
-  get(p: Project): ListDoc[];
-  set(p: Project, list: ListDoc[]): Project;
-  schema: { safeParse(v: unknown): { success: true; data: unknown } | { success: false; error: { issues: { path: PropertyKey[]; code: string; message: string; input?: unknown }[] } } };
-}
-const LISTS: Record<Exclude<DocFileType, "gap">, ListAccess> = {
-  sampling: { get: (p) => p.sampling.plans, set: (p, l) => ({ ...p, sampling: { ...p.sampling, plans: l as Project["sampling"]["plans"] } }), schema: samplingPlanSchema as never },
-  risk: { get: (p) => p.risk.assessments, set: (p, l) => ({ ...p, risk: { ...p.risk, assessments: l as Project["risk"]["assessments"] } }), schema: riskAssessmentSchema as never },
-  trd: { get: (p) => p.trd.documents, set: (p, l) => ({ ...p, trd: { ...p.trd, documents: l as Project["trd"]["documents"] } }), schema: trdDocumentSchema as never },
-  mbr: { get: (p) => p.mbr.records, set: (p, l) => ({ ...p, mbr: { ...p.mbr, records: l as Project["mbr"]["records"] } }), schema: mbrRecordSchema as never },
-};
-
 /** The documents of one kind that the project already has, as "SPL-001: Title". Empty for the gap assessment (there is only one). */
 export function documentsOfType(p: Project, type: DocFileType): { id: string; title: string; label: string }[] {
   if (type === "gap") return [];
-  return LISTS[type].get(p).map((d) => ({ id: d.id, title: d.title, label: `${d.id}: ${d.title}` }));
+  return DOC_LISTS[type].get(p).map((d) => ({ id: d.id, title: d.title, label: `${d.id}: ${d.title}` }));
 }
 
 // ------------------------------------------------------------------ walking a document
@@ -144,14 +118,6 @@ function walk(value: unknown, visit: (key: string | null, v: unknown) => void, k
   visit(key, value);
   if (Array.isArray(value)) for (const v of value) walk(v, visit, null);
   else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) walk(v, visit, k);
-}
-
-/** A copy of `value` with `change` applied to every string; strings are the only leaves that can hold an id. */
-function mapStrings<T>(value: T, change: (s: string, key: string | null) => string, key: string | null = null): T {
-  if (typeof value === "string") return change(value, key) as T;
-  if (Array.isArray(value)) return value.map((v) => mapStrings(v, change, key)) as T;
-  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, mapStrings(v, change, k)])) as T;
-  return value;
 }
 
 function sourceIdsIn(document: unknown): Set<string> {
@@ -172,7 +138,7 @@ function customKeysIn(document: unknown): Set<string> {
 }
 
 /** What the document in `payload` points at outside itself, with the titles the other documents have in `project`. */
-function linksOf(payload: unknown, ownId: string, project: Project, customUnits: readonly { key: string }[]): DocLink[] {
+function linksOf(payload: unknown, ownId: string, project: Project, customUnits: readonly { key: string }[], type: DocFileType): DocLink[] {
   const out: DocLink[] = [];
   const seen = new Set<string>();
   const add = (l: DocLink) => {
@@ -191,7 +157,9 @@ function linksOf(payload: unknown, ownId: string, project: Project, customUnits:
     } else if (k === "samplingPointIds" && Array.isArray(v)) {
       for (const id of v) if (typeof id === "string") add({ kind: "sampling-point", id });
     } else if (k === "assessmentId" && typeof v === "string") {
-      add({ kind: "excipient", id: v });
+      // In a risk item, a batch record or a sampling plan "assessmentId" is an excipient assessment; in the excipient assessment's own
+      // links (riskItems) it is the risk assessment a draft item was started in.
+      add({ kind: type === "excipient" ? "risk" : "excipient", id: v });
     } else if (k === "gapIds" && Array.isArray(v)) {
       for (const id of v) if (typeof id === "string") add({ kind: "gap-register", id });
     }
@@ -218,7 +186,7 @@ export function exportDocumentFile(project: Project, type: DocFileType, docId?: 
     document = part;
     name = "Gap assessment";
   } else {
-    const doc = LISTS[type].get(project).find((d) => d.id === docId);
+    const doc = DOC_LISTS[type].get(project).find((d) => d.id === docId);
     if (!doc) throw new Error(`That ${DOC_WORDS[type].one} is not in this project.`);
     document = doc;
     name = idAndTitle(doc);
@@ -241,7 +209,7 @@ export function exportDocumentFile(project: Project, type: DocFileType, docId?: 
     document,
     sources,
     customUnits: carriedUnits,
-    links: type === "gap" ? [] : linksOf(document, ownId, project, carriedUnits),
+    links: type === "gap" ? [] : linksOf(document, ownId, project, carriedUnits, type),
   };
 }
 
@@ -315,7 +283,7 @@ function readDocumentFile(raw: Record<string, unknown>): DocumentFile {
     if (!r.success) throw problemsMessage("document file (gap assessment)", r.error.issues as never);
     document = r.data;
   } else {
-    const r = LISTS[docType].schema.safeParse(raw.document);
+    const r = DOC_LISTS[docType].schema.safeParse(raw.document);
     if (!r.success) throw problemsMessage(`document file (${DOC_WORDS[docType].one})`, r.error.issues);
     document = r.data;
   }
@@ -415,6 +383,9 @@ function checkLinks(file: DocumentFile, project: Project): string[] {
       case "excipient":
         if (!excipientAssessments(project).some((a) => a.id === l.id)) lines.push(`Not linked: ${holder} refers to the excipient assessment ${l.id}, which is not in this project.`);
         break;
+      case "risk":
+        if (!project.risk.assessments.some((a) => a.id === l.id)) lines.push(`Not linked: ${holder} refers to the risk assessment ${l.id}, which is not in this project.`);
+        break;
       case "gap-register":
         if (!sameProject) gapIds.push(l.id);
         break;
@@ -505,20 +476,20 @@ export async function importDocumentInto(project: Project, file: DocumentFile, c
     };
     summary = choice.mode === "replace" ? "Replaced the gap assessment" : "Added the gap assessment";
   } else {
-    const lists = LISTS[file.docType];
+    const lists = DOC_LISTS[file.docType];
     const list = lists.get(next);
     const doc = payload as ListDoc;
     if (choice.mode === "replace") {
       const targetId = choice.targetId!;
       // The replacement takes the replaced document's id, so documents that refer to it keep their link.
-      const renamed = doc.id === targetId ? doc : mapStrings(doc, (s) => (s === doc.id ? targetId : s));
+      const renamed = doc.id === targetId ? doc : lists.rename(doc, doc.id, targetId);
       const at = list.findIndex((d) => d.id === targetId);
       next = lists.set(next, list.map((d, i) => (i === at ? (renamed as ListDoc) : d)));
       summary = `Replaced ${targetId} with "${doc.title}"`;
     } else {
       const taken = new Set(list.map((d) => d.id));
       const id = taken.has(doc.id) ? nextIdLike(doc.id, taken) : doc.id;
-      const placed = id === doc.id ? doc : mapStrings(doc, (s) => (s === doc.id ? id : s));
+      const placed = id === doc.id ? doc : lists.rename(doc, doc.id, id);
       next = lists.set(next, [...list, placed as ListDoc]);
       summary = `Added ${word} ${id}: ${doc.title}${id !== doc.id ? ` (it was ${doc.id} in the file; the project already had a ${doc.id})` : ""}`;
     }

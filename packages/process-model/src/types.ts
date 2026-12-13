@@ -10,7 +10,9 @@ import type { SamplingState } from "./sampling";
 import type { RiskState } from "./risk";
 import type { TrdState } from "./trd";
 import type { MbrState } from "./mbr";
+import type { ReviewDoc } from "./doc-kinds";
 import type { ExcipientState } from "./excipient";
+import type { ExportFormat } from "./export-formats";
 import type { FacilityState } from "./facility";
 
 export type Side = "source" | "target";
@@ -343,7 +345,7 @@ export interface DocumentExport {
   at: string;
   by?: string;
   /** The gap assessment document formats, and the three TRD seed outputs (kind "trd-*": see the TRD seed page). */
-  format: "markdown" | "html" | "docx" | "trd-seed-json" | "trd-outline-docx" | "trd-outline-html" | "sampling-plan-docx" | "sampling-plan-html" | "sampling-cmo-instructions-docx" | "sampling-cmo-instructions-html" | "sampling-bom-docx" | "sampling-bom-html" | "risk-assessment-docx" | "risk-assessment-html" | "trd-docx" | "trd-html" | "trd-evidence-docx" | "trd-evidence-html" | "mbr-docx" | "mbr-html" | "excipient-docx" | "excipient-html" | "excipient-markdown";
+  format: ExportFormat;
   /** Markdown and HTML always use mode "builtin". */
   template: TemplateRecord;
   /** Latest issued revision number at export time. */
@@ -562,7 +564,7 @@ export interface VersionRemoval {
   reason: string;
 }
 
-export type ReviewDoc = "gap" | "trd" | "sampling" | "mbr" | "risk";
+export type { ReviewDoc } from "./doc-kinds";
 
 /** One thing to look at after a stage change. The texts are frozen when the stage changes: a later edit does not rewrite the review. */
 export interface ReviewItem {

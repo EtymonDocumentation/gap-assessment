@@ -1,5 +1,4 @@
 import {
-  DOC_WORDS,
   documentImportOptions,
   documentsOfType,
   holdsOf,
@@ -9,7 +8,7 @@ import {
   type DocumentFile,
   type ReadFile,
 } from "@gap/engine";
-import type { Project } from "@gap/process-model";
+import { DOC_WORDS, type Project } from "@gap/process-model";
 import { parseProject } from "@gap/process-model";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../components";

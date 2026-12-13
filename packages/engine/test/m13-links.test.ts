@@ -1,9 +1,8 @@
 // M13 job 4A: the links of an excipient line (TRD, risk, gaps), the excipient assessment document, its gap-document section, the export ids,
 // the source register and the version comparison. Engine and data only. Fictional data only.
 import { describe, expect, it } from "vitest";
-import { addSource, emptyProject, sourceUsage, type DocumentExport, type Project } from "@gap/process-model";
+import { COMPARE_DOCS, addSource, emptyProject, sourceUsage, type DocumentExport, type Project } from "@gap/process-model";
 import {
-  COMPARE_DOCS,
   ExcipientError,
   NOTICE_DOCUMENT,
   addExcipientLine,

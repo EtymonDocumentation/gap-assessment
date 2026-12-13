@@ -16,7 +16,7 @@ import {
   workingCopyStamp,
   type VersionStamp,
 } from "@gap/engine";
-import type { Project, ReviewDoc, ReviewItem } from "@gap/process-model";
+import { DOC_GO, DOC_NAME, REVIEW_DOCS, type Project, type ReviewItem } from "@gap/process-model";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Modal } from "./components";
 import { download, projectFileStem, today } from "./lib";
@@ -26,17 +26,8 @@ import { useIsRemote } from "./server/ServerUi";
 import { saveNewProject, useSync } from "./server/sync";
 import { actorOf, READ_ONLY_MESSAGE, useStore } from "./store";
 
-/** The documents a stage review can list, in the order the documents run. The names are the ones the menu uses. */
-export const REVIEW_DOCS: readonly ReviewDoc[] = ["gap", "trd", "sampling", "mbr", "risk"];
-export const DOC_NAME: Record<ReviewDoc, string> = { gap: "Gap assessment", trd: "TRD", sampling: "Sampling plan", mbr: "Batch record", risk: "Risk" };
-/** The words of the "Go to ..." link under a review item. */
-export const DOC_GO: Record<ReviewDoc, string> = {
-  gap: "Go to the gap assessment (validation page)",
-  trd: "Go to the TRD",
-  sampling: "Go to the sampling plan",
-  mbr: "Go to the batch record",
-  risk: "Go to the risk assessment",
-};
+// The documents a stage review can list, their names and the words of the "Go to ..." link come from the document kinds table (process model).
+export { DOC_GO, DOC_NAME, REVIEW_DOCS };
 
 /** "TRD 3, Sampling plan 4": how many items each document has. */
 export function docCountsText(items: readonly ReviewItem[]): string {

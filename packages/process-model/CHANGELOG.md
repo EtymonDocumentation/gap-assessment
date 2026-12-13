@@ -2,6 +2,15 @@
 
 All notable changes to `@gap/process-model`. Versions follow semver; see README.md for what counts as breaking.
 
+## 1.25.0
+
+Project schema 1.39.0 (was 1.38.0), catalog and questions unchanged. Additive: the excipient assessment can be exported and imported on its own.
+
+### Added
+- Migration 1.38.0 to 1.39.0 moves only the version. A single-document file with `docType: "excipient"` carries schema 1.39.0 or later; single-document files of 1.38.0 (gap, sampling, risk, TRD, batch record) and whole-project files still import.
+- `export-formats.ts`: the one table of the 23 export formats (id, family, label, extension). The zod enum of the export record, the `ExportFormat` union, `FORMAT_LABEL`, `exportFamilyOf` and `isFamily` are read from it. The stored strings did not change.
+- `doc-kinds.ts`: the one table of the document kinds (gap, TRD, sampling, batch record, risk, excipient, facility areas). `ReviewDoc`, `CompareDoc`, `DocFileType`, their lists, names and the words of the stage review's "Go to ..." links are read from it. The excipient assessment is now a stage review document (no item is made for it yet).
+
 ## 1.24.0
 
 Project schema 1.38.0 (was 1.37.0), catalog and questions unchanged. Additive: a file that holds ONE document, and plain-words import errors.

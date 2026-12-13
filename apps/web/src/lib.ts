@@ -122,31 +122,8 @@ export const MODE_HELP = {
   tags: "One of your templates with placeholder tags such as {program}. The tool fills them in.",
 } as const;
 
-export const FORMAT_LABEL = {
-  markdown: "Markdown",
-  html: "HTML",
-  docx: "Word",
-  "trd-seed-json": "TRD seed (JSON)",
-  "trd-outline-docx": "TRD outline (Word)",
-  "trd-outline-html": "TRD outline (HTML)",
-  "sampling-plan-docx": "Sampling plan (Word)",
-  "sampling-plan-html": "Sampling plan (HTML)",
-  "sampling-cmo-instructions-docx": "CMO reporting instructions (Word)",
-  "sampling-cmo-instructions-html": "CMO reporting instructions (HTML)",
-  "sampling-bom-docx": "Sampling bill of materials (Word)",
-  "sampling-bom-html": "Sampling bill of materials (HTML)",
-  "risk-assessment-docx": "Risk assessment (Word)",
-  "risk-assessment-html": "Risk assessment (HTML)",
-  "trd-docx": "TRD (Word)",
-  "trd-html": "TRD (HTML)",
-  "trd-evidence-docx": "TRD evidence record (Word)",
-  "trd-evidence-html": "TRD evidence record (HTML)",
-  "mbr-docx": "Batch record (Word)",
-  "mbr-html": "Batch record (HTML)",
-  "excipient-docx": "Excipient assessment (Word)",
-  "excipient-html": "Excipient assessment (HTML)",
-  "excipient-markdown": "Excipient assessment (Markdown)",
-} as const;
+/** The plain-word label of each export format: one table in the process model (export-formats.ts). */
+export { FORMAT_LABEL } from "@gap/process-model";
 
 /** First 12 characters of a SHA-256 value, for tables. The full value goes in a title or an expandable. */
 export function shortHash(h: string): string {

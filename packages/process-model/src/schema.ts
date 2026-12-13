@@ -2,6 +2,7 @@ import { z } from "zod";
 import { SCHEMA_VERSION, newId } from "./entries";
 import { isValidCustomKey } from "./custom";
 import { categoryToType, samplingStateSchema } from "./sampling";
+import { EXPORT_FORMAT_IDS } from "./export-formats";
 import { riskStateSchema } from "./risk";
 import { trdStateSchema } from "./trd";
 import { mbrStateSchema } from "./mbr";
@@ -202,7 +203,7 @@ export const documentStateSchema = z.object({
     z.object({
       at: z.string(),
       by: z.string().optional(),
-      format: z.enum(["markdown", "html", "docx", "trd-seed-json", "trd-outline-docx", "trd-outline-html", "sampling-plan-docx", "sampling-plan-html", "sampling-cmo-instructions-docx", "sampling-cmo-instructions-html", "sampling-bom-docx", "sampling-bom-html", "risk-assessment-docx", "risk-assessment-html", "trd-docx", "trd-html", "trd-evidence-docx", "trd-evidence-html", "mbr-docx", "mbr-html", "excipient-docx", "excipient-html", "excipient-markdown"]),
+      format: z.enum(EXPORT_FORMAT_IDS),
       template: templateRecord,
       revision: z.number().int().positive().optional(),
       fingerprint: z.string(),
@@ -708,6 +709,14 @@ const MIGRATIONS: { from: string; to: string; migrate: Migrate }[] = [
     from: "1.37.0",
     to: "1.38.0",
     migrate: (raw) => ({ ...raw, schemaVersion: "1.38.0" }),
+  },
+  // 1.38.0 -> 1.39.0: the excipient assessment can be exported and imported on its own (a single-document file with docType "excipient").
+  // The project itself is unchanged, so only the version moves. A single-document file of 1.38.0 (the five older kinds) is still read as it
+  // was (engine FIRST_DOCUMENT_FILE_VERSION); an older Cascade refuses a 1.39.0 file as "newer", which is the right answer for it.
+  {
+    from: "1.38.0",
+    to: "1.39.0",
+    migrate: (raw) => ({ ...raw, schemaVersion: "1.39.0" }),
   },
 ];
 

@@ -1,4 +1,4 @@
-import { type Actor, type ChangeEvent, type Project, type ReviewDoc, type ReviewItem, type StageReview, type TrdPart } from "@gap/process-model";
+import { type Actor, type ChangeEvent, type Project, REVIEW_LINK, type ReviewDoc, type ReviewItem, type StageReview, type TrdPart } from "@gap/process-model";
 import { sampleMethodView } from "@gap/sampling";
 import type { ContentBundle } from "./content";
 import { mbrPpqOnlyItems, type MbrStageItem } from "./mbr-stage";
@@ -23,10 +23,8 @@ const NO_WORDING = "No stage wording: the project stage was not set, so the plai
 /** The product's name is not needed to see what the stage changes, so the purpose sentences are shown for "the product". */
 const THE_PRODUCT = "the product";
 
-const link: Record<ReviewDoc, string> = { gap: "/validation", trd: "/trd", sampling: "/sampling", mbr: "/mbr", risk: "/risk" };
-
 function make(key: string, doc: ReviewDoc, title: string, before: string, after: string, check: string): ReviewItem {
-  return { key, doc, title, before, after, check, link: link[doc] };
+  return { key, doc, title, before, after, check, link: REVIEW_LINK[doc] };
 }
 
 const partLabel = (p: TrdPart) => p.title || p.caption || p.text.slice(0, 60) || p.id;

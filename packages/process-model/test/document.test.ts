@@ -67,7 +67,7 @@ const issuesOf = (raw: unknown): string[] => {
 
 describe("schema 1.3.0 and later: the document block", () => {
   it("is the current version, and a new project starts with an empty document block", () => {
-    expect(SCHEMA_VERSION).toBe("1.38.0");
+    expect(SCHEMA_VERSION).toBe("1.39.0");
     const p = empty();
     expect(p.schemaVersion).toBe(SCHEMA_VERSION);
     expect(p.document).toEqual({ exports: [] });

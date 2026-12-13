@@ -19,4 +19,6 @@ export * from "./trd-image";
 export * from "./mbr";
 export * from "./saved-answers";
 export * from "./modules";
+export * from "./export-formats";
+export * from "./doc-kinds";
 export * from "./version";

@@ -40,7 +40,7 @@ describe("package independence", () => {
 
   it("keeps PROCESS_MODEL_VERSION equal to package.json", () => {
     expect(PROCESS_MODEL_VERSION).toBe(pkg.version);
-    expect(pkg.version).toBe("1.24.0");
+    expect(pkg.version).toBe("1.25.0");
   });
 
   it("is private until it is published on purpose", () => {
@@ -66,10 +66,17 @@ describe("public API", () => {
         "BUFFER_STEP_PLACES",
         "COLLECTION_KINDS",
         "COLLECTION_LABELS",
+        "COMPARE_DOCS",
+        "COMPARE_DOC_NAME",
         "CUSTOM_ITEM_KINDS",
         "CUSTOM_KEY_MAX",
         "CUSTOM_KEY_PREFIX",
         "CatalogError",
+        "DOC_FILE_TYPES",
+        "DOC_GO",
+        "DOC_KINDS",
+        "DOC_NAME",
+        "DOC_WORDS",
         "ENGINEERING_BATCH_DECISIONS",
         "EXCIPIENT_FACTS",
         "EXCIPIENT_FACT_GROUPS",
@@ -80,12 +87,15 @@ describe("public API", () => {
         "EXCIPIENT_REGULATORY_SENTENCE",
         "EXCIPIENT_SIDES",
         "EXCIPIENT_SIDE_LABEL",
+        "EXPORT_FORMAT_IDS",
+        "EXPORT_FORMAT_TABLE",
         "FACILITY_GRADES",
         "FACILITY_GRADE_LABEL",
         "FACILITY_UNITS",
         "FACILITY_UNIT_LABEL",
         "FILTER_TESTS",
         "FLOW_POSITIONS",
+        "FORMAT_LABEL",
         "GRADE_STANDARDS",
         "GRADE_STANDARD_LABEL",
         "HOLD_UNITS",
@@ -121,6 +131,8 @@ describe("public API", () => {
         "REPORT_WHAT",
         "RESPONSIBLE_PARTIES",
         "RETAIN_PURPOSES",
+        "REVIEW_DOCS",
+        "REVIEW_LINK",
         "REVIEW_RESPONSES",
         "REVIEW_RESPONSE_LABEL",
         "RISK_ACCEPTED",
@@ -237,6 +249,7 @@ describe("public API", () => {
         "excipientLibraryVersionSchema",
         "excipientSpecSideRef",
         "excipientStateSchema",
+        "exportFamilyOf",
         "facilityAreaSchema",
         "facilityAreas",
         "facilityStateSchema",
@@ -254,6 +267,8 @@ describe("public API", () => {
         "getEntry",
         "isCustomKey",
         "isEntry",
+        "isExportFormat",
+        "isFamily",
         "isNewerSchemaVersion",
         "isSelfVerification",
         "isValidContentPath",

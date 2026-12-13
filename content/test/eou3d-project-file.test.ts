@@ -4,7 +4,6 @@ import {
   buildDemoProject,
   documentImportOptions,
   documentsOfType,
-  DOC_FILE_TYPES,
   exportDocumentFile,
   exportedDocumentMessage,
   exportedProjectMessage,
@@ -15,9 +14,8 @@ import {
   readImportFile,
   readVersion,
   replaceProjectFromFile,
-  type DocFileType,
 } from "@gap/engine";
-import { ImportError, parseProject, SCHEMA_VERSION, type Actor, type Project } from "@gap/process-model";
+import { DOC_FILE_TYPES, excipientAssessments, ImportError, parseProject, SCHEMA_VERSION, type Actor, type DocFileType, type Project } from "@gap/process-model";
 import { describe, expect, it, vi } from "vitest";
 import { content, demos, designLoadouts, failureModes, mbrLibrary, riskLoadouts, samplingSuggestions } from "../index";
 
@@ -29,14 +27,14 @@ const base = buildDemoProject(content, demos["arx-217"], samplingSuggestions, de
 
 const asText = (o: unknown) => JSON.stringify(o);
 const idOf = (p: Project, type: DocFileType) => (type === "gap" ? undefined : documentsOfType(p, type)[0]!.id);
-const listOf = (p: Project, type: Exclude<DocFileType, "gap">) => ({ sampling: p.sampling.plans, risk: p.risk.assessments, trd: p.trd.documents, mbr: p.mbr.records })[type];
+const listOf = (p: Project, type: Exclude<DocFileType, "gap">) => ({ sampling: p.sampling.plans, risk: p.risk.assessments, trd: p.trd.documents, mbr: p.mbr.records, excipient: excipientAssessments(p) })[type];
 
 describe("a project file is checked and described in plain words", () => {
   it("says what the project holds", () => {
     const h = holdsOf(base);
     expect(h.sampling).toBeGreaterThan(0);
-    expect(holdsText(h)).toMatch(/^gap assessment, .* and .*batch record/);
-    expect(holdsText({ gap: false, sampling: 0, risk: 0, trd: 0, mbr: 0 })).toBe("no documents yet");
+    expect(holdsText(h)).toMatch(/^gap assessment, .*batch record.* and .*excipient assessment/);
+    expect(holdsText({ gap: false, sampling: 0, risk: 0, trd: 0, mbr: 0, excipient: 0 })).toBe("no documents yet");
     expect(exportedProjectMessage("x.json", base)).toMatch(/^Exported x\.json\. It holds the whole project: gap assessment/);
   });
 
@@ -245,5 +243,62 @@ describe("replacing a whole project", () => {
   it("needs a reason and changes nothing without one", async () => {
     await expect(replaceProjectFromFile(base, base, ACTOR, "  ", "x.json")).rejects.toThrow(/Say why/);
     await expect(replaceProjectFromFile(base, base, ACTOR, "ab", "x.json")).rejects.toThrow(/Say why/);
+  });
+});
+
+describe("the excipient assessment on its own (schema 1.39.0)", () => {
+  const exId = documentsOfType(base, "excipient")[0]!.id;
+
+  it("is exported on its own and says in plain words what the file holds", () => {
+    const file = exportDocumentFile(base, "excipient", exId, NOW);
+    expect(file.docType).toBe("excipient");
+    expect(file.holds).toContain("one excipient assessment");
+    expect(holdsOf(base).excipient).toBeGreaterThan(0);
+    expect(holdsText(holdsOf(base))).toContain("excipient assessment");
+  });
+
+  it("added to the project it came from gets the next number and every fact moves with it", async () => {
+    const file = exportDocumentFile(base, "excipient", exId, NOW);
+    const before = excipientAssessments(base).length;
+    const r = await importDocumentInto(base, file, { mode: "add" }, ACTOR);
+    const list = excipientAssessments(r.project);
+    expect(list).toHaveLength(before + 1);
+    const added = list[before]!;
+    expect(added.id).not.toBe(exId);
+    expect(r.summary).toContain("Added excipient assessment");
+    // The facts are stored under paths that hold the assessment's number, and the schema checks that they agree: the project must still open.
+    expect(asText(added)).not.toContain(`excipient.${exId}.`);
+    parseProject(JSON.parse(asText(r.project)));
+    expect(list[0]).toEqual(excipientAssessments(base)[0]);
+  });
+
+  it("replaced keeps the number of the one it replaces and saves the old state first", async () => {
+    const other = structuredClone(base);
+    other.excipients!.assessments[0]!.title = "A different assessment (fictional)";
+    const file = exportDocumentFile(other, "excipient", exId, NOW);
+    const r = await importDocumentInto(base, file, { mode: "replace", targetId: exId, reason: "Reworked offline" }, ACTOR);
+    expect(excipientAssessments(r.project)[0]!.title).toBe("A different assessment (fictional)");
+    expect(excipientAssessments(r.project)[0]!.id).toBe(exId);
+    expect(r.savedVersion).toBeTruthy();
+    parseProject(JSON.parse(asText(r.project)));
+  });
+
+  it("names the risk assessments it points at as risk assessments, not as excipient assessments", async () => {
+    const file = exportDocumentFile(base, "excipient", exId, NOW);
+    const riskIds = new Set(excipientAssessments(base)[0]!.lines.flatMap((l) => l.links.riskItems.map((i) => i.assessmentId)));
+    expect(file.links.filter((l) => l.kind === "risk").map((l) => l.id).sort()).toEqual([...riskIds].sort());
+    expect(file.links.some((l) => l.kind === "excipient")).toBe(false);
+    const made = await projectFromDocumentFile(readOk(file), ACTOR, []);
+    for (const id of riskIds) expect(made.notLinked.join(" ")).toContain(`risk assessment ${id}`);
+    expect(made.notLinked.join(" ")).not.toContain("excipient assessment EXA");
+  });
+
+  it("an older single-document file (1.38.0) still reads, and a kind this site does not know is refused", () => {
+    const old = JSON.parse(asText(exportDocumentFile(base, "sampling", idOf(base, "sampling"), NOW))) as Record<string, unknown>;
+    old.schemaVersion = "1.38.0";
+    expect(readImportFile(asText(old)).kind).toBe("document");
+    const odd = JSON.parse(asText(exportDocumentFile(base, "excipient", exId, NOW))) as Record<string, unknown>;
+    odd.docType = "pdf";
+    expect(() => readImportFile(asText(odd))).toThrow(ImportError);
   });
 });

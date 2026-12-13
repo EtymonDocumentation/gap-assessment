@@ -185,3 +185,43 @@ test("a sampling plan is exported on its own, says what the file holds, and is a
   // The plan's links stay valid (same project), so nothing is reported as not linked for it.
   await expect(page.getByTestId("import-not-linked")).toHaveCount(0);
 });
+
+test("an excipient assessment is exported on its own, says what the file holds, and is added to the project on import (arch 3)", async ({ page }) => {
+  test.setTimeout(180_000);
+  await openHomeWithDemo(page);
+  const whole = JSON.parse((await exportProject(page)).text);
+  const before = whole.excipients.assessments.length as number;
+  expect(before, "the demo has an excipient assessment").toBeGreaterThan(0);
+
+  await goTo(page, "Excipient assessment");
+  await page.getByTestId("ex-list-link").first().click();
+  await expect(page.getByTestId("export-menu-button")).toBeVisible();
+  await page.getByTestId("export-menu-button").click();
+  const item = page.getByRole("menuitem", { name: "Download this excipient assessment as a file (JSON)" });
+  await expect(item).toBeVisible();
+  await expectAccessible(page, "excipient export menu");
+  await shot(page, "06-excipient-export-menu");
+  const [download] = await Promise.all([page.waitForEvent("download"), item.click()]);
+  const file = JSON.parse(readFileSync((await download.path()) as string, "utf8"));
+  expect(file.fileKind).toBe("document");
+  expect(file.docType).toBe("excipient");
+  await expect(page.getByTestId("doc-file-export-note")).toContainText("holds one excipient assessment");
+  await expect(page.getByTestId("doc-file-export-note")).toContainText("does not hold the rest of the project");
+
+  await page.evaluate(() => (window.location.hash = "#/"));
+  await importInput(page).setInputFiles((await download.path()) as string);
+  await expect(page.getByTestId("import-file-holds")).toContainText("holds one excipient assessment");
+  for (const id of ["import-choice-add", "import-choice-replace", "import-choice-new"]) await expect(page.getByTestId(id)).not.toBeChecked();
+  await expect(page.getByTestId("import-go")).toHaveCount(0);
+  await shot(page, "07-excipient-import-nothing-chosen");
+  await page.getByTestId("import-choice-add").check();
+  await page.getByTestId("import-target").selectOption({ index: 1 });
+  await expect(page.getByTestId("import-what-changes")).toContainText("will be added");
+  await shot(page, "08-excipient-import-chosen");
+  await expectAccessible(page, "excipient single-document import");
+  await page.getByTestId("import-go").click();
+  await expect(page.getByTestId("import-done")).toContainText("Added excipient assessment");
+
+  const after = JSON.parse((await exportProject(page)).text);
+  expect(after.excipients.assessments).toHaveLength(before + 1);
+});

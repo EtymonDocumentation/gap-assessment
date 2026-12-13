@@ -1,4 +1,4 @@
-import { EXCIPIENT_FACTS, EXCIPIENT_SIDE_LABEL, FACILITY_GRADE_LABEL, FACILITY_UNITS, FACILITY_UNIT_LABEL, allEntries, facilityAreas, excipientAssessments, excipientFactPath, resolveEntry, stableStringify, type ExcipientAssessment, type Project, type ReviewDoc, type TrdDocument, type TrdField, type TrdRange } from "@gap/process-model";
+import { EXCIPIENT_FACTS, EXCIPIENT_SIDE_LABEL, FACILITY_GRADE_LABEL, FACILITY_UNITS, FACILITY_UNIT_LABEL, allEntries, facilityAreas, excipientAssessments, excipientFactPath, resolveEntry, stableStringify, type ExcipientAssessment, COMPARE_DOCS, COMPARE_DOC_NAME, type CompareDoc, type Project, type TrdDocument, type TrdField, type TrdRange } from "@gap/process-model";
 import { excipientTbdText } from "./excipient-analysis";
 import type { ContentBundle } from "./content";
 import { cell } from "./csv";
@@ -19,12 +19,6 @@ import { historyOf, readVersion } from "./version-history";
  */
 
 export const WORKING_COPY_LABEL = "Working copy";
-
-/** The five documents of the stage review, the excipient assessment and the facility areas (parts of the project, not documents of the five). */
-export type CompareDoc = ReviewDoc | "excipient" | "areas";
-export const COMPARE_DOCS: readonly CompareDoc[] = ["gap", "trd", "sampling", "mbr", "risk", "excipient", "areas"];
-/** The names the menu and the stage review use for the documents. */
-export const COMPARE_DOC_NAME: Record<CompareDoc, string> = { gap: "Gap assessment", trd: "TRD", sampling: "Sampling plan", mbr: "Batch record", risk: "Risk", excipient: "Excipient assessment", areas: "Facility areas" };
 
 /** "same" only appears when the caller asks for unchanged items too (the page's "Only show changes" switched off). */
 export type CompareKind = "changed" | "added" | "removed" | "same";
@@ -431,7 +425,7 @@ export function compareVersions(content: ContentBundle, a: Project, b: Project, 
 
 /** How many differences each document has (unchanged items, when listed, are not counted). */
 export function compareCounts(rows: readonly CompareRow[]): Record<CompareDoc, number> {
-  const out: Record<CompareDoc, number> = { gap: 0, trd: 0, sampling: 0, mbr: 0, risk: 0, excipient: 0, areas: 0 };
+  const out = Object.fromEntries(COMPARE_DOCS.map((d) => [d, 0])) as Record<CompareDoc, number>;
   for (const r of rows) if (r.kind !== "same") out[r.doc]++;
   return out;
 }

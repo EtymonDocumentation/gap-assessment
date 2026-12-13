@@ -2,6 +2,7 @@ import { deleteExcipientAssessment, excipientMarkers, excipientOpenItems, update
 import type { ExcipientAssessment } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EXCIPIENT_PATH, EXCIPIENT_TABS, EXCIPIENT_TAB_LABEL, KIND_TEXT, classText, factCell, openItemQuestionKey, useExcipientQuestions, type ExcipientTab } from "../excipient-ui";
+import { useDocFileExport } from "../DocFileExport";
 import { PageHeader, type PagePill } from "../PageHeader";
 import { Tabs, type TabDef } from "../Tabs";
 import { landAtTop } from "../land-at-top";
@@ -67,6 +68,8 @@ export function ExcipientEditor({ a, initialTab, initialShow, initialQuestion, i
     if (!initialQuestion) landAtTop();
   }, [a.id]);
 
+  // The Word, HTML and Markdown downloads are made in the Document tab; the menu holds the file of this assessment alone (JSON), like every other document.
+  const fileExport = useDocFileExport("excipient", a.id);
   const open = useMemo(() => excipientOpenItems(project, a), [project, a]);
   const count = open.length;
   const select = (t: ExcipientTab) => {
@@ -96,6 +99,7 @@ export function ExcipientEditor({ a, initialTab, initialShow, initialQuestion, i
         crumb={a.id}
         purpose="The excipients of the product, compared between the sending and the receiving site."
         pills={pills}
+        exports={[fileExport.item]}
         meta={`Last changed ${dateTime(a.updatedAt)}`}
         about={{
           art: "page-document",
@@ -107,6 +111,7 @@ export function ExcipientEditor({ a, initialTab, initialShow, initialQuestion, i
           ),
         }}
       />
+      {fileExport.note}
       {error && (
         <p className="notice" role="alert" data-testid="ex-error">
           {error}

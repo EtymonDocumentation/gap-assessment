@@ -1,4 +1,4 @@
-import { stableStringify, type DocumentExport, type Project, type TemplateRecord } from "@gap/process-model";
+import { exportFamilyOf, isExportFormat, isFamily, stableStringify, type DocumentExport, type ExportFamily, type Project, type TemplateRecord } from "@gap/process-model";
 import type { DocModel } from "./document";
 import type { UnplacedChoice } from "./unplaced";
 import { workingCopyStamp } from "./version-stamp";
@@ -198,68 +198,43 @@ function cleanTemplate(t: TemplateRecord): TemplateRecord {
 
 // ------------------------------------------------------------------ exports
 
-const EXPORT_FORMATS: readonly DocumentExport["format"][] = ["markdown", "html", "docx", "trd-seed-json", "trd-outline-docx", "trd-outline-html", "sampling-plan-docx", "sampling-plan-html", "sampling-cmo-instructions-docx", "sampling-cmo-instructions-html", "sampling-bom-docx", "sampling-bom-html", "risk-assessment-docx", "risk-assessment-html", "trd-docx", "trd-html", "trd-evidence-docx", "trd-evidence-html", "mbr-docx", "mbr-html", "excipient-docx", "excipient-html", "excipient-markdown"];
-
 /** True for the three TRD seed outputs (the seed JSON and its Word and HTML outlines). The TRD module's own document is not one of them. */
-export function isTrdFormat(format: DocumentExport["format"]): boolean {
-  return format.startsWith("trd-") && !isTrdDocumentFormat(format);
-}
+export const isTrdFormat = (format: DocumentExport["format"]): boolean => isFamily(format, "trd");
 
 /** True for the outputs of the TRD module's editable document: the standard TRD and the evidence record, each in Word and HTML. */
-export function isTrdDocumentFormat(format: DocumentExport["format"]): boolean {
-  return format === "trd-docx" || format === "trd-html" || format === "trd-evidence-docx" || format === "trd-evidence-html";
-}
+export const isTrdDocumentFormat = (format: DocumentExport["format"]): boolean => isFamily(format, "trd-document", "trd-evidence");
 
 /** True for the two evidence record outputs (Word and HTML). */
-export function isTrdEvidenceFormat(format: DocumentExport["format"]): boolean {
-  return format === "trd-evidence-docx" || format === "trd-evidence-html";
-}
+export const isTrdEvidenceFormat = (format: DocumentExport["format"]): boolean => isFamily(format, "trd-evidence");
 
 /** True for the two batch record (MBR) outputs (Word and HTML). */
-export function isMbrFormat(format: DocumentExport["format"]): boolean {
-  return format.startsWith("mbr-");
-}
+export const isMbrFormat = (format: DocumentExport["format"]): boolean => isFamily(format, "mbr");
 
 /** True for the two sampling plan outputs (Word and HTML). */
-export function isSamplingFormat(format: DocumentExport["format"]): boolean {
-  return format.startsWith("sampling-plan-");
-}
+export const isSamplingFormat = (format: DocumentExport["format"]): boolean => isFamily(format, "sampling");
 
 /** True for the two CMO reporting instruction outputs (Word and HTML): a separate document from the sampling plan. */
-export function isSamplingCmoFormat(format: DocumentExport["format"]): boolean {
-  return format.startsWith("sampling-cmo-instructions-");
-}
+export const isSamplingCmoFormat = (format: DocumentExport["format"]): boolean => isFamily(format, "sampling-cmo");
 
 /** True for the two sampling bill of materials outputs (Word and HTML): a separate document from the sampling plan. */
-export function isSamplingBomFormat(format: DocumentExport["format"]): boolean {
-  return format.startsWith("sampling-bom-");
-}
+export const isSamplingBomFormat = (format: DocumentExport["format"]): boolean => isFamily(format, "sampling-bom");
 
 /** True for the two risk assessment outputs (Word and HTML). */
-export function isRiskFormat(format: DocumentExport["format"]): boolean {
-  return format.startsWith("risk-assessment-");
-}
+export const isRiskFormat = (format: DocumentExport["format"]): boolean => isFamily(format, "risk");
 
 /** True for the excipient assessment outputs (Word, HTML and Markdown). */
-export function isExcipientFormat(format: DocumentExport["format"]): boolean {
-  return format.startsWith("excipient-");
-}
+export const isExcipientFormat = (format: DocumentExport["format"]): boolean => isFamily(format, "excipient");
 
 /**
- * Which document an output belongs to: the gap assessment, the TRD outputs, the sampling plan, the CMO reporting instructions, the risk
- * assessment, the batch record or the evidence record. Each is compared with its own previous download. The CMO instructions used to
- * fall into "gap" because nothing named them: their downloads were then compared with gap downloads, and the gap document's
- * omitted-section choice was written onto them.
+ * Which document an output belongs to (the family column of the export format table): each is compared with its own previous download.
+ * The CMO instructions used to fall into "gap" because nothing named them: their downloads were then compared with gap downloads, and the
+ * gap document's omitted-section choice was written onto them.
  */
-function exportFamily(format: DocumentExport["format"]): "gap" | "trd" | "trd-document" | "trd-evidence" | "mbr" | "sampling" | "sampling-cmo" | "sampling-bom" | "risk" | "excipient" {
-  // The evidence record is its own family: it is a different document from the standard TRD, so its first download has nothing to
-  // compare with ("changed since previous" stays unset) instead of being compared with a TRD download.
-  return isTrdFormat(format) ? "trd" : isTrdEvidenceFormat(format) ? "trd-evidence" : isTrdDocumentFormat(format) ? "trd-document" : isMbrFormat(format) ? "mbr" : isSamplingFormat(format) ? "sampling" : isSamplingCmoFormat(format) ? "sampling-cmo" : isSamplingBomFormat(format) ? "sampling-bom" : isRiskFormat(format) ? "risk" : isExcipientFormat(format) ? "excipient" : "gap";
-}
+const exportFamily = (format: DocumentExport["format"]): ExportFamily => exportFamilyOf(format) ?? "gap";
 
 /** Appends an export record. No change-log entry: downloading the document does not change the project. */
 export function recordExport(project: Project, record: DocumentExport): Project {
-  if (!EXPORT_FORMATS.includes(record.format)) {
+  if (!isExportFormat(record.format)) {
     throw new ReviewError(`Unknown export format ${String(record.format)}`);
   }
   if (!record.fingerprint) throw new ReviewError("An export record needs the document fingerprint");

@@ -1,6 +1,6 @@
 import type { DocumentTagData, SamplingTagData, TagData, TemplateAnalysis, TemplateMode } from "@gap/docx";
 import { BUILTIN_TEMPLATE_VERSION } from "@gap/docx/version";
-import { optionalSectionTitle, rematchTrdMapping, setGapUnplacedChoice, setTrdUnplacedChoice, TRD_TO_COMPLETE_TEXT, trdHeadingPlan, trdHeadingsToComplete, trdLeftOut, trdUnitsOf, UNPLACED_LABEL, withAddedBack, type Assessment, type ContentBundle, type DocModel, type TrdUnitInfo, type UnplacedChoice, type UnplacedChoices } from "@gap/engine";
+import { isExcipientFormat, isMbrFormat, isRiskFormat, isSamplingBomFormat, isSamplingCmoFormat, isSamplingFormat, isTrdDocumentFormat, isTrdFormat, optionalSectionTitle, rematchTrdMapping, setGapUnplacedChoice, setTrdUnplacedChoice, TRD_TO_COMPLETE_TEXT, trdHeadingPlan, trdHeadingsToComplete, trdLeftOut, trdUnitsOf, UNPLACED_LABEL, withAddedBack, type Assessment, type ContentBundle, type DocModel, type TrdUnitInfo, type UnplacedChoice, type UnplacedChoices } from "@gap/engine";
 import type { DocumentExport, Project, TemplateRecord, TrdDocument } from "@gap/process-model";
 import { useEffect, useMemo, useState } from "react";
 import { Empty } from "../components";
@@ -635,7 +635,7 @@ function openWhenMade(r: DocumentExport): string {
   if (r.tbdCount === undefined) return "Not recorded";
   if (MARKED_TBD_FORMATS.has(r.format)) return `${r.tbdCount} marked TBD`;
   // A TRD records the entries of its Open items section; the blank fields in the process descriptions are counted apart (the TRD pages show both), so the cell says so.
-  const trd = r.format === "trd-docx" || r.format === "trd-html" || r.format === "trd-evidence-docx" || r.format === "trd-evidence-html";
+  const trd = isTrdDocumentFormat(r.format);
   return `${r.tbdCount} open ${r.tbdCount === 1 ? "item" : "items"}${trd ? " listed (blank fields in the text counted apart)" : ""}`;
 }
 
@@ -682,7 +682,7 @@ export function ExportHistory({ exports, idPrefix = "export-history", title = "E
                     {r.template.name} {r.template.version}
                   </td>
                   <td>{openWhenMade(r)}</td>
-                  <td className="small">{((r.format.startsWith("trd-") && r.format !== "trd-docx" && r.format !== "trd-html" && r.format !== "trd-evidence-docx" && r.format !== "trd-evidence-html") || r.format.startsWith("sampling-") || r.format.startsWith("mbr-")) ? "Not applicable" : r.omittedSections?.length ? r.omittedSections.map((id) => optionalSectionTitle(id) ?? id).join("; ") : "None"}</td>
+                  <td className="small">{(isTrdFormat(r.format) || isSamplingFormat(r.format) || isSamplingCmoFormat(r.format) || isSamplingBomFormat(r.format) || isMbrFormat(r.format)) ? "Not applicable" : r.omittedSections?.length ? r.omittedSections.map((id) => optionalSectionTitle(id) ?? id).join("; ") : "None"}</td>
                   <td>{r.changedSincePrevious === undefined ? "No earlier download" : r.changedSincePrevious ? "Yes" : "No"}</td>
                   <td className="small">
                     {/* The codes an auditor may need, kept out of the way: a first-time reader found "Fingerprint" and "Process model 1.15.0" unexplained. */}
@@ -714,7 +714,7 @@ export function ExportHistory({ exports, idPrefix = "export-history", title = "E
                             <dt>Versions used</dt>
                             <dd>
                               <span data-testid="export-versions">
-                                Process model {r.versions.processModel}; catalog {r.versions.catalog}; {r.format.startsWith("sampling-") ? "plan" : r.format.startsWith("risk-") ? "risk" : r.format.startsWith("excipient-") ? "excipient assessment" : r.format === "trd-docx" || r.format === "trd-html" || r.format === "trd-evidence-docx" || r.format === "trd-evidence-html" ? "TRD" : r.format.startsWith("mbr-") ? "batch record" : "seed"} format {r.versions.format}
+                                Process model {r.versions.processModel}; catalog {r.versions.catalog}; {isSamplingFormat(r.format) || isSamplingCmoFormat(r.format) || isSamplingBomFormat(r.format) ? "plan" : isRiskFormat(r.format) ? "risk" : isExcipientFormat(r.format) ? "excipient assessment" : isTrdDocumentFormat(r.format) ? "TRD" : isMbrFormat(r.format) ? "batch record" : "seed"} format {r.versions.format}
                               </span>
                               <span className="block muted">The version of the project format, of the question catalog and of this file's layout that made it.</span>
                             </dd>

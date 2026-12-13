@@ -1,6 +1,4 @@
 import {
-  COMPARE_DOC_NAME,
-  COMPARE_DOCS,
   COMPARE_LEFT_OUT,
   compareChangeWord,
   compareCounts,
@@ -11,9 +9,9 @@ import {
   loggedBetween,
   openSide,
   WORKING_COPY_LABEL,
-  type CompareDoc,
   type CompareRow,
 } from "@gap/engine";
+import { COMPARE_DOC_NAME, COMPARE_DOCS, type CompareDoc } from "@gap/process-model";
 import { useEffect, useId, useMemo, useState } from "react";
 import { PageHeader } from "../PageHeader";
 import { Tabs, type TabDef } from "../Tabs";

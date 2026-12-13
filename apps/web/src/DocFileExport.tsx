@@ -1,4 +1,5 @@
-import { DOC_WORDS, exportDocumentFile, exportedDocumentMessage, type DocFileType } from "@gap/engine";
+import { exportDocumentFile, exportedDocumentMessage } from "@gap/engine";
+import { DOC_WORDS, type DocFileType } from "@gap/process-model";
 import { useState, type ReactNode } from "react";
 import { download, projectFileStem, today } from "./lib";
 import type { ExportItem } from "./PageHeader";
