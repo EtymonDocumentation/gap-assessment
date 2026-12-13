@@ -111,7 +111,7 @@ test("the TRD tour names the Interview tab and the one-at-a-time switch, and the
   await page.getByRole("button", { name: "Help: Interview" }).click();
   const pop = page.getByTestId("help-tip-pop");
   await expect(pop).toContainText("You can also print the blank form");
-  for (const w of ["Don't know yet", "Not applicable here", "TBD", "Keep this", "Change it", "Show filter"]) await expect(pop).toContainText(w);
+  for (const w of ["Skip", "Not applicable", "TBD (to be decided)", "Keep this", "Change it", "Show filter"]) await expect(pop).toContainText(w);
   await shot(page, "trd-help");
   await expectAccessible(page, "interview help open");
   await page.keyboard.press("Escape");
@@ -172,9 +172,10 @@ test("both demos open the TRD with the Interview tab and a sensible 'N of M answ
     await hash(page, "#/trd?trd=TRD-001&tab=interview");
     await expect(page.getByTestId("trd-tab-interview")).toBeVisible();
     const text = await page.getByTestId("iv-banner").innerText();
-    const m = /(\d+) of (\d+) answered/.exec(text);
-    expect(m, text).not.toBeNull();
-    const [answered, total] = [Number(m![1]), Number(m![2])];
+    const m = /^(\d+) answered/.exec(text);
+    const tot = /\((\d+) questions?\)/.exec(text);
+    expect(m && tot, text).toBeTruthy();
+    const [answered, total] = [Number(m![1]), Number(tot![1])];
     expect(total).toBeGreaterThan(0);
     expect(answered).toBeLessThanOrEqual(total);
     if (which === "syr") await shot(page, "demo-interview");

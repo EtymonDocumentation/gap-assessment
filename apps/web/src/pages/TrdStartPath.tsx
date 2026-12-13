@@ -106,6 +106,7 @@ function PickTemplate({ trdId, stored, onKind, total }: { trdId: string | null; 
   const [kind, setKind] = useState<Kind | "">(stored?.kind ?? "");
   const [templateId, setTemplateId] = useState(stored?.templateId ?? "");
   const [say, setSay] = useState("");
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const wantsTemplate = kind === "their_look" || kind === "tags" || kind === "mapped";
   const candidates = wantsTemplate ? items.filter((t) => t.analysis.usableModes.includes(kind)) : [];
@@ -137,7 +138,7 @@ function PickTemplate({ trdId, stored, onKind, total }: { trdId: string | null; 
         if (err) return setSay(err);
         navigate("/trd", { trd: trdId, step: "2" });
       } else {
-        const r = await createTrdForStartPath(pick);
+        const r = await createTrdForStartPath(pick, name);
         if ("error" in r) return setSay(r.error);
         navigate("/trd", { trd: r.trdId, step: "2" });
       }
@@ -155,6 +156,15 @@ function PickTemplate({ trdId, stored, onKind, total }: { trdId: string | null; 
           text={`Choose how the Word file of the TRD will look. Choose "A template's headings" to use your own Word template: the questions then follow its headings, in its order, and each answer goes under its heading. Nothing is chosen for you.`}
         />
       </div>
+      {!trdId && (
+        <label className="field">
+          <span>Name of this TRD (optional)</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Fill and finish TRD (fictional)" data-testid="start-trd-name" aria-describedby="start-trd-name-hint" />
+          <span className="muted small" id="start-trd-name-hint">
+            Left empty, it is called "Untitled TRD". You can rename it on the Details tab.
+          </span>
+        </label>
+      )}
       <p>The TRD ends up as a Word document. Say which kind of Word template you will use for it. You can change this later, on the Document tab.</p>
       <fieldset className="stack start-kinds">
         <legend>Kind of Word document</legend>

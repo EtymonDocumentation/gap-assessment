@@ -68,9 +68,13 @@ async function expectNoSidewaysScroll(page: Page, label: string) {
 
 const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `m12-j2-${name}-${test.info().project.name}.png`), fullPage: true });
 const progressNumbers = async (page: Page) => {
-  const m = /^(\d+) of (\d+) answered/.exec((await page.getByTestId("iv-progress").textContent()) ?? "");
-  expect(m, "the progress banner").not.toBeNull();
-  return { answered: Number(m![1]), total: Number(m![2]) };
+  // The line reads "N answered, N not applicable, N TBD (to be decided), N not answered yet (T questions)". A not applicable question counts as answered here, as before.
+  const text = (await page.getByTestId("iv-progress").textContent()) ?? "";
+  const m = /^(\d+) answered/.exec(text);
+  const na = /(\d+) not applicable/.exec(text);
+  const total = /\((\d+) questions?\)/.exec(text);
+  expect(m && total, "the progress banner").toBeTruthy();
+  return { answered: Number(m![1]) + (na ? Number(na[1]) : 0), total: Number(total![1]) };
 };
 
 async function downloadOf(page: Page, click: () => Promise<void>): Promise<{ file: string; bytes: Buffer }> {
@@ -185,19 +189,24 @@ test("list mode: saying a step is performed adds its questions, and the limits c
   await expect(page.getByTestId("trd-tabs")).toContainText("8");
 });
 
-test("the three exits: Don't know yet writes nothing, Not applicable here and TBD are recorded", async ({ page }) => {
+test("the three exits: Skip leaves the question as it was, Not applicable and TBD (to be decided) are recorded and counted apart", async ({ page }) => {
   await startInterview(page);
   const openCount = async () => (await page.getByTestId("trd-pill-open").textContent())?.trim();
   const before = await openCount();
   const base = (await progressNumbers(page)).answered;
-  const version = card(page, "doc:version");
-  await version.getByTestId("iv-dontknow").click();
-  await expect(version.getByTestId("iv-note")).toContainText("Left open");
+  const version = card(page, "detail:presentation");
+  // One short line under the buttons explains each of the three states.
+  await expect(version.getByTestId("iv-exit-help")).toContainText("Not applicable");
+  await expect(version.getByTestId("iv-exit-help")).toContainText("TBD (to be decided)");
   await expect(version.getByTestId("iv-status")).toContainText("Not answered yet");
   expect(await openCount()).toBe(before);
   expect((await progressNumbers(page)).answered).toBe(base);
 
+  // TBD needs no details: one click records it.
   const site = card(page, "detail:site");
+  await site.getByTestId("iv-tbd").click();
+  await expect(site.getByTestId("iv-status")).toContainText("TBD (to be decided)");
+  // The details (best guess, owner, due date) are optional and can be added afterwards.
   await site.getByTestId("iv-tbd").click();
   await site.getByTestId("iv-tbd-owner").fill("Site lead (fictional)");
   await site.getByTestId("iv-tbd-due").fill("2026-12-15");
@@ -209,7 +218,8 @@ test("the three exits: Don't know yet writes nothing, Not applicable here and TB
   await presentation.getByTestId("iv-na").click();
   await presentation.getByTestId("iv-na-reason").fill("Not part of this transfer (fictional).");
   await presentation.getByTestId("iv-exit-save").click();
-  await expect(presentation.getByTestId("iv-status")).toContainText("Not applicable here");
+  await expect(presentation.getByTestId("iv-status")).toContainText("Not applicable");
+  await expect(page.getByTestId("iv-progress")).toContainText(/\d+ not applicable, \d+ TBD \(to be decided\)/);
   // Not applicable is an answer; a TBD is not.
   expect((await progressNumbers(page)).answered).toBe(base + 1);
   // The same exits are in the same place on every question that can use them.
@@ -238,7 +248,7 @@ test("filters, search and More detail narrow the list; the answered card stays u
 
 // ------------------------------------------------------------------ one question at a time
 
-test("one question at a time: Back and Next, the heading takes the focus, Don't know yet and Skip move on, the end screen links", async ({ page }) => {
+test("one question at a time: Back and Next, the heading takes the focus, TBD and Skip move on, the end screen links", async ({ page }) => {
   await startInterview(page);
   await page.getByTestId("iv-search").fill("filter");
   await page.getByTestId("iv-one").check();
@@ -259,8 +269,8 @@ test("one question at a time: Back and Next, the heading takes the focus, Don't 
   await page.getByTestId("iv-back").click();
   await expect(mode.getByTestId("iv-prompt")).toHaveText(first!);
 
-  // Don't know yet moves on and leaves the question open; Skip moves on for this sitting only.
-  await mode.getByTestId("iv-dontknow").click();
+  // TBD (to be decided) records it and moves on; Skip moves on for this sitting only and shows its own mark.
+  await mode.getByTestId("iv-tbd").click();
   await expect(position).toHaveText(/^Question 2 of /);
   const end = page.getByTestId("iv-end");
   for (let i = 0; i < 40 && !(await end.isVisible()); i++) await mode.getByTestId("iv-skip").click();

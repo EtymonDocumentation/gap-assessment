@@ -477,7 +477,10 @@ export function filterInterviewQuestions(qs: readonly InterviewQuestion[], f: In
 
 export interface InterviewCounts {
   total: number;
+  /** Answered, including the ones marked not applicable (the progress bar counts both as done). */
   answered: number;
+  /** Of the answered ones: marked "Not applicable". The progress line names them apart: "40 answered, 3 not applicable". */
+  notApplicable: number;
   open: number;
   /** Of the open ones: project values waiting to be kept. */
   toConfirm: number;
@@ -496,13 +499,13 @@ export interface InterviewProgress {
   steps: StepProgress[];
 }
 
-const none = (): InterviewCounts => ({ total: 0, answered: 0, open: 0, toConfirm: 0, tbd: 0 });
+const none = (): InterviewCounts => ({ total: 0, answered: 0, notApplicable: 0, open: 0, toConfirm: 0, tbd: 0 });
 
 /**
  * Answered / open / total, per step and overall. A value that came from the project counts as answered only after the user has kept it
  * (or typed over it), because the interview asks the person to look at it once; an unseen project value is not a confirmed answer.
  * `kept` is a parameter and not read from the project because the Keep marks live in the browser's own storage: the record has no field for
- * them (no schema change), so the page passes the set in. "Not applicable here" counts as answered, "To be decided" does not.
+ * them (no schema change), so the page passes the set in. "Not applicable" counts as answered, "To be decided" does not.
  */
 export function trdInterviewProgress(qs: readonly InterviewQuestion[], kept: ReadonlySet<string> = new Set()): InterviewProgress {
   const steps = new Map<string, StepProgress>();
@@ -510,8 +513,10 @@ export function trdInterviewProgress(qs: readonly InterviewQuestion[], kept: Rea
   const count = (c: InterviewCounts, q: InterviewQuestion) => {
     c.total += 1;
     const done = q.state === "answered" || q.state === "not_applicable" || (q.state === "from_project" && kept.has(q.key));
-    if (done) c.answered += 1;
-    else {
+    if (done) {
+      c.answered += 1;
+      if (q.state === "not_applicable") c.notApplicable += 1;
+    } else {
       c.open += 1;
       if (q.state === "from_project") c.toConfirm += 1;
       if (q.state === "tbd") c.tbd += 1;
@@ -524,6 +529,28 @@ export function trdInterviewProgress(qs: readonly InterviewQuestion[], kept: Rea
     count(q.essential ? overall.essentials : overall.moreDetail, q);
   }
   return { overall, steps: [...steps.values()] };
+}
+
+/**
+ * The one progress line of an interview screen, so every state is counted apart and in the same words everywhere (app, HTML, Word):
+ * "40 answered, 3 not applicable, 5 TBD (to be decided), 74 not answered yet". A state with none is left out, except "answered".
+ * "Answered" is real answers only; the sum of the parts is the total. Project values still to be kept count as "to confirm", not as answered.
+ */
+export function interviewStateParts(c: Pick<InterviewCounts, "total" | "answered" | "notApplicable" | "open" | "toConfirm" | "tbd">): { answered: number; notApplicable: number; tbd: number; toConfirm: number; notAnswered: number } {
+  return { answered: c.answered - c.notApplicable, notApplicable: c.notApplicable, tbd: c.tbd, toConfirm: c.toConfirm, notAnswered: c.open - c.tbd - c.toConfirm };
+}
+
+export function interviewStateLine(c: Pick<InterviewCounts, "total" | "answered" | "notApplicable" | "open" | "toConfirm" | "tbd">): string {
+  const p = interviewStateParts(c);
+  return [
+    `${p.answered} answered`,
+    p.notApplicable > 0 ? `${p.notApplicable} not applicable` : "",
+    p.tbd > 0 ? `${p.tbd} TBD (to be decided)` : "",
+    p.toConfirm > 0 ? `${p.toConfirm} from the project to confirm` : "",
+    p.notAnswered > 0 ? `${p.notAnswered} not answered yet` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 // ------------------------------------------------------------------ answers
@@ -548,8 +575,6 @@ export type InterviewAnswer =
   /** `null` removes a part; leaving a part out keeps it. */
   | { kind: "limits"; setPoint?: ({ value: number; unit?: string } & LimitCitation) | null; nor?: ({ min?: number; max?: number; unit?: string; basis?: string; note?: string } & LimitCitation) | null; par?: ({ min?: number; max?: number; unit?: string; basis?: string; note?: string } & LimitCitation) | null; sourceIds?: string[] }
   | { kind: "control"; control: TrdControl }
-  /** Writes nothing at all. The question stays open. */
-  | { kind: "dont_know" }
   | { kind: "tbd"; bestGuess?: string; unit?: string; owner?: string; due?: string; note?: string; part?: LimitPart }
   | { kind: "not_applicable"; reason?: string; part?: LimitPart }
   /** Marks a project value as looked at. Writes nothing to the record: the mark lives in the browser (see trdInterviewProgress). */
@@ -587,11 +612,11 @@ function displayOf(q: InterviewQuestion, a: Extract<InterviewAnswer, { kind: "va
   const label = (v: string) => q.choices.find((o) => o.value === v)?.label;
   if (q.input === "multi_choice") {
     const picked = (a.values ?? (a.value ? [a.value] : [])).map((v) => label(v) ?? v);
-    if (!picked.length) throw new AnswerProblem("Choose at least one option, or choose Don't know yet.");
+    if (!picked.length) throw new AnswerProblem("Choose at least one option, or choose TBD (to be decided).");
     return { display: picked.join("; ") };
   }
   const raw = text(a.value);
-  if (!raw) throw new AnswerProblem("Please type an answer, or choose Don't know yet.");
+  if (!raw) throw new AnswerProblem("Please type an answer, or choose TBD (to be decided).");
   if (q.input === "choice" || q.input === "yes_no") {
     const l = label(raw);
     if (!l) throw new AnswerProblem("Please choose one of the options.");
@@ -674,13 +699,12 @@ function overrideFor(q: InterviewQuestion, a: InterviewAnswer): Override {
  * Writes one answer through the existing TRD edit functions, so the answer is one change-log event and shows in the form, the write-ups
  * and the export exactly as a typed entry. The first answer on something the TRD does not hold yet adds the step or the catalog item
  * first (its own recorded event). Rules:
- *  - "Don't know yet" and "Keep" write nothing: an unknown must stay visible, and a Keep mark is the browser's, not the record's.
+ *  - "Keep" writes nothing: an unknown must stay visible, and a Keep mark is the browser's, not the record's.
  *  - The same answer twice changes nothing (the edit functions return the same project).
  *  - A change over a project value keeps the project value next to it (`pulled`); the entry is the `override`.
  *  - When the engine refuses, the original project and the engine's own message come back; nothing is thrown away.
  */
 export function applyTrdAnswer(project: Project, trdId: string, question: InterviewQuestion, answer: InterviewAnswer, by: Actor, ctx: InterviewContext): AnswerResult {
-  if (answer.kind === "dont_know") return { project, changed: false };
   if (answer.kind === "keep") return { project, changed: false, kept: true };
   try {
     const next = write(project, trdId, question, answer, by, ctx);
@@ -712,7 +736,7 @@ function write(project: Project, trdId: string, q: InterviewQuestion, a: Intervi
       const holder = writeupsInOrder(d).find((w) => q.usedIn.some((u) => u.writeupId === w.id));
       if (!holder) throw new TrdWriteupError("This sentence is not in the document any more.");
       if (a.kind === "not_applicable") return setBlankValue(project, trdId, holder.id, t.blankKey, NOT_APPLICABLE_TEXT, by);
-      if (a.kind === "tbd") throw new AnswerProblem("A typed answer cannot be marked TBD; leave it open or choose Don't know yet.");
+      if (a.kind === "tbd") throw new AnswerProblem("A typed answer cannot be marked TBD; leave it open (Skip) or clear the answer first.");
       if (a.kind !== "value") throw new AnswerProblem("That answer does not fit this question.");
       // A sentence-word choice ("is" / "is not") is written as the word the sentence needs; a catalog choice is written as its label, as the form does.
       let shown = displayOf(q, a).display;
@@ -848,7 +872,7 @@ function writeLimits(project: Project, trdId: string, q: InterviewQuestion, t: E
   const ans: Extract<InterviewAnswer, { kind: "limits" }> | undefined =
     a.kind === "limits" ? a : a.kind === "value" ? { kind: "limits", setPoint: { value: num(a.value, "the value"), ...(text(a.unit) ? { unit: text(a.unit) } : {}) } } : a.kind === "range" ? { kind: "limits", nor: { ...(a.min !== undefined ? { min: num(a.min, "the lowest value") } : {}), ...(a.max !== undefined ? { max: num(a.max, "the highest value") } : {}), ...(text(a.unit) ? { unit: text(a.unit) } : {}) } } : undefined;
   if (!ans) throw new AnswerProblem("That answer does not fit this question.");
-  if (ans.setPoint === undefined && ans.nor === undefined && ans.par === undefined) throw new AnswerProblem("Please enter a value, or choose Don't know yet.");
+  if (ans.setPoint === undefined && ans.nor === undefined && ans.par === undefined) throw new AnswerProblem("Please enter a value, or choose TBD (to be decided).");
   const { project: p0, step } = ensureStep(project, trdId, t.unitOp, ctx, by);
   const p = ensureCatalogItem(p0, ctx.content, trdId, step.id, t.collection, t.itemKey, by).project;
   const item = p.trd.documents.find((x) => x.id === trdId)!.steps.find((s) => s.id === step.id)!.items.find((i) => i.collection === t.collection && i.key === t.itemKey)!;

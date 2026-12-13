@@ -247,7 +247,7 @@ test("the TRD tour tells a first-time user about the template's headings, and th
   test.setTimeout(240_000);
   await newProject(page);
   await hash(page, "#/trd");
-  await expect(page.getByRole("heading", { level: 2, name: "New TRD" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Other ways to start" })).toBeVisible();
   await openHelp(page);
   await tourEntry(page).click();
   const bubble = page.getByTestId("tour-bubble");

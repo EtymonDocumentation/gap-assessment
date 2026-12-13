@@ -8,7 +8,7 @@ import { adaptText, projectStage, resolveStageMarkers, sourceValidated } from ".
  * The excipient interview: plain questions that fill the SAME excipient facts the forms fill. Nothing here is stored. The question
  * list is derived from the lines, the facts, the class list and the wording file every time it is asked for, so it can never disagree
  * with the assessment; an answer is written through the module's own edit functions (one change-log event each). No question has a
- * default, "Don't know yet" writes nothing, and nothing here blocks saving.
+ * default, a question left alone stays open, and nothing here blocks saving.
  */
 
 export type ExcipientInput = "choice" | "multi_choice" | "text" | "long_text" | "quantity";
@@ -168,7 +168,10 @@ function factQuestion(project: Project, a: ExcipientAssessment, line: ExcipientL
 
 export interface ExcipientCounts {
   total: number;
+  /** Answered, including "Not applicable" and "Same as the sending site". */
   answered: number;
+  /** Of the answered ones: marked "Not applicable" (named apart in the progress line). */
+  notApplicable: number;
   open: number;
   tbd: number;
 }
@@ -181,14 +184,17 @@ export interface ExcipientInterviewProgress {
   lines: ExcipientLineProgress[];
 }
 
-/** "N of M answered, N left open". A "Not applicable here" answer and "Same as the sending site" count as answered; "To be decided" does not. */
+/** "N answered, N not applicable, N TBD, N not answered yet" (interviewStateLine). A "Not applicable" answer and "Same as the sending site" count as answered; "To be decided" does not. */
 export function excipientInterviewProgress(qs: readonly ExcipientQuestion[]): ExcipientInterviewProgress {
-  const none = (): ExcipientCounts => ({ total: 0, answered: 0, open: 0, tbd: 0 });
+  const none = (): ExcipientCounts => ({ total: 0, answered: 0, notApplicable: 0, open: 0, tbd: 0 });
   const lines = new Map<string, ExcipientLineProgress>();
   const overall = none();
   const count = (c: ExcipientCounts, q: ExcipientQuestion) => {
     c.total++;
-    if (q.state === "answered" || q.state === "not_applicable" || q.state === "same_as_sending") c.answered++;
+    if (q.state === "answered" || q.state === "not_applicable" || q.state === "same_as_sending") {
+      c.answered++;
+      if (q.state === "not_applicable") c.notApplicable++;
+    }
     else {
       c.open++;
       if (q.state === "tbd") c.tbd++;
@@ -220,7 +226,7 @@ export type ExcipientAnswer =
   | { kind: "tbd"; owner?: string; due?: string; note?: string };
 
 /**
- * Writes one answer through the module's own edit functions. "Don't know yet" is not an answer and has no function here: the page
+ * Writes one answer through the module's own edit functions. Skipping is not an answer and has no function here: the page
  * simply moves on and nothing is written.
  */
 export function answerExcipientQuestion(project: Project, q: ExcipientQuestion, answer: ExcipientAnswer, actor: Actor, opts: Pick<ExcipientInterviewOptions, "classes">): Project {

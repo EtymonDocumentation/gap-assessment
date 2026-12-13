@@ -26,6 +26,7 @@ import {
   type AnswerPlace,
   type HeadingGroup,
   type HeadingWriting,
+  interviewStateLine,
   type InterviewAnswer,
   type InterviewQuestion,
   type MapNode,
@@ -87,7 +88,7 @@ export type InterviewShow = "all" | "open" | "confirm";
 const SHOW_TEXT: Record<InterviewShow, string> = { all: "Everything", open: "Only what is still open", confirm: "Only what came from the project, to confirm" };
 
 const PROGRESS_HELP =
-  "The first number is the questions you have answered on this tab. The open items are everything still to fill in the TRD: entries still open plus blank fields in the process descriptions. The Open items tab lists them, and each one links to its question. Anything you do not know stays open. You can also print the blank form.";
+  "The first line counts the questions on this tab: answered, not applicable, TBD (to be decided) and not answered yet. The open items are a different count, of the TRD itself: entries still open plus blank fields in the process descriptions. An answer can fill one open item and show another gap next to it (for example the other fields of the same equipment), so that number does not always drop at once. The Open items tab lists them, and each one links to its question. You can also print the blank form.";
 
 /**
  * The Interview tab: plain questions that fill the same TRD the form fills. The list is derived from the TRD every time (nothing is stored
@@ -199,16 +200,22 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
 
   // Progress is counted over the level in view (Essentials, or everything with More detail on), not over the filter, so "N of M" does not jump around.
   const progress = useMemo(() => trdInterviewProgress(all.filter((q) => (more ? true : q.essential)), kept), [all, more, kept]);
-  const counts = (c: { essentials: { total: number; answered: number; open: number }; moreDetail: { total: number; answered: number; open: number } }) => ({
+  type Level = { total: number; answered: number; notApplicable: number; open: number; toConfirm: number; tbd: number };
+  const counts = (c: { essentials: Level; moreDetail: Level }): Level => ({
     total: c.essentials.total + (more ? c.moreDetail.total : 0),
     answered: c.essentials.answered + (more ? c.moreDetail.answered : 0),
+    notApplicable: c.essentials.notApplicable + (more ? c.moreDetail.notApplicable : 0),
     open: c.essentials.open + (more ? c.moreDetail.open : 0),
+    toConfirm: c.essentials.toConfirm + (more ? c.moreDetail.toConfirm : 0),
+    tbd: c.essentials.tbd + (more ? c.moreDetail.tbd : 0),
   });
   // Following the headings, the count is over what is asked there (a piece with no heading is not asked) and a writing box counts as one open or answered.
   const overall = counts(hi ? hi.overall : progress.overall);
   // The one open-items number of the TRD (open-count.ts): the same words as the chain strip, the page header and the Home card (EOU-14, EOU-15).
   const trdTemplate = useTrdTemplateFor();
   const openCount = useMemo(() => trdOpenCount(project, d, undefined, trdTemplate(d)), [project, d, trdTemplate]);
+  // Four words for the four ways a question stands, counted apart (engine interviewStateLine): the same line in every place.
+  const progressText = `${interviewStateLine(overall)} (${overall.total} question${overall.total === 1 ? "" : "s"})`;
   const hiddenMore = more ? 0 : hi ? hi.overall.moreDetail.total : all.filter((q) => !q.essential).length;
 
   const groups = useMemo(() => {
@@ -303,7 +310,9 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
   const oneQs = useMemo(() => seq.map((k) => entryByKey.get(k)).filter((e): e is Entry => Boolean(e)), [seq, entryByKey]);
   const ended = one && idx >= oneQs.length;
   const startOne = (fromKey?: string) => {
-    const keys = interviewSequence(visible);
+    // A question that was answered since (and so left "Only what is still open") is still the place to come back to: it is added back for this run.
+    const run = fromKey && !visibleKeys.has(fromKey) && entryByKey.has(fromKey) ? entries.filter((e) => visibleKeys.has(e.key) || e.key === fromKey) : visible;
+    const keys = interviewSequence(run);
     const at = fromKey ? keys.indexOf(fromKey) : 0;
     setSeq(keys);
     setIdx(at < 0 ? 0 : at);
@@ -402,7 +411,7 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
   useEffect(() => {
     if (restored.current || follow.status === "loading") return;
     restored.current = true;
-    if (view === "list" && !initialQuestion && !initialNode && readOne(projectId, d.id)) startOne();
+    if (view === "list" && !initialQuestion && !initialNode && readOne(projectId, d.id)) startOne(last);
   }, [follow.status]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The one line that says what a run follows, so a short run is not a surprise. */
   const runLine = (label: string): string =>
@@ -478,25 +487,22 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
           </p>
         )}
         <div className="iv-banner" role="status" aria-live="polite" data-testid="iv-banner" ref={bannerRef} tabIndex={-1}>
-          <strong data-testid="iv-progress">
-            {overall.answered} of {overall.total} answered
-          </strong>{" "}
-          {overall.total - overall.answered > 0 && (
-            <span data-testid="iv-unanswered-count">
-              {" "}({overall.total - overall.answered} not answered yet)
-            </span>
-          )}{" "}
-          <span aria-hidden="true">·</span>{" "}
-          <a href={href("/trd", { trd: d.id, tab: "open" })} data-testid="iv-open-count">
-            {openItemsCount(openCount.total)}
-          </a>
+          <strong data-testid="iv-progress">{progressText}</strong>
           {hiddenMore > 0 && (
             <span className="muted small" data-testid="iv-more-count">
               {" "}
-              (plus {hiddenMore} more in More detail)
+              (plus {hiddenMore} more questions in More detail)
             </span>
           )}{" "}
           <HelpTip label="About these counts" text={PROGRESS_HELP} />
+          <br />
+          <span className="small" data-testid="iv-open-line">
+            In the TRD itself:{" "}
+            <a href={href("/trd", { trd: d.id, tab: "open" })} data-testid="iv-open-count">
+              {openItemsCount(openCount.total)}
+            </a>{" "}
+            ({openCount.entries} to decide or fill{openCount.blanks > 0 ? `, ${openCount.blanks} blank field${openCount.blanks === 1 ? "" : "s"} in the text` : ""}). It can stay the same after an answer that shows a new gap.
+          </span>
           {saved && (
             <span className="iv-live small" data-testid="iv-live">
               {" "}
@@ -721,7 +727,7 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
           )}
           {groups.map((g) => {
             const sp = progress.steps.find((s) => s.stepKey === g.stepKey);
-            const c = sp ? counts(sp) : { total: 0, answered: 0, open: 0 };
+            const c = sp ? counts(sp) : { total: 0, answered: 0, notApplicable: 0, open: 0, toConfirm: 0, tbd: 0 };
             return (
               <section key={g.stepKey} className="card stack" aria-labelledby={`iv-g-${g.stepKey}`} data-testid={`iv-step-${g.stepKey}`}>
                 <h2 id={`iv-g-${g.stepKey}`}>
@@ -741,6 +747,9 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
 
       {one && (
         <section className="iv-one stack" aria-label="One question at a time" data-testid="iv-one-mode">
+          <p className="small iv-one-progress" data-testid="iv-one-progress">
+            <strong>{progressText}</strong> · {openItemsCount(openCount.total)} in the TRD
+          </p>
           {runNode && (
             <p className="small" data-testid="iv-run-line">
               {runLine(nodes.find((x) => x.id === runNode)?.label ?? "")}
@@ -764,7 +773,8 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
                   sources={sources}
                   onSave={save}
                   onKeep={keep}
-                  onDontKnow={() => go(1)}
+                  onMoveOn={() => go(1)}
+                  skipped={skipped.has(current.key)}
                   onSkip={(q) => {
                     setSkipped((s) => new Set(s).add(q.key));
                     go(1, new Set([...skipped, q.key]));
@@ -779,7 +789,8 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
                   headingRef={headingRef}
                   onSave={saveText}
                   onRemove={(w) => setRemoving({ kind: "text", w })}
-                  onDontKnow={() => go(1)}
+                  onMoveOn={() => go(1)}
+                  skipped={skipped.has(current.key)}
                   onSkip={(k) => {
                     setSkipped((s) => new Set(s).add(k));
                     go(1, new Set([...skipped, k]));

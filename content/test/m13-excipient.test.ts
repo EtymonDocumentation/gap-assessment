@@ -290,7 +290,7 @@ describe("the derived interview", () => {
     p = setExcipientFact(p, "EXA-001", "EXL-001", "storage", "receiving", { kind: "tbd" }, ACTOR);
     const qs = questions(p);
     const prog = excipientInterviewProgress(qs);
-    expect(prog.overall).toEqual({ total: qs.length, answered: 4, open: qs.length - 4, tbd: 1 }); // the class, two suppliers, one storage
+    expect(prog.overall).toEqual({ total: qs.length, answered: 4, notApplicable: 1, open: qs.length - 4, tbd: 1 }); // the class, two suppliers, one storage
     expect(prog.lines).toEqual([{ lineId: "EXL-001", lineName: "Polysorbate 80 (fictional grade)", ...prog.overall }]);
     expect(filterExcipientQuestions(qs, "all")).toHaveLength(qs.length);
     const open = filterExcipientQuestions(qs, "open");

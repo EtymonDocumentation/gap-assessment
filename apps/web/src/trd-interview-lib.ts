@@ -100,7 +100,7 @@ export function statusOf(q: InterviewQuestion, kept: boolean): QuestionStatus {
     case "answered":
       return { icon: "\u2713", text: "Answered", tone: "done" };
     case "not_applicable":
-      return { icon: "\u2013", text: "Not applicable here", tone: "done" };
+      return { icon: "\u2013", text: "Not applicable", tone: "done" };
     case "tbd":
       return { icon: "\u25D0", text: "TBD (to be decided)", tone: "open" };
     case "from_project":

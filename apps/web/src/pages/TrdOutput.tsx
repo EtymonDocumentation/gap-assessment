@@ -15,6 +15,7 @@ import { useVersionStamp } from "../version-ui";
 import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, trdMatchState, useWordChoice, WordPanel } from "./document-panels";
 import { ReasonDialog } from "./ReasonDialog";
 import type { Run } from "./SamplingFlow";
+import { trdOpenCount } from "../open-count";
 import { TrdFormButton } from "./TrdUploadButton";
 
 /**
@@ -66,6 +67,9 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
   }, [followed, matchState, omit, project, d, content]);
   const stamp = `${projectFileStem(project.meta)}-${d.id}-${today()}`;
   const tbd = doc.tbdCount ?? 0;
+  // The document lists the entries of its Open items section (tbd). The other TRD pages count those plus the blank fields in the process descriptions:
+  // the line under the buttons gives both numbers in words so the two never look like a disagreement (EOU3-7).
+  const openAll = useMemo(() => trdOpenCount(project, d, undefined, templateSource), [project, d, templateSource]);
 
   // "See it in the document" (Interview card): open the preview and scroll to the section.
   const route = useRoute();
@@ -156,7 +160,8 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
           </button>
         </div>
         <p className="small muted" data-testid="trd-open-count">
-          {tbd === 0 ? "No open items." : `${tbd} open ${tbd === 1 ? "item" : "items"} will be listed in the document.`} The drafting-aid notice is in every output.
+          {tbd === 0 ? "No open items." : `${tbd} open ${tbd === 1 ? "item" : "items"} will be listed in the document.`}
+          {openAll.total > tbd && ` ${openAll.total - tbd} blank ${openAll.total - tbd === 1 ? "field" : "fields"} in the process descriptions are counted apart: ${openAll.total} in all, the number on the other TRD pages.`} The drafting-aid notice is in every output.
         </p>
         <div role="status" aria-live="polite">
           {done && <p data-testid="trd-done">{done}</p>}

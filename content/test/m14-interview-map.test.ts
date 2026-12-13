@@ -79,6 +79,8 @@ function fullTrd(): { project: Project; trdId: string } {
 
 const trdQuestions = (p: Project, id: string): InterviewQuestion[] => deriveTrdQuestions(p, id, { content, wording: trdInterviewWording });
 const events = (a: Project, b: Project) => b.changeLog.slice(a.changeLog.length);
+// The map's tiles do not show the not-applicable count apart; they only need the other five numbers to agree with the interview.
+const noNa = <T extends object>(x: T) => { const { notApplicable: _n, ...rest } = x as T & { notApplicable?: number }; return rest; };
 const c = (total: number, answered: number, tbd = 0, toConfirm = 0): MapCounts => ({ total, answered, open: total - answered, tbd, toConfirm });
 const blank = (): Project => baseProject();
 const stepsInput = (...keys: string[]): MapInput => ({ questions: [], steps: keys.map((k) => ({ key: k, label: `Step ${k}` })), wholeLabel: "Whole" });
@@ -129,10 +131,10 @@ describe("the process map of the TRD interview", () => {
       for (const s of p.steps) {
         const want = includeDetail ? { total: s.essentials.total + s.moreDetail.total, answered: s.essentials.answered + s.moreDetail.answered, open: s.essentials.open + s.moreDetail.open, tbd: s.essentials.tbd + s.moreDetail.tbd, toConfirm: s.essentials.toConfirm + s.moreDetail.toConfirm } : s.essentials;
         const node = m.nodes.find((n) => (s.stepKey === "document" ? n.id === "whole" : n.id === `step:${s.stepKey}`));
-        expect(node?.counts, `${s.stepKey} detail=${includeDetail}`).toEqual(want);
+        expect(node?.counts, `${s.stepKey} detail=${includeDetail}`).toEqual(noNa(want));
       }
       const o = p.overall;
-      expect(m.totals).toEqual(includeDetail ? { total: o.essentials.total + o.moreDetail.total, answered: o.essentials.answered + o.moreDetail.answered, open: o.essentials.open + o.moreDetail.open, tbd: o.essentials.tbd + o.moreDetail.tbd, toConfirm: o.essentials.toConfirm + o.moreDetail.toConfirm } : o.essentials);
+      expect(m.totals).toEqual(noNa(includeDetail ? { total: o.essentials.total + o.moreDetail.total, answered: o.essentials.answered + o.moreDetail.answered, open: o.essentials.open + o.moreDetail.open, tbd: o.essentials.tbd + o.moreDetail.tbd, toConfirm: o.essentials.toConfirm + o.moreDetail.toConfirm } : o.essentials));
     }
   });
 

@@ -26,7 +26,7 @@ const TAB_INFO: Omit<TabDef<ExcipientTab>, "label">[] = [
     id: "questions",
     testId: "ex-tab-questions",
     purpose: "Answer plain questions and the assessment fills itself in. Anything you don't know stays open.",
-    help: "The same assessment as the other tabs. Every answer is written into it at once. Don't know yet leaves the question open. Not applicable here is an answer, and so is Same as the sending site. Switch on Show one question at a time to go through them one by one.",
+    help: "The same assessment as the other tabs. Every answer is written into it at once. Skip (one question at a time) leaves the question as Not answered yet. Not applicable is an answer, and so is Same as the sending site. TBD (to be decided) records that the value is still to be decided; its best guess, owner and due date are optional. Switch on Show one question at a time to go through them one by one.",
   },
   {
     id: "specs",

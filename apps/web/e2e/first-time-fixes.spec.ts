@@ -105,20 +105,22 @@ test("abbreviations are spelled out where a page first uses them", async ({ page
   await expect(page.getByTestId("page-purpose")).toContainText("CMO (contract manufacturing organization)");
 });
 
-test("the TRD page's start button only goes to the New TRD form and says so", async ({ page }) => {
+test("the TRD start page has one main route (the interview) first, and the other ways under their own heading", async ({ page }) => {
   test.setTimeout(120_000);
   await openDemo(page, "arx");
   await go(page, "#/trd");
-  const section = page.getByTestId("trd-from-project");
-  await expect(section).toContainText("does not create anything");
-  const trds = page.locator('[data-testid="trd-list-table"] tbody tr');
-  const before = await trds.count();
-  const button = page.getByTestId("trd-from-project-btn");
-  await expect(button).toHaveText("Go to the New TRD form");
-  await button.click();
-  await expect(page.getByTestId("trd-title-input")).toBeFocused();
-  // Nothing was created by the click.
-  expect(await trds.count()).toBe(before);
+  // The button that only went to a form and created nothing is gone.
+  await expect(page.getByTestId("trd-from-project")).toHaveCount(0);
+  await expect(page.getByTestId("trd-from-project-btn")).toHaveCount(0);
+  const main = page.getByTestId("trd-interview-start");
+  const other = page.getByTestId("trd-other-ways");
+  await expect(main).toBeVisible();
+  await expect(other).toContainText("Other ways to start");
+  const a = await main.boundingBox();
+  const b = await other.boundingBox();
+  expect(a!.y).toBeLessThan(b!.y);
+  // No pre-filled title: the user decides the name.
+  await expect(page.getByTestId("trd-title-input")).toHaveValue("");
 });
 
 test("the Library menu says in one line what each page is for, and Builder and Sources say how they differ from the Interview", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { excipientClasses } from "@gap/content";
-import { answerExcipientQuestion, excipientInterviewProgress, excipientOpenItems, filterExcipientQuestions, type ExcipientAnswer, type ExcipientQuestion } from "@gap/engine";
+import { answerExcipientQuestion, excipientInterviewProgress, interviewStateLine, excipientOpenItems, filterExcipientQuestions, type ExcipientAnswer, type ExcipientQuestion } from "@gap/engine";
 import type { ExcipientAssessment } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EXCIPIENT_EMPTY_TEXT, EXCIPIENT_PATH, readLastQuestion, useExcipientQuestions, writeLastQuestion } from "../excipient-ui";
@@ -159,7 +159,7 @@ export function ExcipientInterview({ a, initialShow, initialQuestion, onAdded }:
         )}
         <div className="iv-banner" role="status" aria-live="polite" data-testid="iv-banner">
           <strong data-testid="iv-progress">
-            {overall.answered} of {overall.total} answered, {overall.open} left open
+            {interviewStateLine({ ...overall, toConfirm: 0 })} ({overall.total} question{overall.total === 1 ? "" : "s"})
           </strong>{" "}
           <span aria-hidden="true">·</span>{" "}
           <a href={href(EXCIPIENT_PATH, { excipient: a.id, tab: "open" })} data-testid="iv-open-count">
@@ -242,7 +242,7 @@ export function ExcipientInterview({ a, initialShow, initialQuestion, onAdded }:
                 headingRef={headingRef}
                 sources={sources}
                 onSave={save}
-                onDontKnow={() => go(1)}
+                onMoveOn={() => go(1)}
                 onSkip={(q) => {
                   setSkipped((s) => new Set(s).add(q.key));
                   go(1, new Set([...skipped, q.key]));

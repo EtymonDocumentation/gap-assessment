@@ -103,13 +103,13 @@ test("Questions: an answer is saved, the count drops, and one question at a time
   await withExcipient(page);
   await page.getByTestId("ex-tab-questions").click();
   const progress = page.getByTestId("iv-progress");
-  await expect(progress).toContainText("0 of");
+  await expect(progress).toContainText("0 answered");
   // the group heading is the excipient's name
   await expect(page.getByTestId("ex-interview").getByRole("heading", { level: 2, name: /Excipient A \(fictional\)/ })).toBeVisible();
   const first = page.getByTestId("iv-card-EXL-001/fact:supplier.sending");
   await first.getByTestId("iv-input").fill("Supplier A (fictional)");
   await first.getByTestId("iv-save").click();
-  await expect(progress).toContainText("1 of");
+  await expect(progress).toContainText("1 answered");
   await expect(page.getByTestId("iv-open-count")).toContainText("open item");
   // one at a time
   await page.getByTestId("iv-one").check();

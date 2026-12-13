@@ -179,9 +179,9 @@ test("each module has a visible Library button, and the TRD page starts a TRD fr
   await page.getByTestId("module-library").getByRole("link", { name: "Process descriptions" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Process description/i);
   await goTo(page, "TRD");
-  await page.getByTestId("trd-from-project-btn").click();
-  await expect(page.getByTestId("trd-start-project")).toBeChecked();
-  await expect(page.getByTestId("trd-title-input")).toBeFocused();
+  // The start page has one main route (the interview); the blank form sits under "Other ways to start".
+  await expect(page.getByTestId("trd-interview-start")).toBeVisible();
+  await expect(page.getByTestId("trd-other-ways")).toBeVisible();
   // The old route still works.
   await hash(page, "#/trd-seed");
   await expect(page.getByRole("heading", { level: 1, name: "TRD seed" })).toBeVisible();

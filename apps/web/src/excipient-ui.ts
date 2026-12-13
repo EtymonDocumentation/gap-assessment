@@ -33,7 +33,7 @@ export function questionStatus(q: Pick<ExcipientQuestion, "state">): CardStatus 
     case "same_as_sending":
       return { icon: "✓", text: "Same as the sending site", tone: "done" };
     case "not_applicable":
-      return { icon: "–", text: "Not applicable here", tone: "done" };
+      return { icon: "–", text: "Not applicable", tone: "done" };
     case "tbd":
       return { icon: "◐", text: "TBD (to be decided)", tone: "open" };
     default:

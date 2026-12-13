@@ -241,9 +241,9 @@ describe("starting from the project", () => {
     expect(p1.overall.essentials.answered + p1.overall.moreDetail.answered).toBeGreaterThan(p0.overall.essentials.answered + p0.overall.moreDetail.answered);
   });
 
-  it("writes nothing for Keep and for Don't know yet", () => {
+  it("writes nothing for Keep", () => {
     const q = qs.find((x) => x.state === "from_project")!;
-    for (const a of [{ kind: "keep" }, { kind: "dont_know" }] as InterviewAnswer[]) {
+    for (const a of [{ kind: "keep" }] as InterviewAnswer[]) {
       const r = applyTrdAnswer(project, trdId, q, a, who, ctx);
       expect(r.changed).toBe(false);
       expect(r.project).toBe(project);
@@ -461,9 +461,9 @@ describe("answers", () => {
     expect(after.current).toBe("DS-0001 (fictional)");
   });
 
-  it("Don't know yet writes nothing and the question stays open", () => {
+  it("Keep writes nothing and the question stays open", () => {
     for (const key of ["doc:purpose", "detail:program", "limits:aseptic_filling.param.fill_volume", "blank:trd.scope.dsItemNumber", "field:buffer_prep.param.max_hold_time.max"]) {
-      const r = applyTrdAnswer(p0, trdId, byKey(qs, key), { kind: "dont_know" }, who, ctx);
+      const r = applyTrdAnswer(p0, trdId, byKey(qs, key), { kind: "keep" }, who, ctx);
       expect(r.project).toBe(p0);
       expect(r.changed).toBe(false);
       expect(questions(r.project, trdId).find((q) => q.key === key)!.state).toBe("open");

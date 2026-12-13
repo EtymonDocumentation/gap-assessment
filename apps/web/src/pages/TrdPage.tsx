@@ -90,13 +90,7 @@ function List({ missing, preselect }: { missing?: string | undefined; preselect:
     <div className="stack-lg">
       <PageHeader
         title="TRD"
-        purpose="A TRD (technical requirements document) can start from this project, from a TRD seed file (a saved copy of a project's values), from a document you have, or blank."
-        actions={
-          <>
-            <TrdFormButton testId="trd-blank-form" />
-            <TrdUploadButton testId="trd-upload" />
-          </>
-        }
+        purpose="A TRD (technical requirements document) states the process, its steps and its parameters. The easiest start is to answer plain questions."
         about={{
           art: "page-document",
           children: (
@@ -125,37 +119,10 @@ function List({ missing, preselect }: { missing?: string | undefined; preselect:
         </p>
       )}
 
-      <section className="card stack" aria-labelledby="trd-from-project" data-testid="trd-from-project" data-tour="trd-from-project">
-        <h2 id="trd-from-project">Start from this project</h2>
-        <p className="small">
-          Takes the receiving unit's values from the gap assessment, so you do not retype them. The TRD seed is that list of values; "See the TRD seed" shows exactly what would be carried over. You can update the TRD from the project later.
-        </p>
-        <p className="muted small">The button below does not create anything. It takes you to the New TRD form with "From this project" chosen; you give the TRD a title and press Create TRD.</p>
-        <div className="row wrap">
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => {
-              // Only fills in the "how does it start" choice and moves to the form; the title is still yours to write, and nothing is created.
-              setKind("project");
-              const title = document.querySelector<HTMLInputElement>('[data-testid="trd-title-input"]');
-              title?.scrollIntoView({ block: "center" });
-              title?.focus();
-            }}
-            data-testid="trd-from-project-btn"
-          >
-            Go to the New TRD form
-          </button>
-          <a className="btn" href={href("/trd-seed")}>
-            See the TRD seed
-          </a>
-        </div>
-      </section>
-
-      <section className="card stack" aria-labelledby="trd-interview-start" data-testid="trd-interview-start">
+      <section className="card stack" aria-labelledby="trd-interview-start" data-testid="trd-interview-start" data-tour="trd-new">
         <h2 id="trd-interview-start">Start by answering questions</h2>
         <p className="small">No gap assessment and no document needed. You answer plain questions, one at a time or from a list, and the TRD fills itself in. Anything you don't know stays open.</p>
-        <p className="muted small">Three short steps: pick the Word template, say which process steps are in your project, then answer the questions. The TRD is named after the project (rename it on the Details tab).</p>
+        <p className="muted small">Three short steps: pick the Word template, say which process steps are in your project, then answer the questions.</p>
         <div className="row wrap">
           <button
             type="button"
@@ -206,8 +173,17 @@ function List({ missing, preselect }: { missing?: string | undefined; preselect:
         )}
       </section>
 
-      <section className="card stack" aria-labelledby="trd-new" data-tour="trd-new">
-        <h2 id="trd-new">New TRD</h2>
+      <section className="card stack" aria-labelledby="trd-other" data-testid="trd-other-ways">
+        <h2 id="trd-other">Other ways to start</h2>
+        <p className="small">Upload a TRD you already have, print the blank form to fill in by hand, or make a TRD without the questions: from this project's gap assessment values, from a TRD seed file, or blank.</p>
+        <div className="row wrap">
+          <TrdUploadButton className="btn" testId="trd-upload" />
+          <TrdFormButton testId="trd-blank-form" />
+          <a className="btn" href={href("/trd-seed")}>
+            See the TRD seed
+          </a>
+        </div>
+        <h3 id="trd-new">New TRD without the questions</h3>
         <form
           className="stack"
           onSubmit={(e) => {

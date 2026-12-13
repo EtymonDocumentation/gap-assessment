@@ -13,7 +13,8 @@ export interface ExcipientCardProps {
   sources: Source[];
   /** Writes one answer. Returns the engine's own message when it refuses, or null. */
   onSave: (q: ExcipientQuestion, a: ExcipientAnswer) => string | null;
-  onDontKnow?: (q: ExcipientQuestion) => void;
+  onMoveOn?: (q: ExcipientQuestion) => void;
+  skipped?: boolean;
   onSkip?: (q: ExcipientQuestion) => void;
   onFocusCard?: (q: ExcipientQuestion) => void;
 }
@@ -21,9 +22,9 @@ export interface ExcipientCardProps {
 /**
  * One question of the excipient assessment. The card is the shared one (InterviewCardBase, the same as the technical requirements document's);
  * this file says how an excipient answer is built from what was typed. Nothing is filled in: the boxes start empty and the lists start on
- * "Choose...". "Don't know yet" writes nothing. Messages that refuse an answer are the engine's own plain words, shown beside the question.
+ * "Choose...". Messages that refuse an answer are the engine's own plain words, shown beside the question.
  */
-export function ExcipientCard({ q, large, headingRef, sources, onSave, onDontKnow, onSkip, onFocusCard }: ExcipientCardProps) {
+export function ExcipientCard({ q, large, headingRef, sources, onSave, onMoveOn, onSkip, onFocusCard, skipped }: ExcipientCardProps) {
   // The documents cited for this answer. They belong to the card, not to the draft: a document is encouraged, never needed.
   const [cited, setCited] = useState<{ sourceIds: string[]; locations: Where }>({ sourceIds: [], locations: {} });
   const isClass = q.target.kind === "class";
@@ -39,7 +40,7 @@ export function ExcipientCard({ q, large, headingRef, sources, onSave, onDontKno
       if (x.target.kind === "class") {
         if (d.value) return { kind: "class", classKey: d.value };
         if (d.ownWords.trim()) return { kind: "class", classLabel: d.ownWords.trim() };
-        return "Choose a class or write your own words, or choose Don't know yet.";
+        return "Choose a class or write your own words, or choose TBD (to be decided).";
       }
       const cite = cited.sourceIds.length ? { sourceIds: cited.sourceIds, locations: cited.locations } : {};
       if (x.input === "multi_choice") return { kind: "value", values: d.values, ...cite };
@@ -51,7 +52,7 @@ export function ExcipientCard({ q, large, headingRef, sources, onSave, onDontKno
       return { kind: "value", value: d.value, ...cite };
     },
     exitAnswer(_x, kind, d: CardExitDraft) {
-      if (kind === "na") return d.reason.trim() ? { kind: "not_applicable", reason: d.reason.trim() } : "Say why this is not applicable here, or choose Don't know yet.";
+      if (kind === "na") return d.reason.trim() ? { kind: "not_applicable", reason: d.reason.trim() } : "Say why this is not applicable here, or choose TBD (to be decided).";
       return { kind: "tbd", ...(d.owner.trim() ? { owner: d.owner.trim() } : {}), ...(d.due ? { due: d.due } : {}) };
     },
     afterInput: (_x, ctx: CardCtx) =>
@@ -82,8 +83,9 @@ export function ExcipientCard({ q, large, headingRef, sources, onSave, onDontKno
       {...(large !== undefined ? { large } : {})}
       {...(headingRef ? { headingRef } : {})}
       onSave={onSave}
-      {...(onDontKnow ? { onDontKnow } : {})}
+      {...(onMoveOn ? { onMoveOn } : {})}
       {...(onSkip ? { onSkip } : {})}
+      {...(skipped ? { skipped } : {})}
       {...(onFocusCard ? { onFocusCard } : {})}
       errorLabel={q.lineName}
     />

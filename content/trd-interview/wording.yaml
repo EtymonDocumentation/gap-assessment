@@ -10,12 +10,14 @@
 #  - input / units / choices are given only where the gap-assessment question of the same path does not already supply them
 #    (the engine reuses its choices and units, never its wording).
 #  - The interview never says an answer is wrong or enough, and never names a filing category. No client, product or supplier names.
-version: 1.1.0
+version: 1.2.0
 changelog:
   - version: 1.0.0
     note: First wording. Every Essentials question (document fields, details, step presence, limits, fields and typed sentences of the write-ups) has its own sentence; More detail questions use the generated sentence until they are written.
   - version: 1.1.0
     note: Wording for the More detail questions (limits, classification, control, status, qualification, study and material fields). No question uses the generated sentence any more.
+  - version: 1.2.0
+    note: Hints say "choose TBD (to be decided)" where they said "Don't know yet" (that exit was merged into TBD).
 questions:
   "doc:title":
     prompt: "What is the title of this transfer document?"
@@ -906,7 +908,7 @@ questions:
   "field:ds_shipping_inbound.param.max_transit_time.classification":
     prompt: "How is the maximum transit time classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:ds_shipping_inbound.param.max_transit_time":
     prompt: "How is the maximum transit time controlled, and where is it recorded?"
@@ -915,7 +917,7 @@ questions:
   "field:ds_shipping_inbound.param.transport_temperature.classification":
     prompt: "How is the transport temperature classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:ds_shipping_inbound.param.transport_temperature":
     prompt: "How is the transport temperature controlled, and where is it recorded?"
@@ -929,7 +931,7 @@ questions:
   "field:ds_shipping_inbound.param.excursion_allowance.classification":
     prompt: "How is the temperature excursion allowance classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:ds_shipping_inbound.param.excursion_allowance":
     prompt: "How is the temperature excursion allowance controlled, and where is it recorded?"
@@ -948,7 +950,7 @@ questions:
   "field:ds_receipt_thaw.param.storage_temperature.classification":
     prompt: "How is the drug substance storage temperature classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:ds_receipt_thaw.param.storage_temperature":
     prompt: "How is the drug substance storage temperature controlled, and where is it recorded?"
@@ -957,7 +959,7 @@ questions:
   "field:ds_receipt_thaw.param.thaw_temperature.classification":
     prompt: "How is the thaw temperature classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:ds_receipt_thaw.param.thaw_temperature":
     prompt: "How is the thaw temperature controlled, and where is it recorded?"
@@ -966,7 +968,7 @@ questions:
   "field:ds_receipt_thaw.param.thaw_duration.classification":
     prompt: "How is the thaw duration classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:ds_receipt_thaw.param.thaw_duration":
     prompt: "How is the thaw duration controlled, and where is it recorded?"
@@ -980,7 +982,7 @@ questions:
   "field:ds_receipt_thaw.param.max_ambient_time.classification":
     prompt: "How is the maximum time at ambient temperature after thaw classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:ds_receipt_thaw.param.max_ambient_time":
     prompt: "How is the maximum time at ambient temperature after thaw controlled, and where is it recorded?"
@@ -994,7 +996,7 @@ questions:
   "field:ds_receipt_thaw.param.max_cold_hold.classification":
     prompt: "How is the thawed drug substance hold at 2 to 8 °C classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:ds_receipt_thaw.param.max_cold_hold":
     prompt: "How is the thawed drug substance hold at 2 to 8 °C controlled, and where is it recorded?"
@@ -1023,15 +1025,15 @@ questions:
   "field:ds_receipt_thaw.mat.transfer_bag.present":
     prompt: "Is the single-use transfer bag used?"
     why: "Only the parts that are used are described, so the TRD records whether this one is there."
-    hint: "Choose Yes or No. Choose Don't know yet if it is not decided."
+    hint: "Choose Yes or No. Choose TBD (to be decided) if it is not decided."
   "field:ds_receipt_thaw.study.freeze_thaw.status":
     prompt: "Where does the freeze-thaw and thaw study stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:ds_receipt_thaw.study.thaw_homogeneity.status":
     prompt: "Where does the post-thaw homogeneity study stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:ds_receipt_thaw.doc.procedures.status":
     prompt: "What is the state of the receipt and thaw procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1040,7 +1042,7 @@ questions:
   "field:buffer_prep.param.batch_volume.classification":
     prompt: "How is the buffer batch volume classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:buffer_prep.param.batch_volume":
     prompt: "How is the buffer batch volume controlled, and where is it recorded?"
@@ -1049,7 +1051,7 @@ questions:
   "field:buffer_prep.param.mixing_speed.classification":
     prompt: "How is the buffer mixing speed classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:buffer_prep.param.mixing_speed":
     prompt: "How is the buffer mixing speed controlled, and where is it recorded?"
@@ -1058,7 +1060,7 @@ questions:
   "field:buffer_prep.param.mixing_time.classification":
     prompt: "How is the buffer mixing time classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:buffer_prep.param.mixing_time":
     prompt: "How is the buffer mixing time controlled, and where is it recorded?"
@@ -1072,7 +1074,7 @@ questions:
   "field:buffer_prep.param.max_hold_time.classification":
     prompt: "How is the buffer hold time classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:buffer_prep.param.max_hold_time":
     prompt: "How is the buffer hold time controlled, and where is it recorded?"
@@ -1081,7 +1083,7 @@ questions:
   "field:buffer_prep.param.storage_temperature.classification":
     prompt: "How is the buffer storage temperature classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:buffer_prep.param.storage_temperature":
     prompt: "How is the buffer storage temperature controlled, and where is it recorded?"
@@ -1090,7 +1092,7 @@ questions:
   "field:buffer_prep.param.thaw_temperature.classification":
     prompt: "How is the buffer thaw temperature classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:buffer_prep.param.thaw_temperature":
     prompt: "How is the buffer thaw temperature controlled, and where is it recorded?"
@@ -1099,7 +1101,7 @@ questions:
   "field:buffer_prep.param.thaw_duration.classification":
     prompt: "How is the buffer thaw duration classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:buffer_prep.param.thaw_duration":
     prompt: "How is the buffer thaw duration controlled, and where is it recorded?"
@@ -1132,7 +1134,7 @@ questions:
   "field:buffer_prep.mat.buffer_bbr_filter.present":
     prompt: "Is the buffer bioburden-reduction filter used?"
     why: "Only the parts that are used are described, so the TRD records whether this one is there."
-    hint: "Choose Yes or No. Choose Don't know yet if it is not decided."
+    hint: "Choose Yes or No. Choose TBD (to be decided) if it is not decided."
   "field:buffer_prep.study.hold_time.coverage":
     prompt: "What range does the buffer hold time study cover?"
     why: "A study supports only the range it covered, so the TRD says how far it reaches."
@@ -1146,7 +1148,7 @@ questions:
   "field:buffer_prep.study.cleaning.status":
     prompt: "Where does the cleaning validation (buffer preparation equipment) stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:buffer_prep.doc.procedures.status":
     prompt: "What is the state of the buffer preparation procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1155,7 +1157,7 @@ questions:
   "field:compounding.param.batch_size.classification":
     prompt: "How is the batch size (formulated bulk) classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:compounding.param.batch_size":
     prompt: "How is the batch size (formulated bulk) controlled, and where is it recorded?"
@@ -1164,7 +1166,7 @@ questions:
   "field:compounding.param.mixing_speed.classification":
     prompt: "How is the mixing speed classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:compounding.param.mixing_speed":
     prompt: "How is the mixing speed controlled, and where is it recorded?"
@@ -1173,7 +1175,7 @@ questions:
   "field:compounding.param.mixing_time.classification":
     prompt: "How is the mixing time classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:compounding.param.mixing_time":
     prompt: "How is the mixing time controlled, and where is it recorded?"
@@ -1187,7 +1189,7 @@ questions:
   "field:compounding.param.temperature.classification":
     prompt: "How is the compounding temperature classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:compounding.param.temperature":
     prompt: "How is the compounding temperature controlled, and where is it recorded?"
@@ -1201,7 +1203,7 @@ questions:
   "field:compounding.param.max_hold_time.classification":
     prompt: "How is the formulated bulk hold time classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:compounding.param.max_hold_time":
     prompt: "How is the formulated bulk hold time controlled, and where is it recorded?"
@@ -1210,7 +1212,7 @@ questions:
   "field:compounding.param.target_concentration.classification":
     prompt: "How is the target protein concentration after dilution classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:compounding.param.target_concentration":
     prompt: "How is the target protein concentration after dilution controlled, and where is it recorded?"
@@ -1247,7 +1249,7 @@ questions:
   "field:compounding.study.mixing.status":
     prompt: "Where does the mixing study stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:compounding.study.hold_time.coverage":
     prompt: "What range does the formulated bulk hold time study cover?"
     why: "A study supports only the range it covered, so the TRD says how far it reaches."
@@ -1261,7 +1263,7 @@ questions:
   "field:compounding.study.cleaning.status":
     prompt: "Where does the cleaning validation (compounding equipment) stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:compounding.doc.procedures.status":
     prompt: "What is the state of the compounding procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1270,7 +1272,7 @@ questions:
   "field:bbr_filtration.param.differential_pressure.classification":
     prompt: "How is the BBR filtration differential pressure classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:bbr_filtration.param.differential_pressure":
     prompt: "How is the BBR filtration differential pressure controlled, and where is it recorded?"
@@ -1279,7 +1281,7 @@ questions:
   "field:bbr_filtration.param.max_filtration_time.classification":
     prompt: "How is the BBR filtration duration classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:bbr_filtration.param.max_filtration_time":
     prompt: "How is the BBR filtration duration controlled, and where is it recorded?"
@@ -1293,7 +1295,7 @@ questions:
   "field:bbr_filtration.param.max_cold_hold.classification":
     prompt: "How is the bioburden-reduced bulk hold at 2 to 8 °C classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:bbr_filtration.param.max_cold_hold":
     prompt: "How is the bioburden-reduced bulk hold at 2 to 8 °C controlled, and where is it recorded?"
@@ -1306,7 +1308,7 @@ questions:
   "field:bbr_filtration.study.bbr_validation.status":
     prompt: "Where does the BBR filter validation stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:bbr_filtration.doc.procedures.status":
     prompt: "What is the state of the BBR filtration procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1315,7 +1317,7 @@ questions:
   "field:sterile_filtration.param.differential_pressure.classification":
     prompt: "How is the filtration differential pressure classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:sterile_filtration.param.differential_pressure":
     prompt: "How is the filtration differential pressure controlled, and where is it recorded?"
@@ -1329,7 +1331,7 @@ questions:
   "field:sterile_filtration.param.max_filtration_time.classification":
     prompt: "How is the filtration duration classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:sterile_filtration.param.max_filtration_time":
     prompt: "How is the filtration duration controlled, and where is it recorded?"
@@ -1350,7 +1352,7 @@ questions:
   "field:sterile_filtration.mat.sua.present":
     prompt: "Is the single-use filtration assembly used?"
     why: "Only the parts that are used are described, so the TRD records whether this one is there."
-    hint: "Choose Yes or No. Choose Don't know yet if it is not decided."
+    hint: "Choose Yes or No. Choose TBD (to be decided) if it is not decided."
   "field:sterile_filtration.mat.sua.supplier":
     prompt: "Who supplies the single-use filtration assembly?"
     why: "Supplier and part number identify the exact item, so a later change can be traced."
@@ -1366,7 +1368,7 @@ questions:
   "field:sterile_filtration.ipc.pupsit.status":
     prompt: "What is the status of the pre-use post-sterilization integrity test (PUPSIT)?"
     why: "The status shows whether the pre-use post-sterilization integrity test (PUPSIT) is done, planned or still open, so the reader knows how much to rely on it."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:sterile_filtration.ipc.pupsit.flushVolume":
     prompt: "How is the flush or wetting volume set for the pre-use post-sterilization integrity test (PUPSIT)?"
     why: "The flush liquid can reach the product, so the TRD says whether the volume is defined and whether its effect was looked at."
@@ -1378,19 +1380,19 @@ questions:
   "field:sterile_filtration.study.bacterial_retention.status":
     prompt: "Where does the bacterial retention validation stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:sterile_filtration.study.filter_compatibility.status":
     prompt: "Where does the filter compatibility stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:sterile_filtration.study.filter_extractables.status":
     prompt: "Where does the filter extractables stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:sterile_filtration.study.sua_el.status":
     prompt: "Where does the single-use assembly E&L stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:sterile_filtration.study.sua_el.dataSource":
     prompt: "Where does the data for the single-use assembly E&L come from?"
     why: "The source shows how strong the evidence is, so the TRD says where it comes from."
@@ -1402,15 +1404,15 @@ questions:
   "field:sterile_filtration.study.filter_sizing.status":
     prompt: "Where does the filter sizing stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:sterile_filtration.study.integrity_validation.status":
     prompt: "Where does the integrity test validation (product-wet specification) stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:sterile_filtration.study.pupsit_assembly.status":
     prompt: "Where does the PUPSIT assembly qualification stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:sterile_filtration.doc.pupsit_risk_assessment.status":
     prompt: "What is the state of the PUPSIT risk assessment?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1424,7 +1426,7 @@ questions:
   "field:aseptic_filling.param.fill_volume.classification":
     prompt: "How is the fill volume classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:aseptic_filling.param.fill_volume":
     prompt: "How is the fill volume controlled, and where is it recorded?"
@@ -1433,7 +1435,7 @@ questions:
   "field:aseptic_filling.param.line_speed.classification":
     prompt: "How is the filling line speed classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:aseptic_filling.param.line_speed":
     prompt: "How is the filling line speed controlled, and where is it recorded?"
@@ -1447,7 +1449,7 @@ questions:
   "field:aseptic_filling.param.max_fill_duration.classification":
     prompt: "How is the filling duration classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:aseptic_filling.param.max_fill_duration":
     prompt: "How is the filling duration controlled, and where is it recorded?"
@@ -1461,7 +1463,7 @@ questions:
   "field:aseptic_filling.param.max_filtered_hold.classification":
     prompt: "How is the filtered (sterile) bulk hold time classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:aseptic_filling.param.max_filtered_hold":
     prompt: "How is the filtered (sterile) bulk hold time controlled, and where is it recorded?"
@@ -1475,7 +1477,7 @@ questions:
   "field:aseptic_filling.param.max_interventions.classification":
     prompt: "How is the interventions classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:aseptic_filling.param.max_interventions":
     prompt: "How is the interventions controlled, and where is it recorded?"
@@ -1484,7 +1486,7 @@ questions:
   "field:aseptic_filling.param.stopper_position.classification":
     prompt: "How is the plunger stopper position (depth from the reference) classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:aseptic_filling.param.stopper_position":
     prompt: "How is the plunger stopper position (depth from the reference) controlled, and where is it recorded?"
@@ -1498,7 +1500,7 @@ questions:
   "field:aseptic_filling.param.max_headspace.classification":
     prompt: "How is the headspace or air bubble size classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:aseptic_filling.param.max_headspace":
     prompt: "How is the headspace or air bubble size controlled, and where is it recorded?"
@@ -1536,11 +1538,11 @@ questions:
   "field:aseptic_filling.study.fill_accuracy.status":
     prompt: "Where does the fill accuracy study stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:aseptic_filling.study.pump_product_impact.status":
     prompt: "Where does the pump product-quality impact assessment stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:aseptic_filling.study.ppq.strategy":
     prompt: "What is the strategy for the process performance qualification?"
     why: "The strategy says whether new batches are made at the receiving unit or earlier data is used, which sets the amount of work."
@@ -1549,21 +1551,21 @@ questions:
   "field:aseptic_filling.study.ppq.status":
     prompt: "Where does the process performance qualification stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
     glossary: [ppq]
   "field:aseptic_filling.study.ppq.batches":
     prompt: "How many batches are planned for the process performance qualification?"
     why: "The number of batches sets the amount of material and time the plan needs."
-    hint: "Give a whole number, or choose Don't know yet."
+    hint: "Give a whole number, or choose TBD (to be decided)."
     glossary: [ppq]
   "field:aseptic_filling.study.aps.initialRuns":
     prompt: "How many initial runs are planned for the aseptic process simulation (media fill)?"
     why: "The initial runs show that the process stays sterile before routine production starts."
-    hint: "Give a whole number, or choose Don't know yet."
+    hint: "Give a whole number, or choose TBD (to be decided)."
   "field:aseptic_filling.study.aps.status":
     prompt: "Where does the aseptic process simulation (media fill) stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:aseptic_filling.study.aps.coverage":
     prompt: "What range does the aseptic process simulation (media fill) cover?"
     why: "A study supports only the range it covered, so the TRD says how far it reaches."
@@ -1575,7 +1577,7 @@ questions:
   "field:aseptic_filling.study.cleaning.status":
     prompt: "Where does the cleaning validation (filling equipment) stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:aseptic_filling.study.cleaning.worstCase":
     prompt: "How was the worst case chosen for the cleaning validation (filling equipment)?"
     why: "Cleaning is shown for the hardest case, so the reader sees how that case was picked."
@@ -1587,11 +1589,11 @@ questions:
   "field:aseptic_filling.study.container_el.status":
     prompt: "Where does the container closure E&L stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:aseptic_filling.study.stopper_position_study.status":
     prompt: "Where does the plunger stopper position capability and device fit study stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:aseptic_filling.doc.procedures.status":
     prompt: "What is the state of the filling procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1605,7 +1607,7 @@ questions:
   "field:stoppering.param.max_open_time.classification":
     prompt: "How is the maximum time vials remain partially stoppered classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:stoppering.param.max_open_time":
     prompt: "How is the maximum time vials remain partially stoppered controlled, and where is it recorded?"
@@ -1627,7 +1629,7 @@ questions:
   "field:stoppering.study.stopper_machinability.status":
     prompt: "Where does the stopper machinability and compatibility stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:stoppering.doc.procedures.status":
     prompt: "What is the state of the stoppering procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1636,7 +1638,7 @@ questions:
   "field:lyophilization.param.freeze_shelf_temp.classification":
     prompt: "How is the freezing shelf temperature classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:lyophilization.param.freeze_shelf_temp":
     prompt: "How is the freezing shelf temperature controlled, and where is it recorded?"
@@ -1645,7 +1647,7 @@ questions:
   "field:lyophilization.param.primary_shelf_temp.classification":
     prompt: "How is the primary drying shelf temperature classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:lyophilization.param.primary_shelf_temp":
     prompt: "How is the primary drying shelf temperature controlled, and where is it recorded?"
@@ -1654,7 +1656,7 @@ questions:
   "field:lyophilization.param.primary_pressure.classification":
     prompt: "How is the primary drying chamber pressure classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:lyophilization.param.primary_pressure":
     prompt: "How is the primary drying chamber pressure controlled, and where is it recorded?"
@@ -1663,7 +1665,7 @@ questions:
   "field:lyophilization.param.secondary_shelf_temp.classification":
     prompt: "How is the secondary drying shelf temperature classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:lyophilization.param.secondary_shelf_temp":
     prompt: "How is the secondary drying shelf temperature controlled, and where is it recorded?"
@@ -1672,7 +1674,7 @@ questions:
   "field:lyophilization.param.secondary_time.classification":
     prompt: "How is the secondary drying time classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:lyophilization.param.secondary_time":
     prompt: "How is the secondary drying time controlled, and where is it recorded?"
@@ -1686,7 +1688,7 @@ questions:
   "field:lyophilization.param.total_cycle_time.classification":
     prompt: "How is the total cycle time classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:lyophilization.param.total_cycle_time":
     prompt: "How is the total cycle time controlled, and where is it recorded?"
@@ -1715,11 +1717,11 @@ questions:
   "field:lyophilization.study.cycle_verification.status":
     prompt: "Where does the lyophilization cycle verification stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:lyophilization.study.aps_loading.status":
     prompt: "Where does the APS coverage of lyophilizer loading stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:lyophilization.doc.procedures.status":
     prompt: "What is the state of the lyophilization procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1728,7 +1730,7 @@ questions:
   "field:capping.param.rsf.classification":
     prompt: "How is the residual seal force classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:capping.param.rsf":
     prompt: "How is the residual seal force controlled, and where is it recorded?"
@@ -1755,17 +1757,17 @@ questions:
   "field:capping.study.cci.status":
     prompt: "Where does the container closure integrity stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
     glossary: [cci]
   "field:capping.study.rsf_cci_correlation.status":
     prompt: "Where does the RSF–CCI correlation stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
     glossary: [cci]
   "field:capping.study.cci_method_validation.status":
     prompt: "Where does the CCI test method validation stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
     glossary: [cci]
   "field:capping.doc.procedures.status":
     prompt: "What is the state of the capping procedures?"
@@ -1775,7 +1777,7 @@ questions:
   "field:visual_inspection.param.inspection_rate.classification":
     prompt: "How is the inspection rate classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:visual_inspection.param.inspection_rate":
     prompt: "How is the inspection rate controlled, and where is it recorded?"
@@ -1789,7 +1791,7 @@ questions:
   "field:visual_inspection.param.max_time_out_of_refrigeration.classification":
     prompt: "How is the maximum time out of refrigeration during inspection classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:visual_inspection.param.max_time_out_of_refrigeration":
     prompt: "How is the maximum time out of refrigeration during inspection controlled, and where is it recorded?"
@@ -1806,11 +1808,11 @@ questions:
   "field:visual_inspection.study.avi_qualification.status":
     prompt: "Where does the automated inspection qualification stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:visual_inspection.study.inspector_qualification.status":
     prompt: "Where does the inspector qualification stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:visual_inspection.doc.procedures.status":
     prompt: "What is the state of the inspection procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1824,7 +1826,7 @@ questions:
   "field:bulk_packaging.param.max_hold_time.classification":
     prompt: "How is the bulk hold time classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:bulk_packaging.param.max_hold_time":
     prompt: "How is the bulk hold time controlled, and where is it recorded?"
@@ -1838,7 +1840,7 @@ questions:
   "field:bulk_packaging.param.max_time_out_of_refrigeration.classification":
     prompt: "How is the maximum time out of refrigeration during bulk packing classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:bulk_packaging.param.max_time_out_of_refrigeration":
     prompt: "How is the maximum time out of refrigeration during bulk packing controlled, and where is it recorded?"
@@ -1847,15 +1849,15 @@ questions:
   "field:bulk_packaging.study.pack_verification.status":
     prompt: "Where does the bulk pack verification stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:bulk_packaging.study.hold_time.status":
     prompt: "Where does the bulk hold time evidence stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:bulk_packaging.study.tor_stability.status":
     prompt: "Where does the time-out-of-refrigeration evidence (bulk packing) stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:bulk_packaging.doc.procedures.status":
     prompt: "What is the state of the bulk packaging procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1864,7 +1866,7 @@ questions:
   "field:labeling_packaging.param.labeling_speed.classification":
     prompt: "How is the labelling speed classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:labeling_packaging.param.labeling_speed":
     prompt: "How is the labelling speed controlled, and where is it recorded?"
@@ -1878,7 +1880,7 @@ questions:
   "field:labeling_packaging.param.max_time_out_of_refrigeration.classification":
     prompt: "How is the maximum time out of refrigeration during packaging classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:labeling_packaging.param.max_time_out_of_refrigeration":
     prompt: "How is the maximum time out of refrigeration during packaging controlled, and where is it recorded?"
@@ -1899,11 +1901,11 @@ questions:
   "field:labeling_packaging.study.serialization_verification.status":
     prompt: "Where does the serialization verification stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:labeling_packaging.study.tor_stability.status":
     prompt: "Where does the time-out-of-refrigeration evidence stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:labeling_packaging.doc.procedures.status":
     prompt: "What is the state of the labelling and packaging procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."
@@ -1917,7 +1919,7 @@ questions:
   "field:storage_shipping.param.max_transit_time.classification":
     prompt: "How is the maximum transit time classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:storage_shipping.param.max_transit_time":
     prompt: "How is the maximum transit time controlled, and where is it recorded?"
@@ -1931,7 +1933,7 @@ questions:
   "field:storage_shipping.param.excursion_allowance.classification":
     prompt: "How is the temperature excursion allowance classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:storage_shipping.param.excursion_allowance":
     prompt: "How is the temperature excursion allowance controlled, and where is it recorded?"
@@ -1945,7 +1947,7 @@ questions:
   "field:storage_shipping.param.max_total_time_out_of_refrigeration.classification":
     prompt: "How is the total time out of refrigeration classified, for example as critical, key or other?"
     why: "The class shows how much the parameter can change the quality of the product, and so how closely it is watched."
-    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose Don't know yet."
+    hint: "Use your company's own classes. If the parameter has not been assessed yet, say so or choose TBD (to be decided)."
     glossary: [cqa]
   "control:storage_shipping.param.max_total_time_out_of_refrigeration":
     prompt: "How is the total time out of refrigeration controlled, and where is it recorded?"
@@ -1974,11 +1976,11 @@ questions:
   "field:storage_shipping.study.shipping_validation.status":
     prompt: "Where does the shipping lane qualification stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:storage_shipping.study.stability_support.status":
     prompt: "Where does the stability support for storage condition stand?"
     why: "A study that is done, planned or missing tells the reader how much evidence stands behind this step."
-    hint: "Choose the closest answer. Choose Don't know yet if you have not looked."
+    hint: "Choose the closest answer. Choose TBD (to be decided) if you have not looked."
   "field:storage_shipping.doc.procedures.status":
     prompt: "What is the state of the storage and shipping procedures?"
     why: "The TRD says whether the document exists, needs an update or still has to be written, so the transfer plan can include that work."

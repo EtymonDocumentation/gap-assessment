@@ -73,14 +73,14 @@ export interface InterviewCounts {
   total: number;
   /** Questions with a real answer (not "to be decided"). */
   known: number;
-  /** Questions answered "to be decided" / "Don't know yet": a response, but the value is still unknown. */
+  /** Questions answered "TBD (to be decided)": a response, but the value is still unknown. */
   tbd: number;
   /** Questions with no answer yet plus the "to be decided" ones: everything that is still open. */
   open: number;
 }
 
 /**
- * The one count every page uses for the interview. "Don't know yet" is a response but not an answer: it counts as open, so an
+ * The one count every page uses for the interview. "TBD (to be decided)" is a response but not an answer: it counts as open, so an
  * interview of nothing but unknowns never reads as complete (a GMP document must not look finished while its values are unknown).
  */
 export function interviewCounts(project: Project, instances: QuestionInstance[]): InterviewCounts {

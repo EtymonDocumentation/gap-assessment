@@ -570,7 +570,10 @@ export function WordPanelView({
 const MARKED_TBD_FORMATS: ReadonlySet<string> = new Set(["markdown", "html", "docx", "trd-seed-json", "trd-outline-docx", "trd-outline-html"]);
 function openWhenMade(r: DocumentExport): string {
   if (r.tbdCount === undefined) return "Not recorded";
-  return MARKED_TBD_FORMATS.has(r.format) ? `${r.tbdCount} marked TBD` : `${r.tbdCount} open ${r.tbdCount === 1 ? "item" : "items"}`;
+  if (MARKED_TBD_FORMATS.has(r.format)) return `${r.tbdCount} marked TBD`;
+  // A TRD records the entries of its Open items section; the blank fields in the process descriptions are counted apart (the TRD pages show both), so the cell says so.
+  const trd = r.format === "trd-docx" || r.format === "trd-html" || r.format === "trd-evidence-docx" || r.format === "trd-evidence-html";
+  return `${r.tbdCount} open ${r.tbdCount === 1 ? "item" : "items"}${trd ? " listed (blank fields in the text counted apart)" : ""}`;
 }
 
 /**

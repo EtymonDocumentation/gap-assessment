@@ -6411,3 +6411,30 @@ button.imap-tile:hover { background: var(--accent-soft); }
 .import-summary-bar p {
   margin: 0;
 }
+
+/* EOU3-8: in one-question-at-a-time mode the tab bar and one progress line stay in view while the question scrolls. On a phone the tab row
+   wraps to several lines, so only the progress line sticks there. */
+.iv-one-progress {
+  position: sticky;
+  top: calc(var(--notice-h) + 2.9rem);
+  z-index: 15;
+  margin: 0;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.tabs-wrap:has(.iv-one) > .tabs {
+  position: sticky;
+  top: var(--notice-h);
+  z-index: 20;
+  background: var(--bg);
+}
+html:has(.iv-one) { scroll-padding-top: calc(var(--notice-h) + 7rem); }
+@media (max-width: 760px) {
+  .iv-one-progress { top: var(--notice-h); }
+  .tabs-wrap:has(.iv-one) > .tabs { position: static; }
+  html:has(.iv-one) { scroll-padding-top: calc(var(--notice-h) + 4rem); }
+}
+.iv-exit-help { margin: 0; }

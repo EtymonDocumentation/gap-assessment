@@ -40,7 +40,7 @@ export function writingQuestion(w: HeadingWriting): WritingQuestion {
  * box), with the same status words and icons. An empty box is open and counts as open. Taking written text away is a confirmed, logged removal
  * (the "Remove this text" button), never a silent save of an empty box.
  */
-export function HeadingWritingCard({ w, landsUnder, large, headingRef, onSave, onRemove, onFocusCard, onDontKnow, onSkip }: {
+export function HeadingWritingCard({ w, landsUnder, large, headingRef, onSave, onRemove, onFocusCard, onMoveOn, onSkip, skipped }: {
   w: HeadingWriting;
   landsUnder: string;
   large?: boolean;
@@ -50,8 +50,9 @@ export function HeadingWritingCard({ w, landsUnder, large, headingRef, onSave, o
   /** Opens the "why are you removing it" question. */
   onRemove: (w: HeadingWriting) => void;
   onFocusCard?: (key: string) => void;
-  onDontKnow?: () => void;
+  onMoveOn?: () => void;
   onSkip?: (key: string) => void;
+  skipped?: boolean;
 }) {
   const q = writingQuestion(w);
   const kit: CardKit<WritingQuestion, { text: string }> = {
@@ -82,7 +83,8 @@ export function HeadingWritingCard({ w, landsUnder, large, headingRef, onSave, o
       {...(large !== undefined ? { large } : {})}
       {...(headingRef ? { headingRef } : {})}
       onSave={(x, a) => onSave(x.heading, a.text)}
-      {...(onDontKnow ? { onDontKnow } : {})}
+      {...(onMoveOn ? { onMoveOn } : {})}
+      {...(skipped ? { skipped } : {})}
       {...(onSkip ? { onSkip: (x: WritingQuestion) => onSkip(x.key) } : {})}
       {...(onFocusCard ? { onFocusCard: (x: WritingQuestion) => onFocusCard(x.key) } : {})}
       errorLabel={w.headingText}

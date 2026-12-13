@@ -336,7 +336,7 @@ export function normalizeExcipientValue(def: ExcipientFactDef, v: unknown, allow
   switch (def.kind) {
     case "text":
     case "long_text": {
-      if (typeof v !== "string" || !v.trim()) throw new ExcipientError("Type an answer, or choose Don't know yet.");
+      if (typeof v !== "string" || !v.trim()) throw new ExcipientError("Type an answer, or choose TBD (to be decided).");
       return v.trim();
     }
     case "choice": {
@@ -344,7 +344,7 @@ export function normalizeExcipientValue(def: ExcipientFactDef, v: unknown, allow
       return v;
     }
     case "multi_choice": {
-      if (!Array.isArray(v) || v.length === 0 || !v.every((x) => typeof x === "string" && options?.includes(x))) throw new ExcipientError("Choose at least one option, or choose Don't know yet.");
+      if (!Array.isArray(v) || v.length === 0 || !v.every((x) => typeof x === "string" && options?.includes(x))) throw new ExcipientError("Choose at least one option, or choose TBD (to be decided).");
       // Kept in the order of the option list so the same ticks always read the same.
       return (options ?? []).filter((o) => (v as string[]).includes(o));
     }

@@ -134,12 +134,13 @@ export interface HeadingInterview {
   aboutKinds: { document: number; detail: number; noPlace: number };
 }
 
-const zero = (): InterviewCounts => ({ total: 0, answered: 0, open: 0, toConfirm: 0, tbd: 0 });
+const zero = (): InterviewCounts => ({ total: 0, answered: 0, notApplicable: 0, open: 0, toConfirm: 0, tbd: 0 });
 const emptyCounts = (): GroupCounts => ({ essentials: zero(), moreDetail: zero() });
 
 function addTo(into: InterviewCounts, c: InterviewCounts): void {
   into.total += c.total;
   into.answered += c.answered;
+  into.notApplicable += c.notApplicable;
   into.open += c.open;
   into.toConfirm += c.toConfirm;
   into.tbd += c.tbd;
@@ -152,7 +153,7 @@ function countsOf(qs: readonly InterviewQuestion[], kept: ReadonlySet<string>, w
   const p = trdInterviewProgress(qs, kept).overall;
   const out: GroupCounts = { essentials: { ...p.essentials }, moreDetail: { ...p.moreDetail } };
   // A writing box is the one way a heading gets its words, so it counts as an Essential: open until something is written.
-  if (writing) addTo(out.essentials, { total: 1, answered: writing.text.trim() ? 1 : 0, open: writing.text.trim() ? 0 : 1, toConfirm: 0, tbd: 0 });
+  if (writing) addTo(out.essentials, { total: 1, answered: writing.text.trim() ? 1 : 0, open: writing.text.trim() ? 0 : 1, notApplicable: 0, toConfirm: 0, tbd: 0 });
   return out;
 }
 

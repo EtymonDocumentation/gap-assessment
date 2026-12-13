@@ -29,8 +29,10 @@ export interface CardProps {
   /** Writes one answer. Returns the engine's own message when it refuses, or null. */
   onSave: (q: InterviewQuestion, a: InterviewAnswer) => string | null;
   onKeep: (q: InterviewQuestion) => void;
-  /** "Don't know yet": nothing is written. The one-at-a-time view moves on. */
-  onDontKnow?: (q: InterviewQuestion) => void;
+  /** Called after "TBD (to be decided)" is saved: the one-at-a-time view moves on to the next question. */
+  onMoveOn?: (q: InterviewQuestion) => void;
+  /** Skipped earlier in this sitting: the card says so in words. */
+  skipped?: boolean;
   /** One-at-a-time only: move on for this sitting. */
   onSkip?: (q: InterviewQuestion) => void;
   onFocusCard?: (q: InterviewQuestion) => void;
@@ -49,7 +51,7 @@ const numOf = (t: string): number | undefined => {
  * yes/no about a step, and the set point / NOR / PAR fields. A project value is shown as such and counts only after "Keep this" or a change.
  */
 export function InterviewCard(props: CardProps) {
-  const { q, d, place, landsUnder, kept, large, headingRef, sources, onSave, onKeep, onDontKnow, onSkip, onFocusCard } = props;
+  const { q, d, place, landsUnder, kept, large, headingRef, sources, onSave, onKeep, onMoveOn, onSkip, onFocusCard, skipped } = props;
   const t = q.target;
   const limitsAnswer = useRef<() => InterviewAnswer | string>(() => "");
   const projectNow = q.state === "from_project";
@@ -69,7 +71,7 @@ export function InterviewCard(props: CardProps) {
     tbdGuess: true,
     build(x, dr: CardDraft) {
       if (x.input === "limits") return limitsAnswer.current();
-      if (t.kind === "presence") return dr.performed ? { kind: "presence", performed: dr.performed === "yes" } : "Please choose Yes or No, or choose Don't know yet.";
+      if (t.kind === "presence") return dr.performed ? { kind: "presence", performed: dr.performed === "yes" } : "Please choose Yes or No, or choose TBD (to be decided).";
       const why = t.kind === "field" || t.kind === "detail" ? (dr.reason.trim() ? { reason: dr.reason.trim() } : {}) : {};
       if (x.input === "range") {
         const lo = numOf(dr.min);
@@ -182,8 +184,9 @@ export function InterviewCard(props: CardProps) {
       {...(large !== undefined ? { large } : {})}
       {...(headingRef ? { headingRef } : {})}
       onSave={onSave}
-      {...(onDontKnow ? { onDontKnow } : {})}
+      {...(onMoveOn ? { onMoveOn } : {})}
       {...(onSkip ? { onSkip } : {})}
+      {...(skipped ? { skipped } : {})}
       {...(onFocusCard ? { onFocusCard } : {})}
       errorLabel={q.blankLabel ?? q.stepLabel}
     />
@@ -269,7 +272,7 @@ function LimitsFields({ q, d, sources, labelledBy, describedBy, onChange, expose
         a[p] = { ...(lo !== undefined ? { min: lo } : {}), ...(hi !== undefined ? { max: hi } : {}), ...(x.unit.trim() ? { unit: x.unit.trim() } : {}), ...(have?.basis ? { basis: have.basis } : {}), ...cite };
       }
     }
-    if (a.setPoint === undefined && a.nor === undefined && a.par === undefined) return "Please enter a value, or choose Don't know yet.";
+    if (a.setPoint === undefined && a.nor === undefined && a.par === undefined) return "Please enter a value, or choose TBD (to be decided).";
     return a;
   });
 

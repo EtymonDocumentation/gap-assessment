@@ -4,7 +4,7 @@ import { href } from "../router";
 
 /*
  * The shared interview card. One question: the prompt, the reason beside it (always visible), a hint with a glossary link, the input, and
- * the same exits everywhere ("Don't know yet", "Not applicable here", "Mark as TBD (to be decided)"). Nothing is filled in for the person:
+ * the same exits everywhere ("Skip" in the one-at-a-time view, "Not applicable", "TBD (to be decided)"). Nothing is filled in for the person:
  * boxes start empty, lists start on "Choose...", a yes/no on neither.
  *
  * It was the technical requirements document's card (M12) and moved here for the excipient assessment (M13), so the two interviews look and
@@ -54,7 +54,7 @@ export interface CardDraft {
   performed: "" | "yes" | "no";
 }
 
-/** What has been typed in the "Not applicable here" and "To be decided" panels. */
+/** What has been typed in the "Not applicable" and "To be decided" panels. */
 export interface CardExitDraft {
   /** Why it is not applicable. */
   reason: string;
@@ -91,9 +91,9 @@ export interface CardKit<Q extends CardQuestion, A> {
   prefill?: (q: Q) => string;
   /** Builds the answer from what was typed, or says in words what is wrong with it. */
   build: (q: Q, d: CardDraft) => A | string;
-  /** Builds the answer of the "Not applicable here" and "To be decided" panels. */
+  /** Builds the answer of the "Not applicable" and "To be decided" panels. */
   exitAnswer: (q: Q, kind: "na" | "tbd", d: CardExitDraft) => A | string;
-  /** The wording of the "Not applicable here" box. */
+  /** The wording of the "Not applicable" box. */
   naLabel: string;
   /** False hides the "Best guess" box of the to-be-decided panel. */
   tbdGuess: boolean;
@@ -109,7 +109,7 @@ export interface CardKit<Q extends CardQuestion, A> {
   exitBefore?: (q: Q, ctx: CardCtx) => ReactNode;
   /** Shown at the end of the side column. */
   asideExtra?: (q: Q) => ReactNode;
-  /** One more way out beside "Not applicable here" that writes an answer at once (the excipient's "Same as the sending site"). */
+  /** One more way out beside "Not applicable" that writes an answer at once (the excipient's "Same as the sending site"). */
   extraExit?: { label: string; testId: string; applies: (q: Q) => boolean; answer: (q: Q) => A | string };
 }
 
@@ -122,11 +122,13 @@ export interface BaseCardProps<Q extends CardQuestion, A> {
   headingRef?: Ref<HTMLHeadingElement>;
   /** Writes one answer. Returns the engine's own message when it refuses, or null. */
   onSave: (q: Q, a: A) => string | null;
-  /** "Don't know yet": nothing is written. The one-at-a-time view moves on. */
-  onDontKnow?: (q: Q) => void;
+  /** Called after "TBD (to be decided)" is saved: the one-at-a-time view moves on to the next question. */
+  onMoveOn?: (q: Q) => void;
   /** One-at-a-time only: move on for this sitting. */
   onSkip?: (q: Q) => void;
   onFocusCard?: (q: Q) => void;
+  /** True when this question was skipped earlier in this sitting: it says so in words, and it stays "Not answered yet". */
+  skipped?: boolean;
   /** The word that names the card in an error: the question's own label, else its heading. */
   errorLabel: string;
 }
@@ -154,7 +156,7 @@ export function UnitControl({ id, label, units, value, onChange, describedBy }: 
 }
 
 export function InterviewCardBase<Q extends CardQuestion, A>(props: BaseCardProps<Q, A>) {
-  const { q, kit, kept = false, large = false, headingRef, onSave, onDontKnow, onSkip, onFocusCard, errorLabel } = props;
+  const { q, kit, kept = false, large = false, headingRef, onSave, onMoveOn, onSkip, onFocusCard, skipped = false, errorLabel } = props;
   const uid = useId().replace(/:/g, "");
   const ids = { h: `${uid}-h`, why: `${uid}-why`, hint: `${uid}-hint`, err: `${uid}-err`, input: `${uid}-in`, saved: `${uid}-saved` };
   const card = useRef<HTMLElement>(null);
@@ -193,21 +195,31 @@ export function InterviewCardBase<Q extends CardQuestion, A>(props: BaseCardProp
     setExitDraft: (patch) => setExitDraftState((d) => ({ ...d, ...patch })),
   };
 
-  function submit(a: A | string) {
+  function submit(a: A | string): boolean {
     const err = typeof a === "string" ? a : onSave(q, a);
     if (err) {
       setError(`${errorLabel}: ${err}`);
       setSaved(false);
-      return;
+      return false;
     }
     setError("");
     setSaved(true);
     setDirty(false);
     setExit(null);
     setNote("");
+    return true;
+  }
+  // "TBD (to be decided)" is one click: it is recorded with no details and the view moves on. The best guess, owner and due date are optional and
+  // can be added from the question afterwards ("Add TBD details"), so a person who does not know yet is never stopped by a form.
+  function markTbd() {
+    if (q.state === "tbd") {
+      setExit(exit === "tbd" ? null : "tbd");
+      return;
+    }
+    if (submit(kit.exitAnswer(q, "tbd", { reason: "", guess: "", owner: "", due: "", part: "" }))) onMoveOn?.(q);
   }
 
-  // "Save on leaving a finished box": only when focus leaves the whole card, so the buttons inside it (Don't know yet, Save) stay the person's choice.
+  // "Save on leaving a finished box": only when focus leaves the whole card, so the buttons inside it (TBD, Save) stay the person's choice.
   const value = draft.value;
   const autoSave = dirty && showInput && exit === null && ((q.input === "text" && value.trim()) || (q.input === "long_text" && value.trim()) || (q.input === "date" && value) || (q.input === "number" && value.trim() && !q.units.length));
 
@@ -318,6 +330,12 @@ export function InterviewCardBase<Q extends CardQuestion, A>(props: BaseCardProp
           <p className="iv-status small" data-testid="iv-status" data-tone={status.tone}>
             <span aria-hidden="true">{status.icon}</span> <strong>{status.text}</strong>
             {now && <span className="muted"> {now}</span>}
+            {skipped && status.tone === "open" && (
+              <span className="muted" data-testid="iv-skipped-mark">
+                {" "}
+                <span aria-hidden="true">{"»"}</span> Skipped for now
+              </span>
+            )}
           </p>
 
           {kit.before?.(q, ctx)}
@@ -336,22 +354,9 @@ export function InterviewCardBase<Q extends CardQuestion, A>(props: BaseCardProp
           )}
 
           <div className="row wrap iv-exits" role="group" aria-label="If you cannot answer">
-            <button
-              type="button"
-              className="btn small"
-              data-testid="iv-dontknow"
-              onClick={() => {
-                setExit(null);
-                setNote("Left open. It stays in the Open items list.");
-                setSaved(false);
-                onDontKnow?.(q);
-              }}
-            >
-              Don't know yet
-            </button>
             {q.canNotApplicable && (
               <button type="button" className="btn small" data-testid="iv-na" aria-expanded={exit === "na"} onClick={() => setExit(exit === "na" ? null : "na")}>
-                Not applicable here
+                Not applicable
               </button>
             )}
             {kit.extraExit?.applies(q) && (
@@ -360,8 +365,8 @@ export function InterviewCardBase<Q extends CardQuestion, A>(props: BaseCardProp
               </button>
             )}
             {q.canTbd && (
-              <button type="button" className="btn small" data-testid="iv-tbd" aria-expanded={exit === "tbd"} onClick={() => setExit(exit === "tbd" ? null : "tbd")}>
-                Mark as TBD (to be decided)
+              <button type="button" className="btn small" data-testid="iv-tbd" {...(q.state === "tbd" ? { "aria-expanded": exit === "tbd" } : {})} onClick={markTbd}>
+                {q.state === "tbd" ? "Add TBD details" : "TBD (to be decided)"}
               </button>
             )}
             {onSkip && (
@@ -371,8 +376,28 @@ export function InterviewCardBase<Q extends CardQuestion, A>(props: BaseCardProp
             )}
           </div>
 
+          {(onSkip || q.canNotApplicable || q.canTbd) && (
+          <p className="small muted iv-exit-help" data-testid="iv-exit-help">
+            {onSkip && (
+              <>
+                <strong>Skip</strong>: come back to it later; it stays "Not answered yet".{" "}
+              </>
+            )}
+            {q.canNotApplicable && (
+              <>
+                <strong>Not applicable</strong>: this does not apply here.{" "}
+              </>
+            )}
+            {q.canTbd && (
+              <>
+                <strong>TBD (to be decided)</strong>: the value is not known yet. A best guess, owner and due date are optional.
+              </>
+            )}
+          </p>
+          )}
+
           {exit && (
-            <div className="iv-exit-panel stack" role="group" aria-label={exit === "na" ? "Not applicable here" : "To be decided"} data-testid="iv-exit-panel">
+            <div className="iv-exit-panel stack" role="group" aria-label={exit === "na" ? "Not applicable" : "To be decided"} data-testid="iv-exit-panel">
               {kit.exitBefore?.(q, ctx)}
               {exit === "na" ? (
                 <label className="field">
@@ -401,7 +426,7 @@ export function InterviewCardBase<Q extends CardQuestion, A>(props: BaseCardProp
               )}
               <div>
                 <button type="button" className="btn small primary" data-testid="iv-exit-save" onClick={() => submit(kit.exitAnswer(q, exit, exitDraft))}>
-                  {exit === "na" ? "Save as not applicable" : "Save as to be decided"}
+                  {exit === "na" ? "Save as not applicable" : "Save TBD details"}
                 </button>
               </div>
             </div>
