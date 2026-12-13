@@ -702,6 +702,13 @@ const MIGRATIONS: { from: string; to: string; migrate: Migrate }[] = [
     to: "1.37.0",
     migrate: (raw) => ({ ...raw, schemaVersion: "1.37.0" }),
   },
+  // 1.37.0 -> 1.38.0: a file that holds ONE document (gap assessment, sampling plan, risk assessment, TRD or batch record) next to the
+  // whole-project file. The project itself is unchanged, so only the version moves; the single-document file has its own reader (engine).
+  {
+    from: "1.37.0",
+    to: "1.38.0",
+    migrate: (raw) => ({ ...raw, schemaVersion: "1.38.0" }),
+  },
 ];
 
 /**
@@ -1061,22 +1068,164 @@ function sameNameRaw(a: string, b: string): boolean {
 export class ImportError extends Error {
   constructor(
     message: string,
+    /** The checker's own wording with field paths ("sampling.plans.0.id: Required"): for logs and tests, never shown to a person. */
     readonly issues: string[] = [],
+    /** The same problems in the words a person sees ("sampling plan 1, id is missing"). */
+    readonly plainIssues: string[] = [],
   ) {
     super(message);
   }
 }
 
+/** Words for the parts of a project file, as the person sees them in the site. A key not listed falls back to its own name in plain lower-case words. */
+const PART_WORDS: Record<string, string> = {
+  meta: "project details",
+  title: "title",
+  scope: "scope",
+  interview: "interview",
+  answers: "interview answers",
+  sources: "sources",
+  source: "sending site",
+  target: "receiving site",
+  gapOverlays: "gap decisions",
+  changeLog: "change log",
+  versionHistory: "version history",
+  custom: "custom units and items",
+  tailoring: "document sections chosen",
+  stepScope: "process steps chosen",
+  document: "document settings",
+  contentRefs: "content versions",
+  settings: "settings",
+  excipients: "excipients",
+  facility: "facility areas",
+  processes: "process descriptions",
+  sampling: "sampling plans",
+  risk: "risk assessments",
+  trd: "technical requirements documents",
+  mbr: "batch records",
+  points: "sample points",
+  steps: "process steps",
+  batches: "batches",
+  items: "items",
+  actions: "actions",
+  fields: "fields",
+};
+/** A list that sits directly under a part: the pair reads as one name ("sampling plan 3"). */
+const LIST_WORDS: Record<string, string> = {
+  "sampling.plans": "sampling plan",
+  "risk.assessments": "risk assessment",
+  "trd.documents": "technical requirements document",
+  "mbr.records": "batch record",
+  "versionHistory.entries": "saved version",
+};
+/** What one entry of a list is called. */
+const ENTRY_WORDS: Record<string, string> = {
+  points: "sample point",
+  steps: "process step",
+  batches: "batch",
+  items: "item",
+  actions: "action",
+  sources: "source",
+  answers: "interview answer",
+  gapOverlays: "gap decision",
+  changeLog: "change log record",
+  sections: "section",
+  blocks: "block",
+  rows: "row",
+};
+const humanKey = (k: string): string => k.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
+const isIndex = (s: string | undefined): s is string => s !== undefined && /^\d+$/.test(s);
+
+/** A project path ("sampling.plans.0.points.2.test") in the words a person sees ("sampling plan 1, sample point 3, test"). */
+function plainPath(path: readonly PropertyKey[]): string {
+  const out: string[] = [];
+  const segs = path.map(String);
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i]!;
+    const pairWord = LIST_WORDS[`${seg}.${segs[i + 1] ?? ""}`];
+    if (pairWord) {
+      const idx = segs[i + 2];
+      if (isIndex(idx)) {
+        out.push(`${pairWord} ${Number(idx) + 1}`);
+        i += 2;
+      } else {
+        out.push(`${pairWord}s`);
+        i += 1;
+      }
+      continue;
+    }
+    const next = segs[i + 1];
+    if (isIndex(next)) {
+      out.push(`${ENTRY_WORDS[seg] ?? PART_WORDS[seg] ?? humanKey(seg)} ${Number(next) + 1}`);
+      i += 1;
+      continue;
+    }
+    out.push(isIndex(seg) ? `entry ${Number(seg) + 1}` : (PART_WORDS[seg] ?? humanKey(seg)));
+  }
+  return out.join(", ");
+}
+
+/** What a checker issue says, without developer words. A hand-written message of the schema (code "custom") is already plain and is kept. */
+function plainReason(issue: { code: string; message: string; input?: unknown }): string {
+  switch (issue.code) {
+    case "custom":
+      return issue.message;
+    case "invalid_type":
+      return issue.input === undefined ? "is missing" : "has the wrong kind of value";
+    case "invalid_value":
+    case "invalid_union":
+      return "is not one of the allowed choices";
+    case "too_small":
+      return "is empty or too small";
+    case "too_big":
+      return "is too large";
+    case "invalid_format":
+      return "is not in the expected form";
+    default:
+      return "is not valid";
+  }
+}
+
+/** One checker issue as plain words: where it is, then what is wrong. */
+export function plainProblem(issue: { path: readonly PropertyKey[]; code: string; message: string; input?: unknown }): string {
+  const where = plainPath(issue.path);
+  const why = plainReason(issue);
+  if (issue.code === "custom") return where ? `${why} (${where})` : why;
+  return `${where || "the file"} ${why}`;
+}
+
+/** The numbers of a version ("1.37.0"), or null when it is not three plain numbers. */
+function versionNumbers(v: string): [number, number, number] | null {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v.trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** True when `version` is a real version number that is newer than this build's schema (the file comes from a newer Cascade). */
+export function isNewerSchemaVersion(version: string): boolean {
+  const a = versionNumbers(version);
+  const b = versionNumbers(SCHEMA_VERSION);
+  if (!a || !b) return false;
+  for (let i = 0; i < 3; i++) if (a[i]! !== b[i]!) return a[i]! > b[i]!;
+  return false;
+}
+
+export const NOT_A_PROJECT_FILE = "This is not a Cascade project file";
+export const NEWER_FILE = "This file comes from a newer version of Cascade. Update the site to open it";
+
 /**
  * Parses, migrates and validates project JSON (a file import, browser storage or the laptop server's store).
  * `now` stamps the change-log records a migration writes; it defaults to the current time.
+ * The messages are the ones a person reads on the Home page, so they use plain words (no field or format names).
  */
 export function parseProject(input: unknown, opts: { now?: string } = {}): Project {
   const now = opts.now ?? new Date().toISOString();
-  if (typeof input !== "object" || input === null) throw new ImportError("Not a project file");
+  if (typeof input !== "object" || input === null || Array.isArray(input)) throw new ImportError(NOT_A_PROJECT_FILE);
   let raw = input as Record<string, unknown>;
+  if (raw.fileKind === "document") {
+    throw new ImportError("This file holds one document, not a whole project. Import it on the Home page to add it to a project");
+  }
   let version = String(raw.schemaVersion ?? "");
-  if (!version) throw new ImportError("The file has no schemaVersion; it is not a project export");
+  if (!version) throw new ImportError(NOT_A_PROJECT_FILE);
   for (const m of MIGRATIONS) {
     if (version === m.from) {
       raw = m.migrate(raw, now);
@@ -1084,13 +1233,20 @@ export function parseProject(input: unknown, opts: { now?: string } = {}): Proje
     }
   }
   if (version !== SCHEMA_VERSION) {
-    throw new ImportError(`Unsupported schema version ${version} (this build reads ${SCHEMA_VERSION})`);
+    if (isNewerSchemaVersion(version)) throw new ImportError(NEWER_FILE);
+    if (!versionNumbers(version)) throw new ImportError(NOT_A_PROJECT_FILE);
+    throw new ImportError(`This file was saved by an older version of Cascade (${version}) that this site can no longer read`);
   }
   const res = projectSchema.safeParse(raw);
   if (!res.success) {
+    const shown = res.error.issues.slice(0, 20);
+    const plain = shown.map((i) => plainProblem(i));
+    const first = plain.slice(0, 3).join("; ");
+    const more = res.error.issues.length > 3 ? `; and ${res.error.issues.length - 3} more` : "";
     throw new ImportError(
-      "The project file failed validation",
-      res.error.issues.slice(0, 20).map((i) => `${i.path.join(".")}: ${i.message}`),
+      `This file looks like a Cascade project, but part of it is not valid, so nothing was imported. Problems found: ${first}${more}`,
+      shown.map((i) => `${i.path.join(".")}: ${i.message}`),
+      plain,
     );
   }
   return res.data as Project;

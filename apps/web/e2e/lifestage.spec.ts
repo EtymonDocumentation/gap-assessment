@@ -175,7 +175,11 @@ test("a saved Commercial project gets a stage check; choosing the stage again cl
   const file = join(SHOTS, "l1-old-commercial.json");
   writeFileSync(file, JSON.stringify(raw));
 
-  await page.getByLabel("Project JSON file to import").setInputFiles(file);
+  await page.getByLabel("Project or document JSON file to import").setInputFiles(file);
+
+  await page.getByTestId("import-choice-new").check();
+
+  await page.getByTestId("import-go").click();
   await expect(chip(page)).toContainText("Project stage: Commercial");
   await expect(page.getByTestId("stage-dot")).toBeVisible();
   // The dot is never the only cue: the name says "needs a check", and Home has a notice in words.

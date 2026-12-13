@@ -84,8 +84,11 @@ test("an import is refused while the open project could not be saved (CR-04)", a
   await answerTbd(page);
 
   await go(page, "#/");
-  await page.getByLabel("Project JSON file to import").setInputFiles({ name: "other.json", mimeType: "application/json", buffer: Buffer.from("{}") });
-  // The refusal comes before the file is read: it is the unsaved project that is named, not a problem with the file.
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export project (JSON)" }).click()]);
+  await page.getByLabel("Project or document JSON file to import").setInputFiles((await download.path()) as string);
+  await page.getByTestId("import-choice-new").check();
+  await page.getByTestId("import-go").click();
+  // The refusal comes before anything is imported: it is the unsaved project that is named, not a problem with the file.
   await expect(page.getByRole("alert").filter({ hasText: "no other project can be started yet" })).toBeVisible();
   expect(await answeredCount(page)).toBe(2);
 });

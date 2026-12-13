@@ -185,7 +185,9 @@ test("a project saves as you work, and a fresh browser shows it after signing in
   const file = await readFile((await json.path())!);
   await go(page, "#/");
   await page.getByRole("button", { name: "Close project" }).click();
-  await page.getByLabel("Project JSON file to import").setInputFiles({ name: "imported.json", mimeType: "application/json", buffer: file });
+  await page.getByLabel("Project or document JSON file to import").setInputFiles({ name: "imported.json", mimeType: "application/json", buffer: file });
+  await page.getByTestId("import-choice-new").check();
+  await page.getByTestId("import-go").click();
   // An import says what it made and stays on My projects instead of opening the Interview (Tester D row 18); the new project is a row of its own.
   await expect(page.getByTestId("projects-note")).toContainText("Imported:");
   // Two rows: the demo (opening it again reopens the same copy, it does not add one) and the imported project.

@@ -4,6 +4,7 @@ import type { MbrRecord } from "@gap/process-model";
 import { useMemo, type ReactNode } from "react";
 import { dateTime } from "../lib";
 import { useMbrLibrary } from "../mbr-blocks-store";
+import { useDocFileExport } from "../DocFileExport";
 import { downloadWhenReady, PageHeader, type PageAbout, type PagePill } from "../PageHeader";
 import { navigate } from "../router";
 import { useStore } from "../store";
@@ -61,6 +62,7 @@ export function MbrFrame({ rec, tab, children }: { rec: MbrRecord; tab: MbrTab; 
   const started = [rec.trdId ? `TRD ${rec.trdId}` : "", rec.planId ? `plan ${rec.planId}` : ""].filter(Boolean).join(" and ");
   // The downloads are in the Document tab (the part choice, the Word kind and the pre-download check are there); the menu opens that
   // tab and puts focus on the matching button.
+  const fileExport = useDocFileExport("mbr", rec.id);
   const toDownload = (testId: string) => () => {
     go("word");
     downloadWhenReady(testId);
@@ -95,8 +97,10 @@ export function MbrFrame({ rec, tab, children }: { rec: MbrRecord; tab: MbrTab; 
         exports={[
           { label: "Download batch record (Word)", onSelect: toDownload("mbr-download-word") },
           { label: "Download batch record (HTML)", onSelect: toDownload("mbr-download-html") },
+          fileExport.item,
         ]}
       />
+      {fileExport.note}
       <Tabs label="Batch record views" tabs={TABS} selected={tab} onSelect={go} activation="manual" testId="mbr-tabs" tour="mbr-tabs">
         {children}
       </Tabs>

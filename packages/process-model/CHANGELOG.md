@@ -2,6 +2,17 @@
 
 All notable changes to `@gap/process-model`. Versions follow semver; see README.md for what counts as breaking.
 
+## 1.24.0
+
+Project schema 1.38.0 (was 1.37.0), catalog and questions unchanged. Additive: a file that holds ONE document, and plain-words import errors.
+
+### Added
+- Migration 1.37.0 to 1.38.0 moves only the version. A single-document file (`fileKind: "document"`, written and read by the engine) carries schema 1.38.0 or later; old whole-project files still import.
+- `ImportError.plainIssues`: the first problems of a file that fails its check, in the words a person sees. `plainProblem`, `isNewerSchemaVersion`, `NOT_A_PROJECT_FILE` and `NEWER_FILE` are exported.
+
+### Changed
+- `parseProject` messages are plain words ("This is not a Cascade project file", "This file comes from a newer version of Cascade. Update the site to open it"). `ImportError.issues` keeps the checker's own wording for logs and tests.
+
 ## 1.23.0
 
 Project schema 1.37.0 (was 1.36.0), catalog and questions unchanged. Additive: the person's choice for content a template's headings have no place for.

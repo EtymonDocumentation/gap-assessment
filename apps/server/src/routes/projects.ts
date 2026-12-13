@@ -46,8 +46,7 @@ function checkProject(input: unknown): Project {
     return parseProject(input);
   } catch (err) {
     if (err instanceof ImportError) {
-      const issues = err.issues.slice(0, 5).join("; ");
-      throw new HttpError(400, "invalid-project", issues ? `${err.message}: ${issues}` : err.message);
+      throw new HttpError(400, "invalid-project", err.message);
     }
     throw new HttpError(400, "invalid-project", "The project could not be read.");
   }

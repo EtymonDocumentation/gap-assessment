@@ -103,7 +103,7 @@ describe("projects", () => {
       expect(res.json.error).toBe("invalid-project");
       expect(res.json.message.length).toBeGreaterThan(10);
     }
-    expect((await c.post("/api/projects", { project: { schemaVersion: "9.9.9" } })).json.message).toContain("Unsupported schema version 9.9.9");
+    expect((await c.post("/api/projects", { project: { schemaVersion: "9.9.9" } })).json.message).toContain("This file comes from a newer version of Cascade. Update the site to open it");
     expect((await c.get("/api/projects")).json.projects).toEqual([]);
     expect((await c.post("/api/projects", {})).status).toBe(400);
 

@@ -4,6 +4,7 @@ import { describeMethod } from "@gap/risk";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StartArt } from "../art";
 import { Empty, Modal } from "../components";
+import { useDocFileExport } from "../DocFileExport";
 import { downloadWhenReady, PageHeader, type PagePill } from "../PageHeader";
 import { Tabs, type TabDef } from "../Tabs";
 import { countOf, dateTime } from "../lib";
@@ -212,6 +213,7 @@ function Editor({ a, initialTab }: { a: RiskAssessment; initialTab: Tab }) {
   ];
   // The downloads are made in the Document tab (the section choice, the Word kind and the pre-download check are there); the menu takes the
   // person there with the matching button focused.
+  const fileExport = useDocFileExport("risk", a.id);
   const toDownload = (testId: string) => () => {
     select("output");
     downloadWhenReady(testId);
@@ -254,8 +256,10 @@ function Editor({ a, initialTab }: { a: RiskAssessment; initialTab: Tab }) {
         exports={[
           { label: "Download risk assessment (Word)", onSelect: toDownload("risk-download-word") },
           { label: "Download risk assessment (HTML)", onSelect: toDownload("risk-download-html") },
+          fileExport.item,
         ]}
       />
+      {fileExport.note}
 
       <Tabs label="Assessment steps" tabs={TAB_DEFS} selected={tab} onSelect={select} testId="risk-tabs" tour="risk-tabs">
         {error && (

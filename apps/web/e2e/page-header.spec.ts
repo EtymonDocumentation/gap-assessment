@@ -236,7 +236,7 @@ test("Export menu: the page's downloads, arrow keys, Home and End, Escape return
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
   const menu = page.getByRole("menu", { name: "Export" });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Download TRD (Word)", "Download TRD (HTML)", "Download evidence record (Word)", "Download evidence record (HTML)"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Download TRD (Word)", "Download TRD (HTML)", "Download evidence record (Word)", "Download evidence record (HTML)", "Download this TRD as a file (JSON)"]);
   // Targets are big enough to hit: 24 px on a wide screen, 44 px on a phone.
   const min = page.viewportSize()!.width <= 700 ? 43.5 : 23.5;
   for (const loc of [button, ...(await menu.getByRole("menuitem").all())]) expect((await loc.boundingBox())!.height).toBeGreaterThanOrEqual(min);
@@ -302,8 +302,11 @@ test("the Document page has one set of downloads (no Export menu repeating them)
   // Word is the one highlighted download; Print is not set above it.
   await expect(buttons.nth(0)).toHaveClass(/\bprimary\b/);
   await expect(buttons.nth(3)).not.toHaveClass(/\bprimary\b/);
-  // The header does not repeat the same four as an Export menu (EOU-09): the buttons are right under it.
-  await expect(page.getByTestId("export-menu-button")).toHaveCount(0);
+  // The header does not repeat the same four as an Export menu (EOU-09): the buttons are right under it. Its Export menu holds only the file
+  // of the gap assessment itself (ease-of-use pass 3, row 21).
+  await page.getByTestId("export-menu-button").click();
+  await expect(page.getByRole("menu", { name: "Export" }).getByRole("menuitem")).toHaveText(["Download this gap assessment as a file (JSON)"]);
+  await page.keyboard.press("Escape");
 
   const [md] = await Promise.all([
     page.waitForEvent("download"),

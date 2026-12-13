@@ -5,6 +5,7 @@ import { DOCUMENT_CSS, renderHtml, renderHtmlPreview, renderMarkdown } from "@ga
 import { useMemo, useRef, useState } from "react";
 import { Modal } from "../components";
 import { HelpTip } from "../HelpTip";
+import { useDocFileExport } from "../DocFileExport";
 import { PageHeader } from "../PageHeader";
 import { download, projectFileStem, sideText, today } from "../lib";
 import { href } from "../router";
@@ -18,6 +19,7 @@ export function DocumentPage() {
   const project = useStore((s) => s.project)!;
   const content = useContent();
   const a = useAssessment()!;
+  const fileExport = useDocFileExport("gap");
   // Generation time is fixed when the page opens so the preview and downloads match.
   const [generatedAt] = useState(() => new Date().toISOString());
   const versionStamp = useVersionStamp();
@@ -94,8 +96,11 @@ export function DocumentPage() {
             </>
           ),
         }}
-        // No Export menu here (EOU-09): the four downloads are the row of buttons right under this header, so a menu would only repeat them.
+        // The four downloads are the row of buttons right under this header (EOU-09), so the header has only the file of the gap assessment itself
+        // (a single item shows as a plain button, not a menu).
+        exports={[fileExport.item]}
       />
+      {fileExport.note}
 
       <section className="card stack no-print" aria-labelledby="doc-scope-title" data-testid="doc-scope-panel">
         <div className="row between wrap">

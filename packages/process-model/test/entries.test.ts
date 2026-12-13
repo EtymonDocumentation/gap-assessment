@@ -622,13 +622,13 @@ describe("parseProject", () => {
 
   it("rejects an unsupported or missing schema version", () => {
     const old = mutated((r) => { r.schemaVersion = "0.9.0"; });
-    expect(() => parseProject(old)).toThrow(/Unsupported schema version 0\.9\.0 \(this build reads 1.37.0\)/);
+    expect(() => parseProject(old)).toThrow(/saved by an older version of Cascade \(0\.9\.0\)/);
     const future = mutated((r) => { r.schemaVersion = "2.0.0"; });
     expect(() => parseProject(future)).toThrow(ImportError);
     const none = mutated((r) => { delete r.schemaVersion; });
-    expect(() => parseProject(none)).toThrow(/no schemaVersion/);
-    expect(() => parseProject({ ...json(demo), schemaVersion: "" })).toThrow(/no schemaVersion/);
-    expect(() => parseProject({ ...json(demo), schemaVersion: 1 })).toThrow(/Unsupported schema version 1 /);
+    expect(() => parseProject(none)).toThrow("This is not a Cascade project file");
+    expect(() => parseProject({ ...json(demo), schemaVersion: "" })).toThrow("This is not a Cascade project file");
+    expect(() => parseProject({ ...json(demo), schemaVersion: 1 })).toThrow("This is not a Cascade project file");
   });
 
   it("throws ImportError (never another error type) on garbage", () => {
@@ -644,14 +644,16 @@ describe("parseProject", () => {
   });
 
   it("gives a plain message for non-objects and lists issues for a malformed project", () => {
-    expect(() => parseProject("hello")).toThrow("Not a project file");
-    expect(() => parseProject(null)).toThrow("Not a project file");
+    expect(() => parseProject("hello")).toThrow("This is not a Cascade project file");
+    expect(() => parseProject(null)).toThrow("This is not a Cascade project file");
     try {
       parseProject({ schemaVersion: SCHEMA_VERSION });
       expect.unreachable();
     } catch (e) {
       expect(e).toBeInstanceOf(ImportError);
-      expect((e as ImportError).message).toBe("The project file failed validation");
+      expect((e as ImportError).message).toContain("part of it is not valid, so nothing was imported");
+      expect((e as ImportError).message).not.toMatch(/schemaVersion|validation/);
+      expect((e as ImportError).plainIssues.some((i) => i.startsWith("project details"))).toBe(true);
       expect((e as ImportError).issues.length).toBeGreaterThan(0);
       expect((e as ImportError).issues.some((i) => i.startsWith("meta:"))).toBe(true);
     }

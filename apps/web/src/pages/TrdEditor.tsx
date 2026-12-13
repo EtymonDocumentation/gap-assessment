@@ -4,6 +4,7 @@ import { trdInterviewWording } from "@gap/content";
 import type { TrdDocument } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "../components";
+import { useDocFileExport } from "../DocFileExport";
 import { downloadWhenReady, focusWhenReady, PageHeader, type PagePill } from "../PageHeader";
 import { Tabs, type TabDef } from "../Tabs";
 import { landAtTop } from "../land-at-top";
@@ -159,6 +160,7 @@ export function TrdEditor({ d, initialTab, initialShow, initialQuestion, initial
     ) : undefined;
   // The downloads are made in the Document tab, where the kind of Word document and the pre-download checks are shown; the menu takes the
   // person there with the matching button focused.
+  const fileExport = useDocFileExport("trd", d.id);
   const toOutput = (testId: string) => () => {
     select("output");
     downloadWhenReady(testId);
@@ -190,8 +192,10 @@ export function TrdEditor({ d, initialTab, initialShow, initialQuestion, initial
           { label: "Download TRD (HTML)", onSelect: toOutput("trd-download-html") },
           { label: "Download evidence record (Word)", onSelect: toOutput("trd-evidence-download-word") },
           { label: "Download evidence record (HTML)", onSelect: toOutput("trd-evidence-download-html") },
+          fileExport.item,
         ]}
       />
+      {fileExport.note}
       {error && (
         <p className="notice" role="alert" data-testid="trd-error">
           {error}

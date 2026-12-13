@@ -207,7 +207,9 @@ test("browser-only copy: Rename on the open project, Import says what it made, a
   const file = (await download.path()) as string;
   expect(download.suggestedFilename()).toMatch(/^syringe-rename-check-fictional/);
   expect(JSON.parse(readFileSync(file, "utf8"))).toBeTruthy();
-  await page.getByLabel("Project JSON file to import").setInputFiles(file);
+  await page.getByLabel("Project or document JSON file to import").setInputFiles(file);
+  await page.getByTestId("import-choice-new").check();
+  await page.getByTestId("import-go").click();
   await expect(page.getByTestId("import-result")).toHaveText("Imported: Syringe rename check (fictional)");
   expect(new URL(page.url()).hash).toMatch(/^(#\/?)?$/);
   await expect(page.getByTestId("open-project")).toContainText("Syringe rename check (fictional)");

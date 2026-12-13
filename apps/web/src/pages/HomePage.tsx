@@ -1,6 +1,6 @@
 import { useTrdTemplateFor } from "../trd-template-source";
-import { localDate, openItemsText, PRODUCT_NAME, PRODUCT_SUBTITLE, renameProject, tbdItems, tbdSummary } from "@gap/engine";
-import { useMemo, useRef, useState } from "react";
+import { exportedProjectMessage, localDate, openItemsText, PRODUCT_NAME, PRODUCT_SUBTITLE, renameProject, tbdItems, tbdSummary } from "@gap/engine";
+import { useMemo, useState } from "react";
 import { thenStep, chainStages } from "../chain";
 import { useEffectiveSuggestions } from "../expected-studies-store";
 import { useChainAllowed } from "../DocChain";
@@ -10,9 +10,10 @@ import { interviewCounts, interviewCountsText, nextStep, scopePassed, trdNextSte
 import { href } from "../router";
 import { CloseProjectButton, ProjectListCard, useIsRemote } from "../server/ServerUi";
 import { SERVER_MODE } from "../server/mode";
-import { ensureSaved, loadList, useSync } from "../server/sync";
+import { useSync } from "../server/sync";
 import { StageCheckNotice, StageReviewNotice, StageRow, useOpenReviewCount } from "../stage-ui";
 import { HomeVersion } from "../version-ui";
+import { ImportSection } from "./ImportSection";
 import { GapFormButton, GapUploadButton } from "./GapUploadButton";
 import { SamplingFormButton, SamplingUploadButton } from "./SamplingUploadButton";
 import { StartChoices } from "./StartChoices";
@@ -38,18 +39,16 @@ const CARD_PURPOSE: Record<DocCardSpec["id"], string> = {
 };
 
 export function HomePage() {
-  const { project, importJson, setProject, update, listNote } = useStore();
+  const { project, setProject, update } = useStore();
   const a = useAssessment();
   const wording = useStageWording();
   const allowed = useChainAllowed();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [importError, setImportError] = useState("");
+  const [exportNote, setExportNote] = useState("");
   const [renaming, setRenaming] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   // Server storage: every project is its own saved project on the server, so nothing is replaced.
   const remote = SERVER_MODE && useIsRemote();
-  const confirmReplace = () => remote || !project || window.confirm("This replaces the project currently open in this browser. Export it first if you want to keep it. Continue?");
 
   const eff = useContent();
   const tbd = useMemo(() => (project && a ? tbdSummary(tbdItems(eff, project, a), localDate()) : null), [eff, project, a]);
@@ -291,7 +290,14 @@ export function HomePage() {
                 </div>
               </dl>
               <div className="row wrap quiet-actions">
-                <button className="btn small" onClick={() => download(`${projectFileStem(project.meta)}-${today()}.json`, JSON.stringify(project, null, 2), "application/json")}>
+                <button
+                  className="btn small"
+                  onClick={() => {
+                    const name = `${projectFileStem(project.meta)}-${today()}.json`;
+                    download(name, JSON.stringify(project, null, 2), "application/json");
+                    setExportNote(exportedProjectMessage(name, project));
+                  }}
+                >
                   Export project (JSON)
                 </button>
                 {remote ? (
@@ -301,6 +307,9 @@ export function HomePage() {
                     Close and delete…
                   </button>
                 )}
+              </div>
+              <div role="status" data-testid="export-note">
+                {exportNote && <p className="notice">{exportNote}</p>}
               </div>
             </section>
           ) : null}
@@ -374,53 +383,7 @@ export function HomePage() {
         </ul>
       </details>
 
-      <section className="card stack" aria-labelledby="import-h">
-        <h2 id="import-h">Import a project</h2>
-        <p className="muted small">Opens a project file (JSON) that you exported from this tool. It is checked when it opens.</p>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          className="visually-hidden"
-          id="import-file"
-          aria-label="Project JSON file to import"
-          tabIndex={-1}
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (!f || !confirmReplace()) return;
-            useStore.setState({ listNote: null });
-            // The names already in My projects decide whether the imported one needs "(imported)"; make sure the list has been read.
-            if (remote && useSync.getState().listState !== "ready") await loadList();
-            const r = await importJson(await f.text(), useSync.getState().list.map((x) => x.title));
-            if (r.error !== null) {
-              setImportError(r.error);
-              return;
-            }
-            setImportError("");
-            // The person stays on this page (it used to jump to the Interview with no message). The line says what was made, and in server mode
-            // My projects marks the new row once the server has saved it.
-            const text = r.title === r.fileTitle ? `Imported: ${r.fileTitle}` : `Imported: ${r.fileTitle}. A project with this name is already listed, so this one is called ${r.title}.`;
-            useStore.setState({ listNote: { text } });
-            if (remote) {
-              const id = await ensureSaved().catch(() => null);
-              if (id) useStore.setState({ listNote: { text, newId: id } });
-            }
-          }}
-        />
-        <button className="btn" onClick={() => fileRef.current?.click()}>
-          Import JSON…
-        </button>
-        {importError && (
-          <p className="error" role="alert">
-            Import failed: {importError}
-          </p>
-        )}
-        {/* Without a My projects list (one project in this browser) the line sits here; with one, the list shows it beside the new row. */}
-        <div role="status" data-testid="import-result">
-          {!remote && listNote && <p className="notice">{listNote.text}</p>}
-        </div>
-      </section>
+      <ImportSection />
 
       <details className="card about" data-testid="about-poc">
         <summary>

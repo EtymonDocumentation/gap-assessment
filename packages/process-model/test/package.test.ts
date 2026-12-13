@@ -40,7 +40,7 @@ describe("package independence", () => {
 
   it("keeps PROCESS_MODEL_VERSION equal to package.json", () => {
     expect(PROCESS_MODEL_VERSION).toBe(pkg.version);
-    expect(pkg.version).toBe("1.23.0");
+    expect(pkg.version).toBe("1.24.0");
   });
 
   it("is private until it is published on purpose", () => {
@@ -102,6 +102,8 @@ describe("public API", () => {
         "MEMO_LINES",
         "MEMO_LINE_LABEL",
         "MIXING_POSITIONS",
+        "NEWER_FILE",
+        "NOT_A_PROJECT_FILE",
         "ORIGINS",
         "PLACEMENT_PATTERN",
         "POINT_AFTER_PPQ",
@@ -251,6 +253,7 @@ describe("public API", () => {
         "getEntry",
         "isCustomKey",
         "isEntry",
+        "isNewerSchemaVersion",
         "isSelfVerification",
         "isValidContentPath",
         "isValidCustomKey",
@@ -287,6 +290,7 @@ describe("public API", () => {
         "parseTrdSeed",
         "pathMatches",
         "placementSchema",
+        "plainProblem",
         "planDesignReviewSchema",
         "planDesignSchema",
         "planHoldSchema",

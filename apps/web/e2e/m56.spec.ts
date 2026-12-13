@@ -155,7 +155,9 @@ test("an old project (schema 1.8.0, with Unknown answers) converts on import and
   const oldLogLength = project.changeLog.length;
 
   await page.goto("./");
-  await page.getByLabel("Project JSON file to import").setInputFiles({ name: "old-1.8.0.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)) });
+  await page.getByLabel("Project or document JSON file to import").setInputFiles({ name: "old-1.8.0.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)) });
+  await page.getByTestId("import-choice-new").check();
+  await page.getByTestId("import-go").click();
   // An import says what it made and stays on Home (Tester D row 18); the conversion itself is read from the change log below.
   await expect(page.getByTestId("import-result")).toContainText("Imported:");
 

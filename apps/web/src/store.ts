@@ -6,12 +6,16 @@ import {
   demoTitle,
   effectiveContent,
   ensureStartVersion,
+  importDocumentInto,
   importedTitle,
   programStage,
+  projectFromDocumentFile,
   projectStage,
+  readImportFile,
   readVersion,
   removeVersion,
   renameProject,
+  replaceProjectFromFile,
   saveVersion,
   sourceValidated,
   stagedContent,
@@ -20,6 +24,10 @@ import {
   versionById,
   type Assessment,
   type ContentBundle,
+  type DocumentChoice,
+  type DocumentFile,
+  type DocumentImportReport,
+  type ProjectReplacement,
   type ProgramStage,
   type StageChangeResult,
   type StageWording,
@@ -56,6 +64,10 @@ async function refuseReplace(): Promise<string | null> {
 
 /** What an import did: the name it ended up with, and the name in the file (they differ when the file's name was already listed). */
 export type ImportResult = { error: string } | { error: null; title: string; fileTitle: string };
+
+/** What importing a document, or replacing the open project, did (or why it did nothing). */
+export type DocumentImportResult = { error: string } | { error: null; report: DocumentImportReport };
+export type ReplaceResult = { error: string } | { error: null; result: ProjectReplacement };
 
 /** A saved version that is open for looking at (read-only). The frozen project itself is `State.project` while this is set. */
 export interface Viewing {
@@ -134,6 +146,17 @@ interface State {
    * Like newProject, it is refused (an `error` result) while the open project's save has failed or has a conflict.
    */
   importJson(text: string, listedTitles?: readonly string[]): Promise<ImportResult>;
+  /** Opens an already read project file as a new project (the same as importJson, once the file has been read and the person has chosen). */
+  importProject(project: Project, listedTitles?: readonly string[]): Promise<ImportResult>;
+  /**
+   * Replaces the contents of the OPEN project with a project file's. The state it had is saved as a version first (with the reason), so it can
+   * be got back from the version history. Nothing changes when the reason is missing or the version cannot be saved.
+   */
+  replaceOpenProject(incoming: Project, fileName: string, reason: string): Promise<ReplaceResult>;
+  /** Adds the document of a single-document file to the OPEN project, or replaces one of its documents (with a reason; the old state is saved as a version first). */
+  importDocument(file: DocumentFile, choice: DocumentChoice): Promise<DocumentImportResult>;
+  /** Opens a single-document file as a new project that holds only that document. */
+  importDocumentAsNew(file: DocumentFile, listedTitles?: readonly string[]): Promise<DocumentImportResult>;
   clearError(): void;
 }
 
@@ -146,6 +169,12 @@ export function actorOf(p: Project): Actor {
   const r = p.interview.responder;
   const account = SERVER_MODE ? useSession.getState().user?.displayName : undefined;
   return { name: account ?? r?.name ?? "Unnamed user", ...(r?.role ? { role: r.role } : {}), at: new Date().toISOString() };
+}
+
+/** Who an import into a brand-new project is credited to: the signed-in account (a new project has no responder yet). */
+function signedInName(): string {
+  const account = SERVER_MODE ? useSession.getState().user?.displayName : undefined;
+  return account ?? "Unnamed user";
 }
 
 /** A name in a history list: with no signed-in account it is the project responder's name, and says so. */
@@ -376,18 +405,65 @@ export const useStore = create<State>((setState, getState) => ({
   },
 
   async importJson(text, listedTitles = []) {
+    try {
+      const read = readImportFile(text);
+      if (read.kind !== "project") return { error: "This file holds one document, not a whole project. Choose it on the Home page to add it to a project." };
+      return await getState().importProject(read.project, listedTitles);
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  },
+
+  async importProject(parsed, listedTitles = []) {
+    const refused = await refuseReplace();
+    if (refused) return { error: refused };
+    const fileTitle = parsed.meta.title;
+    const title = importedTitle(fileTitle, listedTitles);
+    const p = title === fileTitle ? parsed : renameProject(parsed, title, actorOf(parsed), { detail: "Renamed on import: a project with this name was already listed" });
+    getState().setProject(p, `Imported: ${fileTitle}`, true);
+    void addStartVersion();
+    return { error: null, title, fileTitle };
+  },
+
+  async replaceOpenProject(incoming, fileName, reason) {
+    if (getState().viewing) return { error: READ_ONLY_MESSAGE };
+    const p = getState().project;
+    if (!p) return { error: "No project is open" };
+    try {
+      const result = await replaceProjectFromFile(p, incoming, actorOf(p), reason, fileName);
+      // The version took a moment to compress: if the project changed meanwhile, nothing is replaced (the person's edit is never written over).
+      if (getState().project !== p) return { error: "The project changed while it was being replaced, so nothing was replaced. Try again." };
+      getState().setProject(result.project, `Project replaced from ${fileName}`);
+      return { error: null, result };
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  },
+
+  async importDocument(file, choice) {
+    if (getState().viewing) return { error: READ_ONLY_MESSAGE };
+    const p = getState().project;
+    if (!p) return { error: "No project is open" };
+    try {
+      const report = await importDocumentInto(p, file, choice, actorOf(p));
+      if (getState().project !== p) return { error: "The project changed while the document was being added, so nothing was changed. Try again." };
+      getState().setProject(report.project, choice.mode === "replace" ? `Replaced from ${file.name}` : `Added ${file.name}`);
+      return { error: null, report };
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  },
+
+  async importDocumentAsNew(file, listedTitles = []) {
     const refused = await refuseReplace();
     if (refused) return { error: refused };
     try {
-      const parsed = parseProject(JSON.parse(text));
-      const fileTitle = parsed.meta.title;
-      const title = importedTitle(fileTitle, listedTitles);
-      const p = title === fileTitle ? parsed : renameProject(parsed, title, actorOf(parsed), { detail: "Renamed on import: a project with this name was already listed" });
-      getState().setProject(p, `Imported: ${fileTitle}`, true);
+      const report = await projectFromDocumentFile(file, { name: signedInName(), at: new Date().toISOString() }, listedTitles);
+      getState().setProject(report.project, `Imported: ${file.name}`, true);
       void addStartVersion();
-      return { error: null, title, fileTitle };
+      return { error: null, report };
     } catch (e) {
-      return { error: e instanceof SyntaxError ? "The file is not valid JSON." : (e as Error).message };
+      return { error: (e as Error).message };
     }
   },
 

@@ -21,6 +21,7 @@ import { samplingSuggestions } from "@gap/content";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StartArt } from "../art";
 import { Empty, Modal, useConfirmRemove } from "../components";
+import { useDocFileExport } from "../DocFileExport";
 import { downloadWhenReady, focusWhenReady, PageHeader, type PagePill } from "../PageHeader";
 import { countOf, dateTime } from "../lib";
 import { href, navigate } from "../router";
@@ -315,6 +316,7 @@ function PlanEditor({ plan, initialTab }: { plan: SamplingPlan; initialTab: Tab 
   ];
   // The downloads are made in the Downloads tab (the document cards), where the kind of Word document and the pre-download checks are
   // shown; the menu takes the person there with the matching button focused.
+  const fileExport = useDocFileExport("sampling", plan.id);
   const toDownload = (testId: string, to: Tab = "downloads") => () => {
     setTab(to);
     downloadWhenReady(testId);
@@ -388,8 +390,10 @@ function PlanEditor({ plan, initialTab }: { plan: SamplingPlan; initialTab: Tab 
           { label: "Download reporting instructions (HTML)", onSelect: toDownload("cmo-download-html") },
           { label: "Download bill of materials (Word)", onSelect: toDownload("bom-download-word", "bom") },
           { label: "Download bill of materials (HTML)", onSelect: toDownload("bom-download-html", "bom") },
+          fileExport.item,
         ]}
       />
+      {fileExport.note}
       <div role="group" aria-label="Plan sections" className="row wrap seg no-print" data-testid="plan-tabs" data-tour="plan-tabs">
         {(Object.keys(TAB_LABEL) as Tab[]).map((t) => (
           <button key={t} type="button" className={tab === t ? "btn primary" : "btn"} aria-pressed={tab === t} onClick={() => setTab(t)} data-testid={`tab-${t}`}>
