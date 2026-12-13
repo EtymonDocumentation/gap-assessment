@@ -2,6 +2,14 @@
 
 All notable changes to `@gap/process-model`. Versions follow semver; see README.md for what counts as breaking.
 
+## 1.23.0
+
+Project schema 1.37.0 (was 1.36.0), catalog and questions unchanged. Additive: the person's choice for content a template's headings have no place for.
+
+### Added
+- `TrdDocument.unplacedChoices` and `DocumentState.unplacedChoices`: per template id and per piece, "end", "nearest" or "out". Absent = nothing chosen yet.
+- Migration 1.36.0 to 1.37.0 moves only the version.
+
 ## 1.22.0
 
 Project schema 1.36.0 (was 1.35.0), catalog and questions unchanged. Additive: a split batch record may say at which step the hold ends (MBR format 1.4.0).

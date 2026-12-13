@@ -221,7 +221,6 @@ export function TemplatesPage() {
           <button type="button" className="btn" disabled={busy} data-testid="add-samples" onClick={() => void addSamples()}>
             Add the fictional sample templates
           </button>
-          <HelpTip label="the sample templates" text={SAMPLES_HELP} />
           <button type="button" className="btn" disabled={busy} onClick={() => void downloadStarter()}>
             Download starter tag template
           </button>
@@ -234,6 +233,9 @@ export function TemplatesPage() {
             Download tag reference (Markdown)
           </button>
         </div>
+        <p className="small muted" data-testid="samples-note">
+          {SAMPLES_HELP}
+        </p>
         <label className="field">
           <span>Import a template file (.gap-template.json)</span>
           <input
@@ -339,7 +341,8 @@ function AddForm({
   onCancel: () => void;
 }) {
   const [name, setName] = useState(nameFromFile(fileName));
-  const [version, setVersion] = useState("1");
+  // Never pre-filled with a made-up "1": the version is the one the Word file states in its own properties, or empty ("Not set") until typed.
+  const [version, setVersion] = useState(imp.documentVersion ?? "");
   const [err, setErr] = useState("");
   const a = imp.analysis;
   return (
@@ -349,7 +352,7 @@ function AddForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (!name.trim()) return setErr("Enter a name for the template.");
-        if (!version.trim()) return setErr("Enter a version for the template, for example 1.");
+        if (!version.trim()) return setErr("Type a version for the template (for example 1 or 2.1). The file does not state one.");
         onAdd(name, version).catch((x: Error) => setErr(x.message));
       }}
     >
@@ -364,7 +367,10 @@ function AddForm({
         </label>
         <label className="field">
           <span>Version (required)</span>
-          <input value={version} onChange={(e) => setVersion(e.target.value)} />
+          <input value={version} placeholder="Not set" aria-describedby="add-version-hint" data-testid="add-version" onChange={(e) => setVersion(e.target.value)} />
+          <span id="add-version-hint" className="small muted" data-testid="add-version-hint">
+            {imp.documentVersion ? "Read from the Word file's own properties. Change it if it is wrong." : "Not set: this file does not state a version. Type the version of the template."}
+          </span>
         </label>
       </div>
       {err && (

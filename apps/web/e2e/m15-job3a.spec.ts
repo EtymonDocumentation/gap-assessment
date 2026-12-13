@@ -147,7 +147,7 @@ test("the start path has four choices; a template's headings adds a fourth step 
   // Held back exactly as Save is: after the suggestions are confirmed, a heading with content needs "Replace it" or "Keep it above".
   await page.getByTestId("trd-match-confirm-all").click();
   await page.getByTestId("start-next").click();
-  await expect(page.getByTestId("trd-match-error")).toContainText('Choose "Replace it" or "Keep it above Cascade\'s content" for:');
+  await expect(page.getByTestId("trd-match-prompt")).toContainText('Choose "Replace it" or "Keep it above Cascade\'s content" for:');
   await expect(page.getByTestId("start-step-match")).toBeVisible();
 
   // Back never loses a pick: step 2, then forward again, the confirmed suggestions are still confirmed.

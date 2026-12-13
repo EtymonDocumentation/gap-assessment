@@ -93,6 +93,7 @@ async function addMemoTemplate(page: Page) {
   const form = page.getByRole("form", { name: /^Add memo-sample\.docx/ });
   await expect(form).toBeVisible();
   await form.getByLabel("Name").fill("Memo sample (fictional)");
+  await form.getByLabel(/^Version/).fill("1"); // the version is no longer pre-filled (EOU3 row 14)
   await form.getByRole("button", { name: "Add to library" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Library (1)" })).toBeVisible();
 }

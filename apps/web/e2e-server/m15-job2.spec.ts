@@ -15,6 +15,7 @@ test("the match of a template's headings for the TRD is stored on the server and
   await page.getByLabel(/^Template file/).setInputFiles(fixture("brightwater-template.docx"));
   const form = page.getByRole("form", { name: /^Add brightwater-template\.docx/ });
   await form.getByLabel("Name").fill("Server match SOP (fictional)");
+  await form.getByLabel(/^Version/).fill("1"); // the version is no longer pre-filled (EOU3 row 14)
   await form.getByRole("button", { name: "Add to library" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Library (1)" })).toBeVisible();
 
@@ -28,7 +29,7 @@ test("the match of a template's headings for the TRD is stored on the server and
 
   // Every heading that now has content needs its pick before the match is saved.
   await page.getByTestId("trd-match-save").click();
-  await expect(page.getByTestId("trd-match-error")).toContainText('Choose "Replace it" or "Keep it above Cascade\'s content" for:');
+  await expect(page.getByTestId("trd-match-prompt")).toContainText('Choose "Replace it" or "Keep it above Cascade\'s content" for:');
   const radios = page.getByRole("radio", { name: "Replace it" });
   const n = await radios.count();
   expect(n).toBeGreaterThan(0);

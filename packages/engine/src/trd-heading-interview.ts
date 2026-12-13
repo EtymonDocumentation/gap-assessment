@@ -1,6 +1,7 @@
 import { rematchTrdMapping, resolveHeadingTexts, trdLeftOut, type HeadingTextLike, type MatchHeading, type TrdMapping, type TrdPlacement } from "./trd-heading-match";
 import { INTERVIEW_DOCUMENT_GROUP, trdInterviewProgress, type InterviewCounts, type InterviewFilter, type InterviewQuestion } from "./trd-interview";
-import type { TrdUnitInfo } from "./trd-units";
+import { TRD_FRONT_UNIT, type TrdUnitInfo } from "./trd-units";
+import { nearestAnchor, withAddedBack, type UnplacedChoices } from "./unplaced";
 
 /*
  * The TRD interview in the order of a person's own Word template (M15, job 3A).
@@ -101,6 +102,8 @@ export interface HeadingInterviewInput {
   headingTexts?: readonly HeadingTextLike[];
   /** `addedBack` of the TRD. */
   addedBack?: readonly string[];
+  /** What was chosen for the pieces with no heading (same as `unplaced` of the heading plan). */
+  unplaced?: UnplacedChoices;
   /** The Keep marks (see trdInterviewProgress). */
   kept?: ReadonlySet<string>;
 }
@@ -181,6 +184,7 @@ export function trdHeadingInterview(input: HeadingInterviewInput): HeadingInterv
   // A piece of the TRD can sit under one heading only; if a stored match lists it twice the first heading in the file keeps it, as the Word file does.
   const owner = new Map<string, number>();
   const placedAt = new Map<number, TrdUnitInfo[]>();
+  const nearestOwner = new Map<string, number>();
   for (const h of input.headings) {
     const entry = mapping.headings.find((e) => e.headingIndex === h.index);
     const mine: TrdUnitInfo[] = [];
@@ -191,7 +195,19 @@ export function trdHeadingInterview(input: HeadingInterviewInput): HeadingInterv
     }
     placedAt.set(h.index, mine);
   }
-  const back = (input.addedBack ?? []).filter((id, i, all) => known.has(id) && !owner.has(id) && all.indexOf(id) === i);
+  const choices = withAddedBack(input.unplaced, input.addedBack);
+  // Pieces put "under the nearest heading" are asked about under that heading, by the same rule the Word file uses (trd-heading-plan.ts).
+  const order = input.units.map((u) => u.id);
+  for (const u of input.units) {
+    if (u.id === TRD_FRONT_UNIT || owner.has(u.id) || choices[u.id] !== "nearest" || !input.headings.length) continue;
+    const at = nearestAnchor(order, owner, u.id);
+    const hi = at?.key ?? input.headings[0]!.index;
+    const list = placedAt.get(hi) ?? [];
+    placedAt.set(hi, at?.side === "after" ? [unitInfo.get(u.id)!, ...list] : [...list, unitInfo.get(u.id)!]);
+    nearestOwner.set(u.id, hi);
+  }
+  for (const [id, hi] of nearestOwner) owner.set(id, hi);
+  const back = order.filter((id) => choices[id] === "end" && known.has(id) && !owner.has(id));
   const backSet = new Set(back);
 
   const aboutQs: InterviewQuestion[] = [];
@@ -248,7 +264,7 @@ export function trdHeadingInterview(input: HeadingInterviewInput): HeadingInterv
   return {
     groups,
     notAsked,
-    leftOut: trdLeftOut(input.units, mapping, back),
+    leftOut: trdLeftOut(input.units, mapping, back, nearestOwner.keys()),
     again,
     textsAgain,
     needMatching: againTitles.size,

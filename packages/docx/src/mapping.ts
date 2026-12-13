@@ -1,4 +1,4 @@
-import type { DocModel } from "@gap/engine";
+import { nearestAnchor, type DocModel } from "@gap/engine";
 import type { HeadingMapping, OutlineHeading, TemplateAnalysis, TemplateMapping, ToolBlock } from "./types";
 import { sectionHeadingText } from "./writer";
 
@@ -72,6 +72,8 @@ export function suggestMapping(analysis: TemplateAnalysis, doc: DocModel): Templ
 
 export interface MappingReport {
   unmappedBlocks: ToolBlock[];
+  /** For each unmapped block, the heading ("6.2 Filling") that "Put under the nearest heading" would use: the same rule as the Word file (render.ts). */
+  nearestHeadings: Record<string, string>;
   flaggedHeadings: OutlineHeading[];
   keptHeadings: OutlineHeading[];
   errors: string[];
@@ -118,5 +120,15 @@ export function mappingReport(analysis: TemplateAnalysis, mapping: TemplateMappi
     if (!hasBlocks && (existing === "flag" || (pdf && existing === "keep"))) flaggedHeadings.push(h);
     else if (existing === "keep" && h.hasBody) keptHeadings.push(h);
   }
-  return { unmappedBlocks: blocks.filter((b) => !used.has(b.id)), flaggedHeadings, keptHeadings, errors };
+  const placedAt = new Map<string, number>();
+  for (const [id, hi] of seen) placedAt.set(id, hi);
+  const order = blocks.map((b) => b.id);
+  const nearestHeadings: Record<string, string> = {};
+  for (const b of blocks) {
+    if (used.has(b.id) || !analysis.outline.length) continue;
+    const at = nearestAnchor(order, placedAt, b.id);
+    const h = analysis.outline.find((x) => x.index === at?.key) ?? analysis.outline[0]!;
+    nearestHeadings[b.id] = h.number ? `${h.number} ${h.text}` : h.text;
+  }
+  return { unmappedBlocks: blocks.filter((b) => !used.has(b.id)), nearestHeadings, flaggedHeadings, keptHeadings, errors };
 }

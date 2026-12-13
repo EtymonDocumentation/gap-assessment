@@ -290,6 +290,7 @@ test("templates are kept on the server and follow the account", async ({ page, b
   await page.getByLabel(/^Template file/).setInputFiles(fixture("brightwater-template.docx"));
   const form = page.getByRole("form", { name: /^Add brightwater-template\.docx/ });
   await form.getByLabel("Name").fill("Server SOP (fictional)");
+  await form.getByLabel(/^Version/).fill("1"); // the version is no longer pre-filled (EOU3 row 14)
   await form.getByRole("button", { name: "Add to library" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Library (1)" })).toBeVisible();
 
@@ -340,6 +341,7 @@ test("templates still in this browser are offered for upload, and removed only w
   await signUp(page, account);
   await go(page, "#/templates");
   await page.getByLabel(/^Template file/).setInputFiles(fixture("brightwater-tags.docx"));
+  await page.getByRole("form", { name: /^Add brightwater-tags\.docx/ }).getByLabel(/^Version/).fill("1"); // the version is no longer pre-filled (EOU3 row 14)
   await page.getByRole("form", { name: /^Add brightwater-tags\.docx/ }).getByRole("button", { name: "Add to library" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Library (1)" })).toBeVisible();
 

@@ -280,6 +280,28 @@ describe("mapped to the template headings", () => {
     expect(text).toContain(BANNER);
   });
 
+  it("gap assessment: each unplaced block follows its own choice, and nothing without a choice is called 'by choice'", async () => {
+    const t = await templateOf("brightwater-template.docx");
+    const m = suggestMapping(t.analysis, model.doc);
+    const report = mappingReport(t.analysis, m, model.doc);
+    const ids = report.unmappedBlocks.map((b) => b.id);
+    expect(ids.length).toBeGreaterThan(1);
+    const titleOfId = (id: string) => report.unmappedBlocks.find((b) => b.id === id)!.title;
+    // No choice: not chosen, not worded "by choice".
+    const none = await renderDocx({ ...inputFor(model, "mapped", t, m), unplaced: {} });
+    expect(none.notChosenBlocks.length).toBe(ids.length);
+    expect(plainText(strictDocx(none.bytes))).not.toMatch(/left out by choice/i);
+    // One of each: the first goes at the end, the second is left out, the rest go under the nearest heading.
+    const unplaced = Object.fromEntries(ids.map((id, i) => [id, i === 0 ? "end" : i === 1 ? "out" : "nearest"])) as Record<string, "end" | "nearest" | "out">;
+    const some = await renderDocx({ ...inputFor(model, "mapped", t, m), unplaced });
+    expect(some.notChosenBlocks).toEqual([]);
+    expect(some.omittedBlocks).toEqual([titleOfId(ids[1]!)]);
+    const text = plainText(strictDocx(some.bytes));
+    expect(text).toMatch(/left out by choice/i);
+    expect(text).toContain("Additional content");
+    expect(text).toContain(titleOfId(ids[0]!));
+  });
+
   it("keeps the template's own text when set to keep", async () => {
     const t = await templateOf("brightwater-template.docx");
     const m = suggestMapping(t.analysis, model.doc);

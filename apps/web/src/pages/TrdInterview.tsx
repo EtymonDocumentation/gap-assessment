@@ -165,9 +165,10 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
       mapping: follow.template.trdMapping,
       ...(d.headingTexts ? { headingTexts: d.headingTexts } : {}),
       ...(d.addedBack ? { addedBack: d.addedBack } : {}),
+      ...(d.unplacedChoices?.[follow.template.id] ? { unplaced: d.unplacedChoices[follow.template.id]! } : {}),
       kept,
     });
-  }, [follow, all, landings, templateUnits, d.headingTexts, d.addedBack, kept]);
+  }, [follow, all, landings, templateUnits, d.headingTexts, d.addedBack, d.unplacedChoices, kept]);
   // "See it in the document" lands on the section of the preview. When the document follows the template's headings the preview's sections ARE the template's
   // headings (anchor `doc-heading-<index>` or `doc-additional`), so the link names the heading the answer lands under, not Cascade's own section.
   const places = useMemo(

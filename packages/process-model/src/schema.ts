@@ -216,6 +216,8 @@ export const documentStateSchema = z.object({
     }),
   ),
   omittedSections: z.array(z.string()).optional(),
+  /** Per template id and per tool block id: where content that a template's headings have no place for goes ("end", "nearest", "out"). Absent = nothing chosen (schema 1.37.0). */
+  unplacedChoices: z.record(z.string(), z.record(z.string(), z.enum(["end", "nearest", "out"]))).optional(),
   // Old revisions and reviewer comments, kept exactly as written. They are deliberately not described field by field: the
   // tool no longer reads them, and a strict shape here could only ever reject or alter a record that must stay untouched.
   archivedReview: z
@@ -692,6 +694,13 @@ const MIGRATIONS: { from: string; to: string; migrate: Migrate }[] = [
     from: "1.35.0",
     to: "1.36.0",
     migrate: (raw) => ({ ...raw, schemaVersion: "1.36.0" }),
+  },
+  // 1.36.0 -> 1.37.0: what the person chose for content a template's headings have no place for (`unplacedChoices` on a TRD and on the gap
+  // document). Optional and absent in every older project, so no data changes; only the version moves (no choice is made for anyone).
+  {
+    from: "1.36.0",
+    to: "1.37.0",
+    migrate: (raw) => ({ ...raw, schemaVersion: "1.37.0" }),
   },
 ];
 

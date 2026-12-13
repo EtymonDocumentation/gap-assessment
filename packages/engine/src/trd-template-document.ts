@@ -38,7 +38,7 @@ function writtenBlocks(text: string): Block[] {
 export function trdTemplateDocument(doc: DocModel, d: TrdDocument, source: TrdTemplateSource): DocModel {
   const unitDoc = trdUnitModel(doc, d);
   const bySection = new Map(unitDoc.sections.map((s) => [s.id, s] as const));
-  const plan = trdHeadingPlan({ headings: source.headings, mapping: source.mapping, unitIds: trdUnitsOf(unitDoc).map((u) => u.id), headingTexts: d.headingTexts, addedBack: d.addedBack });
+  const plan = trdHeadingPlan({ headings: source.headings, mapping: source.mapping, unitIds: trdUnitsOf(unitDoc).map((u) => u.id), headingTexts: d.headingTexts, addedBack: d.addedBack, unplaced: source.templateId ? d.unplacedChoices?.[source.templateId] : undefined });
   let picture = 0;
   /** A unit's blocks, pictures numbered again; `shift` moves its inner headings down one level (several pieces under one heading). */
   const unitBlocks = (id: string, shift: boolean): Block[] => {

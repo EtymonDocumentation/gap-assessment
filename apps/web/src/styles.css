@@ -6438,3 +6438,29 @@ html:has(.iv-one) { scroll-padding-top: calc(var(--notice-h) + 7rem); }
   html:has(.iv-one) { scroll-padding-top: calc(var(--notice-h) + 4rem); }
 }
 .iv-exit-help { margin: 0; }
+
+/* ---------------------------------------------------------------- file inputs: the native "Choose File" button looks like the site's buttons (ease-of-use pass 3, row 31) */
+input[type="file"] {
+  font: inherit;
+  color: var(--text);
+  max-width: 100%;
+}
+input[type="file"]::file-selector-button {
+  min-height: 38px;
+  margin-right: 12px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+input[type="file"]:hover::file-selector-button {
+  background: var(--surface-2);
+}
+input[type="file"]:disabled::file-selector-button {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

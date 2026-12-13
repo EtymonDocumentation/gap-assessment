@@ -131,6 +131,25 @@ function analyseDocx(dp: DocPackage, sourceFormat: "docx" | "dotx" | "docm", str
 }
 
 /**
+ * The document version a Word file states about itself, or undefined. Only the core property `cp:version` (File > Info > Properties >
+ * "Version number") is a document version. `cp:revision` is Word's count of saves, `AppVersion` is the version of Word itself, and neither
+ * says which version of the template this is, so they are never used. Read before the file is cleaned; any problem means "not set".
+ */
+function documentVersionOf(dp: DocPackage): string | undefined {
+  try {
+    const part = dp.rootRels.find((x) => x.type === REL.coreProps && !x.external);
+    const name = part ? resolveTarget("x", part.target) : "docProps/core.xml";
+    const xml = dp.pkg.text(name);
+    if (!xml) return undefined;
+    const el = parseXml(xml, name).getElementsByTagName("cp:version")[0];
+    const v = el?.textContent?.replace(/s+/g, " ").trim();
+    return v ? v.slice(0, 40) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Reads an uploaded template. Word files (.docx, .dotx, .docm) are cleaned of macros, toolbars, ActiveX, outside links
  * and review comments and kept as a plain .docx package; a PDF is kept as it is for its outline. Anything else is refused with advice.
  * Nothing in the file is run or evaluated.
@@ -178,9 +197,10 @@ export async function importTemplateFile(fileName: string, bytes: Uint8Array): P
     throw e;
   }
   const sourceFormat = MAIN_CONTENT_TYPES[dp.ct.typeOf(dp.mainName) ?? ""] ?? "docx";
+  const documentVersion = documentVersionOf(dp);
   const stripped = sanitizePackage(dp);
   checkParts(dp);
   const stored = dp.commit();
   const analysis = analyseDocx(dp, sourceFormat, stripped, stored);
-  return { bytes: stored, sha256, storedSha256: await sha256Hex(stored), analysis };
+  return { bytes: stored, sha256, storedSha256: await sha256Hex(stored), analysis, ...(documentVersion ? { documentVersion } : {}) };
 }

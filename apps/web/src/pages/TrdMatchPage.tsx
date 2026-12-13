@@ -23,6 +23,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { HelpTip } from "../HelpTip";
 import { PageHeader } from "../PageHeader";
+import { CopyToOther } from "./CopyToOther";
 import { Empty } from "../components";
 import { APP_VERSION } from "../lib";
 import { href } from "../router";
@@ -137,6 +138,8 @@ function Editor({ t, trdId, start }: { t: StoredTemplate; trdId: string | null; 
   const [asked, setAsked] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  // A question still to answer (not a fault): shown as a plain prompt, not as a red error.
+  const [prompt, setPrompt] = useState("");
   const [removing, setRemoving] = useState<{ kind: "back"; unit: string } | { kind: "text"; headingIndex: number; headingText: string } | null>(null);
   const dirty = JSON.stringify(rows) !== savedJson;
   // Step 3 of the start path: an unsaved draft survives Back to step 2 (and is dropped once it is saved, or equals what is saved).
@@ -150,6 +153,7 @@ function Editor({ t, trdId, start }: { t: StoredTemplate; trdId: string | null; 
   const rowOf = (index: number) => rows.find((r) => r.headingIndex === index)!;
   const edit = (index: number, fn: (r: TrdDraftRow) => TrdDraftRow) => {
     setError("");
+    setPrompt("");
     setRows((all) => all.map((r) => (r.headingIndex === index ? fn(r) : r)));
   };
   // A heading without content has nothing to decide about its own text, so the pick goes with the last piece of content.
@@ -201,7 +205,7 @@ function Editor({ t, trdId, start }: { t: StoredTemplate; trdId: string | null; 
     const missing = draftMissingPicks(rows);
     if (!missing.length) return false;
     setStatus("");
-    setError(`Choose "Replace it" or "Keep it above Cascade's content" for: ${missing.join("; ")}.`);
+    setPrompt(`Choose "Replace it" or "Keep it above Cascade's content" for: ${missing.join("; ")}.`);
     return true;
   }
 
@@ -229,7 +233,7 @@ function Editor({ t, trdId, start }: { t: StoredTemplate; trdId: string | null; 
     if (heldBack()) return;
     if (suggestions.length > 0 && !asked) {
       setAsked(true);
-      setStatus(`${suggestions.length} ${suggestions.length === 1 ? "heading has a suggestion" : "headings have a suggestion"} that is not confirmed yet. Choose Confirm all suggestions, or press Continue again to go on without ${suggestions.length === 1 ? "it" : "them"}.`);
+      setStatus(`${suggestions.length} ${suggestions.length === 1 ? "heading has a suggestion" : "headings have a suggestion"} that is not confirmed yet. Choose Accept all suggestions, or press Continue again to go on without ${suggestions.length === 1 ? "it" : "them"}.`);
       return;
     }
     if (dirty && !(await save())) return;
@@ -245,14 +249,14 @@ function Editor({ t, trdId, start }: { t: StoredTemplate; trdId: string | null; 
         <section className="stack" aria-labelledby="sp3-h">
           <h2 id="sp3-h">Step 3 of 4: {TITLE}</h2>
           <p>
-            For each heading of {t.name}, choose which sections of the TRD go under it. The questions then follow your headings, in your order. Version {t.version}, {t.fileName}.
+            This set-up is for the TRD Word document only. For each heading of {t.name}, choose which sections of the TRD go under it. The questions then follow your headings, in your order. Version {t.version}, {t.fileName}.
           </p>
           <p className="small muted">Nothing changes until you save or continue. Cascade only places the content; it never changes your template's cover, headers, footers or styles.</p>
         </section>
       ) : (
         <PageHeader
           title={`${TITLE}: ${t.name}`}
-          purpose="For each heading of your Word template, choose which sections of the TRD go under it."
+          purpose="This set-up is for the TRD (technical report) Word document only. The gap assessment has its own, under Heading placement. For each heading of your Word template, choose which sections of the TRD go under it."
           meta={
             <>
               Version {t.version}, {t.fileName}. {d ? `The list of sections comes from ${d.id}.` : "No TRD is open here, so the list holds every section a TRD can have."}
@@ -276,13 +280,15 @@ function Editor({ t, trdId, start }: { t: StoredTemplate; trdId: string | null; 
         </p>
       )}
 
+      <CopyToOther t={t} from="trd" unsaved={dirty} />
+
       <p data-testid="trd-match-count">
         <strong>{trdMatchCountLine(counts)}</strong>
       </p>
 
       <div className="row wrap">
         <button type="button" className="btn" disabled={suggestions.length === 0} onClick={confirmAll} data-testid="trd-match-confirm-all">
-          Confirm all suggestions
+          Accept all suggestions
         </button>
         <button type="button" className={start ? "btn" : "btn primary"} disabled={!dirty} onClick={() => void save()} data-testid="trd-match-save">
           Save this match
@@ -302,6 +308,11 @@ function Editor({ t, trdId, start }: { t: StoredTemplate; trdId: string | null; 
       <p className="small" role="status" aria-live="polite" data-testid="trd-match-status">
         {status}
       </p>
+      {prompt && (
+        <p className="notice" role="status" data-testid="trd-match-prompt">
+          {prompt}
+        </p>
+      )}
       {error && (
         <p className="error" role="alert" data-testid="trd-match-error">
           {error}
@@ -501,7 +512,7 @@ function Editor({ t, trdId, start }: { t: StoredTemplate; trdId: string | null; 
           <p className="small muted">Every section of the TRD is placed under a heading.</p>
         ) : (
           <>
-            <p className="small muted">These sections have no heading in your template yet. Place one under a heading, or add it at the end of the Word file. Anything you do neither with is left out of the Word file and listed there as left out.</p>
+            <p className="small muted">These sections have no heading in your template yet. Place one under a heading, or add it at the end of the Word file. For the rest, the download page asks you what to do with each one (keep it at the end, put it under the nearest heading, or leave it out) before the Word file is made.</p>
             <ul className="tm-left-list">
               {counts.notInTemplate.map((u) => {
                 const back = addedBack.includes(u.id);

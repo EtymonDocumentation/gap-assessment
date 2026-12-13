@@ -155,7 +155,10 @@ test("templates: uploading a Word file asks for a name and version", async ({ pa
   await expect(form).toBeVisible();
   await expect(form).toContainText("Removed for safety");
   await expect(form.getByLabel("Name")).toHaveValue("brightwater-macro");
-  await expect(form.getByLabel(/^Version/)).toHaveValue("1");
+  // The file states no version, so nothing is pre-filled: the field shows "Not set" and the person types one (EOU3 row 14).
+  await expect(form.getByLabel(/^Version/)).toHaveValue("");
+  await expect(form.getByTestId("add-version-hint")).toContainText("Not set");
+  await form.getByLabel(/^Version/).fill("1");
   await form.getByLabel("Name").fill("Macro sample (fictional)");
   await form.getByRole("button", { name: "Add to library" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Library (1)" })).toBeVisible();
@@ -178,7 +181,7 @@ test("mapping editor: suggest, change a heading, reorder, leave out needs a tick
   await loadDemo(page);
   await addSamples(page);
   await card(page, "SOP-style template").getByRole("link", { name: /^Set heading placement/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Heading placement:/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Heading placement for the gap assessment:/ })).toBeVisible();
 
   const unmapped = page.getByRole("heading", { level: 3, name: /^Content not placed/ });
   await expect(page.getByRole("heading", { level: 2, name: /^Template headings/ })).toBeVisible();
@@ -218,21 +221,16 @@ test("mapping editor: suggest, change a heading, reorder, leave out needs a tick
   await defs.getByRole("button", { name: /^Remove 1\. Purpose/ }).click();
   await objective.getByLabel("Add tool content").selectOption({ label: "1. Purpose" });
 
-  // Take one more piece of content away from the mapping; leaving content out needs an explicit tick.
+  // Take one more piece of content away from the mapping. What happens to content with no heading is chosen on the Document page, before the download (EOU3 row 4).
   await objective.getByRole("button", { name: /^Remove .*Purpose/ }).click();
-  await page.getByLabel("Leave it out").check();
-  await page.getByRole("button", { name: "Save heading placement" }).click();
-  await expect(page.getByRole("alert")).toContainText("I understand this content will be left out");
-  await page.getByLabel("I understand this content will be left out of the Word document").check();
+  await expect(page.getByTestId("map-unplaced-note")).toContainText("You choose for each part when you download");
   await page.getByRole("button", { name: "Save heading placement" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Heading placement saved." })).toBeVisible();
   const savedCount = await mappedCount();
 
   // The mapping is stored with the template: still there after a reload.
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: /^Heading placement:/ })).toBeVisible();
-  await expect(page.getByLabel("Leave it out")).toBeChecked();
-  await expect(page.getByLabel("I understand this content will be left out of the Word document")).toBeChecked();
+  await expect(page.getByRole("heading", { level: 1, name: /^Heading placement for the gap assessment:/ })).toBeVisible();
   expect(await mappedCount()).toBe(savedCount);
   await expect(page.locator("li.map-row", { has: page.getByRole("heading", { level: 3, name: /Applicability/ }) })).toContainText("Scope");
 
@@ -278,8 +276,13 @@ test("document: Word export in all four modes, from the saved mapping, with the 
   await expect(page.getByRole("status").filter({ hasText: "Heading placement saved." })).toBeVisible();
   await go(page, "#/document");
   await pick(/^A template's headings/, "SOP-style");
+  // Content with no heading: the download waits until each part has a choice, and nothing is preselected (EOU3 row 4).
+  await expect(exportBtn).toBeDisabled();
+  await expect(panel).toContainText("have no heading in your template");
+  await expect(panel.getByTestId("word-unplaced-status")).toContainText("0 of");
+  await expect(panel.locator('input[type="radio"][data-testid*="-unplaced-"]:checked')).toHaveCount(0);
+  await panel.getByTestId("word-unplaced-all-end").click();
   await expect(exportBtn).toBeEnabled();
-  await expect(panel).toContainText("not placed under a heading");
   expectZip(await downloadBytes(page, () => exportBtn.click()), "mapped");
 
   // 4. Tags: only the tag template is offered.
@@ -303,6 +306,7 @@ test("document: Word export in all four modes, from the saved mapping, with the 
   await expect(page.getByRole("status").filter({ hasText: "Heading placement saved." })).toBeVisible();
   await go(page, "#/document");
   await pick(/^A template's headings/, "PDF outline");
+  await panel.getByTestId("word-unplaced-all-end").click();
   await expect(exportBtn).toBeEnabled();
   expectZip(await downloadBytes(page, () => exportBtn.click()), "mapped with a PDF");
 
@@ -394,11 +398,10 @@ for (const theme of ["light", "dark"] as const) {
 
     // The mapping editor, before and after a suggestion.
     await card(page, "SOP-style template").getByRole("link", { name: /^Set heading placement/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: /^Heading placement:/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Heading placement for the gap assessment:/ })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: /^Template headings/ })).toBeVisible();
     await expectAccessible(page, `${theme} mapping editor, empty`);
     await page.getByRole("button", { name: "Suggest a placement" }).click();
-    await page.getByLabel("Leave it out").check();
     for (const width of [1280, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await expectAccessible(page, `${theme} mapping editor at ${width}px`);

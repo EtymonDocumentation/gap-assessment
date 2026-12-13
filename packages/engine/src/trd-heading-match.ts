@@ -332,8 +332,8 @@ export function resolveHeadingTexts<T extends HeadingTextLike>(headings: readonl
  * The pieces of the TRD that will NOT be in the Word file: no heading of the template holds them and they were not added back. The Document
  * page says how many, so a section is never missing without the person being told. `mapping` is the match as it fits the template now.
  */
-export function trdLeftOut(units: readonly TrdUnitInfo[], mapping: TrdMapping | undefined, addedBack: readonly string[] = []): TrdUnitInfo[] {
-  const placed = new Set((mapping?.headings ?? []).flatMap((h) => h.units));
+export function trdLeftOut(units: readonly TrdUnitInfo[], mapping: TrdMapping | undefined, addedBack: readonly string[] = [], alsoPlaced: Iterable<string> = []): TrdUnitInfo[] {
+  const placed = new Set([...(mapping?.headings ?? []).flatMap((h) => h.units), ...alsoPlaced]);
   const back = new Set(addedBack);
   return units.filter((u) => u.id !== TRD_FRONT_UNIT && !placed.has(u.id) && !back.has(u.id));
 }

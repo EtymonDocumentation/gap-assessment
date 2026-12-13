@@ -159,6 +159,8 @@ export interface TrdTemplateSource {
   headings: readonly MatchHeading[];
   /** The confirmed match; a source is only made when there is one. */
   mapping: TrdMapping;
+  /** The template's id: what was chosen for content with no heading is kept per template. */
+  templateId?: string;
 }
 
 /** The caller's lookup: the template this TRD follows, or nothing (no template choice, template missing or still loading, no match stored). */
@@ -179,7 +181,7 @@ export function trdAllUnitIds(project: Project, d: TrdDocument, content?: Conten
  */
 export function trdOpenItemsFor(project: Project, d: TrdDocument, source?: TrdTemplateSource, content?: ContentBundle): TrdOpenItem[] {
   if (!source || d.templateChoice?.kind !== "mapped" || source.headings.length === 0) return trdOpenItems(d);
-  return trdOpenItems(d, { headings: source.headings, mapping: source.mapping, unitIds: trdAllUnitIds(project, d, content) });
+  return trdOpenItems(d, { headings: source.headings, mapping: source.mapping, unitIds: trdAllUnitIds(project, d, content), ...(source.templateId && d.unplacedChoices?.[source.templateId] ? { unplaced: d.unplacedChoices[source.templateId] } : {}) });
 }
 
 /** True when a step is a shipping step: the standard document then must not say the TRD leaves shipping out. */

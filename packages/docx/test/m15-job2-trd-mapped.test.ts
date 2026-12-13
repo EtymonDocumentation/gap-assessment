@@ -109,12 +109,15 @@ describe("the TRD under a template's headings", () => {
 
   it("leaves content out when the template has no heading for it, says so, and adds it under \"Additional content\" only when asked", async () => {
     const left = await make({ mapping: BASE }, "left-out");
-    expect(left.out.omittedBlocks).toContain("References");
+    // No choice was made: it is not in the file, and it is listed as "no choice", never as left out by choice.
+    expect(left.out.notChosenBlocks).toContain("References");
+    expect(left.out.omittedBlocks).not.toContain("References");
     expect(left.text).not.toContain("Additional content");
     expect(left.text).toMatch(/left out|not placed|not in the template/i);
     const back = await make({ mapping: BASE, addedBack: ["references"] }, "added-back");
     expect(back.text).toContain("Additional content");
     expect(back.out.omittedBlocks).not.toContain("References");
+    expect(back.out.notChosenBlocks).not.toContain("References");
     const lines = back.text.split("\n");
     expect(lines.indexOf("References")).toBeGreaterThan(lines.indexOf("Additional content"));
   });
@@ -128,7 +131,7 @@ describe("the TRD under a template's headings", () => {
     const lines = text.split("\n");
     expect(lines.indexOf("Applicability")).toBeGreaterThanOrEqual(0);
     // Purpose is not placed (its heading is gone), so it is listed as left out.
-    expect(out.omittedBlocks).toContain("Purpose");
+    expect(out.notChosenBlocks).toContain("Purpose");
     expect(text).not.toContain("Gone heading");
   });
 

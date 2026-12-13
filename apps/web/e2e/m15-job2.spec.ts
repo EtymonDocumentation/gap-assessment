@@ -115,7 +115,7 @@ test("the TRD under a template's headings: match, be held back until each pick i
 
   // Saving with a pick missing is held back with one plain line that names the headings.
   await page.getByTestId("trd-match-save").click();
-  const err = page.getByTestId("trd-match-error");
+  const err = page.getByTestId("trd-match-prompt");
   await expect(err).toContainText('Choose "Replace it" or "Keep it above Cascade\'s content" for:');
   await expect(err).toContainText("Purpose");
   await expectAccessible(page, "match screen held back");

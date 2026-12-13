@@ -19,7 +19,7 @@ export function followedTemplate(d: TrdDocument, items: readonly StoredTemplate[
 /** The template source of a TRD, for the engine's open items and its template-ordered document. */
 export function trdTemplateSourceOf(d: TrdDocument, items: readonly StoredTemplate[], ready: boolean): TrdTemplateSource | undefined {
   const t = followedTemplate(d, items, ready);
-  return t ? { name: t.name, headings: t.analysis.outline, mapping: t.trdMapping! } : undefined;
+  return t ? { name: t.name, headings: t.analysis.outline, mapping: t.trdMapping!, templateId: t.id } : undefined;
 }
 
 /** For code that is not a component (the chain strip): the lookup made from the template store as it is now. */

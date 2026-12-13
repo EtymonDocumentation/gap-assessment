@@ -1,4 +1,4 @@
-import { TRD_ADDITIONAL_HEADING, TRD_FRONT_UNIT, TRD_TO_COMPLETE_TEXT, trdHeadingPlan, type DocModel, type DocSection } from "@gap/engine";
+import { TRD_ADDITIONAL_HEADING, TRD_FRONT_UNIT, TRD_TO_COMPLETE_TEXT, UNPLACED_OUT_NOTE, UNPLACED_UNDECIDED_NOTE, nearestAnchor, trdHeadingPlan, type DocModel, type DocSection, type UnplacedChoice, type UnplacedChoices } from "@gap/engine";
 import type { TemplateRecord } from "@gap/process-model";
 import { BUILTIN_TEMPLATE_VERSION } from "./version";
 import { DOCUMENT_CLOSE, createBuiltin, documentOpen } from "./builtin";
@@ -53,9 +53,11 @@ function finaliseInput(input: RenderDocxInput, record: TemplateRecord): Finalise
 }
 
 /** What closes every document: a note for left-out content and the banner. */
-function endMatter(ctx: WriterCtx, omitted: string[] = [], what = "tool content"): string {
+function endMatter(ctx: WriterCtx, omitted: string[] = [], what = "tool content", notChosen: string[] = []): string {
   let out = "";
-  if (omitted.length) out += notePara(`The following ${what} was left out by choice: ${omitted.join("; ")}.`);
+  // "By choice" only for what the person chose to leave out; content with no heading and no choice is named as that (never as a choice).
+  if (omitted.length) out += notePara(`The following ${what} was ${UNPLACED_OUT_NOTE}: ${omitted.join("; ")}.`);
+  if (notChosen.length) out += notePara(`The following ${what} was ${UNPLACED_UNDECIDED_NOTE}: ${notChosen.join("; ")}.`);
   return out + bannerPara(ctx.doc.banner);
 }
 
@@ -162,17 +164,38 @@ function blockContent(ctx: WriterCtx, id: string, o: { sub: boolean; level: numb
 
 interface MappedResult {
   body: string;
+  /** Content the person chose to leave out. */
   omitted: string[];
+  /** Content with no heading and no choice (only when a file is made without the app's question). */
+  notChosen: string[];
   warnings: string[];
 }
 
 /** The mapping algorithm, shared by Word and PDF templates (a PDF has only headings, no customer text). */
-function assembleMapped(ctx: WriterCtx, items: Item[], outline: OutlineHeading[], mapping: TemplateMapping, pdf: boolean): MappedResult {
+function assembleMapped(ctx: WriterCtx, items: Item[], outline: OutlineHeading[], mapping: TemplateMapping, pdf: boolean, unplaced?: UnplacedChoices): MappedResult {
   const doc = ctx.doc;
   const warnings: string[] = [];
   const entries = new Map(mapping.headings.map((h) => [h.headingIndex, h]));
   const used = new Set<string>();
   const out: string[] = [bannerPara(doc.banner)];
+
+  // What each unplaced block does: the person's own choice; with none, the older whole-document setting (append / omit) as it was stored.
+  const all = toolBlocks(doc);
+  const placedAt = new Map<string, number>();
+  for (const e of mapping.headings) for (const id of e.blocks) if (!placedAt.has(id)) placedAt.set(id, e.headingIndex);
+  // When the caller passes choices at all (the app always does), a block without one is NOT decided: it is not written and is reported as such.
+  const choiceOf = (id: string): UnplacedChoice | "none" => (unplaced ? (unplaced[id] ?? "none") : mapping.unmappedBlocks === "omit" ? "out" : "end");
+  // "Under the nearest heading": the closest placed block before it in the document's order, else the closest after, else the first heading.
+  const extra = new Map<number, { before: string[]; after: string[] }>();
+  const order = all.map((b) => b.id);
+  for (const b of all) {
+    if (placedAt.has(b.id) || choiceOf(b.id) !== "nearest" || !outline.length) continue;
+    const at = nearestAnchor(order, placedAt, b.id);
+    const hi = at?.key ?? outline[0]!.index;
+    const e = extra.get(hi) ?? { before: [], after: [] };
+    (at?.side === "after" ? e.before : e.after).push(b.id);
+    extra.set(hi, e);
+  }
 
   for (let i = 0; i < items.length; ) {
     const it = items[i]!;
@@ -186,8 +209,11 @@ function assembleMapped(ctx: WriterCtx, items: Item[], outline: OutlineHeading[]
     const region = items.slice(i + 1, j);
     const heading = outline[it.headingIndex!]!;
     const entry = entries.get(heading.index);
-    const ids = entry?.blocks ?? [];
-    const existing = entry?.existing ?? "keep";
+    const x = extra.get(heading.index);
+    const own = entry?.blocks ?? [];
+    const ids = x ? [...x.before, ...own, ...x.after] : own;
+    // A heading that held nothing of the tool's keeps the template's own text when content is put under it as the nearest heading.
+    const existing = x && !own.length ? "keep" : (entry?.existing ?? "keep");
     const level = heading.level;
     const regionXml = region.map((r) => r.xml).join("");
 
@@ -215,17 +241,20 @@ function assembleMapped(ctx: WriterCtx, items: Item[], outline: OutlineHeading[]
     i = j;
   }
 
-  const unmapped = toolBlocks(doc).filter((b) => !used.has(b.id));
+  const unmapped = all.filter((b) => !used.has(b.id));
   const omitted: string[] = [];
-  if (unmapped.length) {
-    if (mapping.unmappedBlocks === "append") {
-      out.push(headingPara(ctx, 1, OUT_OF_MAPPING_HEADING, { noNumber: true }));
-      for (const b of unmapped) out.push(blockContent(ctx, b.id, { sub: true, level: 2 }));
-    } else {
-      omitted.push(...unmapped.map((b) => b.title));
-    }
+  const notChosen: string[] = [];
+  const atEnd = unmapped.filter((b) => choiceOf(b.id) === "end");
+  if (atEnd.length) {
+    out.push(headingPara(ctx, 1, OUT_OF_MAPPING_HEADING, { noNumber: true }));
+    for (const b of atEnd) out.push(blockContent(ctx, b.id, { sub: true, level: 2 }));
   }
-  return { body: out.join(""), omitted, warnings };
+  for (const b of unmapped) {
+    const c = choiceOf(b.id);
+    if (c === "out") omitted.push(b.title);
+    else if (c === "none") notChosen.push(b.title);
+  }
+  return { body: out.join(""), omitted, notChosen, warnings };
 }
 
 function checkMapping(analysis: TemplateAnalysis, mapping: TemplateMapping, doc: DocModel): void {
@@ -290,6 +319,7 @@ function assembleTrd(ctx: WriterCtx, items: Item[], outline: OutlineHeading[], t
     unitIds,
     headingTexts: trd.headingTexts,
     addedBack: trd.addedBack,
+    ...(trd.unplaced ? { unplaced: trd.unplaced } : {}),
     // The template's own text is what the file holds under the heading (a PDF template has none to keep).
     keptText: (h) => !pdf && (regionOf.get(h.index) ?? []).some((r) => r.content),
   });
@@ -336,15 +366,17 @@ function assembleTrd(ctx: WriterCtx, items: Item[], outline: OutlineHeading[], t
     i = j;
   }
 
-  const omitted = plan.leftOut.map((id) => doc.sections.find((s) => s.id === id)!.title);
+  const titleOfUnit = (id: string) => doc.sections.find((s) => s.id === id)!.title;
+  const omitted = plan.chosenOut.map(titleOfUnit);
+  const notChosen = plan.undecided.map(titleOfUnit);
   if (plan.back.length) {
     out.push(headingPara(ctx, 1, TRD_ADDITIONAL_HEADING, { noNumber: true }));
     for (const id of plan.back) out.push(trdUnitContent(ctx, id, { sub: true, level: 2 }, nextPicture));
   }
-  return { body: out.join(""), omitted, warnings, toComplete };
+  return { body: out.join(""), omitted, notChosen, warnings, toComplete };
 }
 
-function renderTrdMapped(input: RenderDocxInput, record: TemplateRecord, warnings: string[], pics: Pictures): { bytes: Uint8Array; omitted: string[]; toComplete: string[] } {
+function renderTrdMapped(input: RenderDocxInput, record: TemplateRecord, warnings: string[], pics: Pictures): { bytes: Uint8Array; omitted: string[]; notChosen: string[]; toComplete: string[] } {
   const { doc } = input;
   const t = input.template!;
   const trd = input.trd!;
@@ -364,11 +396,11 @@ function renderTrdMapped(input: RenderDocxInput, record: TemplateRecord, warning
     }));
     const r = assembleTrd(ctx, items, t.analysis.outline, trd, true);
     warnings.push(...r.warnings);
-    const xml = documentOpen() + r.body + endMatter(ctx, r.omitted, what) + sectPr + DOCUMENT_CLOSE;
+    const xml = documentOpen() + r.body + endMatter(ctx, r.omitted, what, r.notChosen) + sectPr + DOCUMENT_CLOSE;
     assertBanner(xml, doc.banner);
     dp.setMainXml(xml);
     finalisePackage(dp, ctx, fin, numbering);
-    return { bytes: dp.commit(), omitted: r.omitted, toComplete: r.toComplete };
+    return { bytes: dp.commit(), omitted: r.omitted, notChosen: r.notChosen, toComplete: r.toComplete };
   }
 
   const { dp, split, ctx, numbering, styles } = openTemplate(doc, t.bytes);
@@ -376,12 +408,12 @@ function renderTrdMapped(input: RenderDocxInput, record: TemplateRecord, warning
   const { items, outline } = classifyBody(split, styles, parseNumbering(numbering));
   const r = assembleTrd(ctx, itemsOf(items), outline, trd, false);
   warnings.push(...r.warnings);
-  writeBody(dp, split, r.body + endMatter(ctx, r.omitted, what), doc.banner);
+  writeBody(dp, split, r.body + endMatter(ctx, r.omitted, what, r.notChosen), doc.banner);
   finalisePackage(dp, ctx, fin, numbering);
-  return { bytes: dp.commit(), omitted: r.omitted, toComplete: r.toComplete };
+  return { bytes: dp.commit(), omitted: r.omitted, notChosen: r.notChosen, toComplete: r.toComplete };
 }
 
-function renderMapped(input: RenderDocxInput, record: TemplateRecord, warnings: string[], pics: Pictures): { bytes: Uint8Array; omitted: string[]; toComplete?: string[] } {
+function renderMapped(input: RenderDocxInput, record: TemplateRecord, warnings: string[], pics: Pictures): { bytes: Uint8Array; omitted: string[]; notChosen: string[]; toComplete?: string[] } {
   if (input.trd) return renderTrdMapped(input, record, warnings, pics);
   const { doc } = input;
   const t = input.template!;
@@ -399,23 +431,23 @@ function renderMapped(input: RenderDocxInput, record: TemplateRecord, warnings: 
       content: false,
       sectionBreak: false,
     }));
-    const r = assembleMapped(ctx, items, t.analysis.outline, t.mapping, true);
+    const r = assembleMapped(ctx, items, t.analysis.outline, t.mapping, true, input.unplaced);
     warnings.push(...r.warnings);
-    const xml = documentOpen() + r.body + endMatter(ctx, r.omitted) + sectPr + DOCUMENT_CLOSE;
+    const xml = documentOpen() + r.body + endMatter(ctx, r.omitted, "tool content", r.notChosen) + sectPr + DOCUMENT_CLOSE;
     assertBanner(xml, doc.banner);
     dp.setMainXml(xml);
     finalisePackage(dp, ctx, fin, numbering);
-    return { bytes: dp.commit(), omitted: r.omitted };
+    return { bytes: dp.commit(), omitted: r.omitted, notChosen: r.notChosen };
   }
 
   const { dp, split, ctx, numbering, styles } = openTemplate(doc, t.bytes);
   ctx.figureImages = pics;
   const { items, outline } = classifyBody(split, styles, parseNumbering(numbering));
-  const r = assembleMapped(ctx, itemsOf(items), outline, t.mapping, false);
+  const r = assembleMapped(ctx, itemsOf(items), outline, t.mapping, false, input.unplaced);
   warnings.push(...r.warnings);
-  writeBody(dp, split, r.body + endMatter(ctx, r.omitted), doc.banner);
+  writeBody(dp, split, r.body + endMatter(ctx, r.omitted, "tool content", r.notChosen), doc.banner);
   finalisePackage(dp, ctx, fin, numbering);
-  return { bytes: dp.commit(), omitted: r.omitted };
+  return { bytes: dp.commit(), omitted: r.omitted, notChosen: r.notChosen };
 }
 
 // ------------------------------------------------------------------ placeholder tags
@@ -533,6 +565,39 @@ async function drawFigures(input: RenderDocxInput, warnings: string[]): Promise<
   return pics;
 }
 
+/**
+ * "A template's headings" keeps the template's own cover, headers and kept text, so a {title}, {program} or site tag a person typed there is
+ * filled like in the other modes (ease-of-use pass 3, row 13). Only the plain text tags are filled (the ones whose value is one piece of
+ * text). If the result holds any other tag, or braces that do not parse, nothing is filled and a warning says so: text must never be
+ * damaged, and a loop tag has no meaning outside a tagged template.
+ */
+function fillPlainTags(bytes: Uint8Array, input: RenderDocxInput, warnings: string[]): Uint8Array {
+  if (!input.tagData || input.template?.analysis.sourceFormat === "pdf") return bytes;
+  const data = plainData(input.tagData) as Record<string, unknown>;
+  const plain = new Set(Object.keys(data).filter((k) => typeof data[k] === "string"));
+  let seen: { errors: string[]; found: string[] };
+  try {
+    seen = inspectTags(bytes);
+  } catch {
+    return bytes;
+  }
+  if (seen.found.length === 0) return bytes;
+  if (seen.errors.length || seen.found.some((f) => !plain.has(f))) {
+    warnings.push("The template has tags such as {title} that were left as typed: this kind of Word document only fills plain text tags, and the template also has tags it cannot fill here.");
+    return bytes;
+  }
+  const only: Record<string, unknown> = Object.create(null);
+  for (const k of seen.found) only[k] = data[k];
+  const filled = fillTemplate(bytes, only);
+  // Written again through the package writer so the parts keep the order Word expects ([Content_Types].xml first).
+  const out = new Pkg();
+  for (const name of Object.keys(filled.files)) {
+    const f = filled.files[name]!;
+    if (!f.dir) out.set(name, f.asUint8Array());
+  }
+  return DocPackage.open(out).commit();
+}
+
 /** Creates the Word document. The drafting-aid notice is in every result; the tool never decides a filing category. */
 export async function renderDocx(input: RenderDocxInput): Promise<RenderDocxResult> {
   const record = recordFor(input);
@@ -546,6 +611,7 @@ export async function renderDocx(input: RenderDocxInput): Promise<RenderDocxResu
   }
   let bytes: Uint8Array;
   let omittedBlocks: string[] = [];
+  let notChosenBlocks: string[] = [];
   let toComplete: string[] = [];
   const pics = await drawFigures(input, warnings);
   switch (input.mode) {
@@ -557,8 +623,9 @@ export async function renderDocx(input: RenderDocxInput): Promise<RenderDocxResu
       break;
     case "mapped": {
       const r = renderMapped(input, record, warnings, pics);
-      bytes = r.bytes;
+      bytes = fillPlainTags(r.bytes, input, warnings);
       omittedBlocks = r.omitted;
+      notChosenBlocks = r.notChosen;
       toComplete = r.toComplete ?? [];
       break;
     }
@@ -569,5 +636,5 @@ export async function renderDocx(input: RenderDocxInput): Promise<RenderDocxResu
       throw new TemplateError("Unknown kind of Word document.");
   }
   if (t) for (const w of t.analysis.warnings) if (!warnings.includes(w)) warnings.push(w);
-  return { bytes, templateRecord: record, warnings, omittedBlocks, toComplete };
+  return { bytes, templateRecord: record, warnings, omittedBlocks, notChosenBlocks, toComplete };
 }

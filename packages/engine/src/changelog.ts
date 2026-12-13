@@ -91,6 +91,7 @@ export const ACTION_LABELS: Record<string, string> = {
   trd_heading_text_clear: "Text under a template heading of a TRD removed",
   trd_added_back_set: "Content added back to a TRD Word file",
   trd_added_back_clear: "Added-back content of a TRD removed",
+  trd_unplaced_choice_set: "Choice for TRD content with no heading in a template",
   trd_override_set: "TRD value overridden or entered",
   trd_override_clear: "TRD override removed",
   trd_step_add: "Process step added to a TRD",

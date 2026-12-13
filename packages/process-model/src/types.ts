@@ -399,6 +399,8 @@ export interface DocumentState {
    * includes everything. Only optional sections can be listed; the mandatory ones are always included.
    */
   omittedSections?: string[];
+  /** Per template id, per tool block id: what the person chose for content a template's headings have no place for (added in schema 1.37.0). Absent = nothing chosen. */
+  unplacedChoices?: Record<string, Record<string, "end" | "nearest" | "out">>;
 }
 
 /**

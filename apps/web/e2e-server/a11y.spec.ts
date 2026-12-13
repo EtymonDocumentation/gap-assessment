@@ -110,6 +110,7 @@ test("templates page and the panel for templates still in the browser", async ({
   await signUp(page, newAccount("a11y-tpl"));
   await go(page, "#/templates");
   await page.getByLabel(/^Template file/).setInputFiles(fixture("brightwater-tags.docx"));
+  await page.getByRole("form", { name: /^Add brightwater-tags\.docx/ }).getByLabel(/^Version/).fill("1"); // the version is no longer pre-filled (EOU3 row 14)
   await page.getByRole("form", { name: /^Add brightwater-tags\.docx/ }).getByRole("button", { name: "Add to library" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Library (1)" })).toBeVisible();
   await checkBoth(page, "templates page");

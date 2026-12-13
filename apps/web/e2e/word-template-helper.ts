@@ -20,7 +20,24 @@ export async function confirmTbd(page: Page): Promise<void> {
   if (await anyway.waitFor({ timeout: 1500 }).then(() => true, () => false)) await anyway.click();
 }
 
-export async function downloadWord(page: Page): Promise<Buffer> {
+/**
+ * Sections with no heading in the template: the download waits until each has a choice ("end", "nearest" or "out"). This answers every one of
+ * them the same way, one radio at a time, and does nothing when there are none (or when they were chosen before).
+ */
+export async function chooseUnplaced(page: Page, choice: "end" | "nearest" | "out" = "end"): Promise<void> {
+  // The panel loads its checks a moment after the tab opens: wait until the button is usable or the questions are there.
+  const button = page.getByTestId("trd-download-word");
+  const first = page.locator('input[type="radio"][data-testid*="-unplaced-"]').first();
+  await expect(async () => {
+    expect((await button.isEnabled()) || (await first.count()) > 0).toBe(true);
+  }).toPass({ timeout: 15_000 });
+  const radios = page.locator(`input[type="radio"][data-testid*="-unplaced-"][data-testid$="-${choice}"]`);
+  const n = await radios.count();
+  for (let i = 0; i < n; i++) await radios.nth(i).check();
+}
+
+export async function downloadWord(page: Page, choice: "end" | "nearest" | "out" = "end"): Promise<Buffer> {
+  await chooseUnplaced(page, choice);
   const [dl] = (await Promise.all([page.waitForEvent("download"), page.getByTestId("trd-download-word").click().then(() => confirmTbd(page))])) as [Download, void];
   return readFile(await dl.path());
 }

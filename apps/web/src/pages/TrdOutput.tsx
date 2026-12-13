@@ -62,7 +62,7 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
   // So a heading whose only content is a section that is unticked says "[To be completed.]" in this download but is not counted. That is said once, under the choice.
   const emptiedByOmit = useMemo(() => {
     if (!followed || !matchState || omit.length === 0) return [];
-    const counted = new Set(trdHeadingsToComplete({ headings: followed.analysis.outline, mapping: followed.trdMapping, unitIds: trdAllUnitIds(project, d, content), headingTexts: d.headingTexts, addedBack: d.addedBack }).map((h) => h.headingIndex));
+    const counted = new Set(trdHeadingsToComplete({ headings: followed.analysis.outline, mapping: followed.trdMapping, unitIds: trdAllUnitIds(project, d, content), headingTexts: d.headingTexts, addedBack: d.addedBack, ...(d.unplacedChoices?.[followed.id] ? { unplaced: d.unplacedChoices[followed.id]! } : {}) }).map((h) => h.headingIndex));
     return matchState.toComplete.filter((h) => !counted.has(h.headingIndex));
   }, [followed, matchState, omit, project, d, content]);
   const stamp = `${projectFileStem(project.meta)}-${d.id}-${today()}`;

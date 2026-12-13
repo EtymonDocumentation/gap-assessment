@@ -3,6 +3,7 @@ import type { HeadingMapping, OutlineHeading, TemplateMapping } from "@gap/docx"
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "../PageHeader";
 import { Empty } from "../components";
+import { CopyToOther } from "./CopyToOther";
 import { useDocx } from "../docx-loader";
 import { href } from "../router";
 import { useAssessment, useContent, useStore } from "../store";
@@ -72,7 +73,6 @@ function Editor({ t }: { t: StoredTemplate }) {
 
   const outline = t.analysis.outline;
   const [draft, setDraft] = useState<TemplateMapping>(() => completeMapping(outline, t.mapping));
-  const [leaveOutOk, setLeaveOutOk] = useState(t.mapping?.unmappedBlocks === "omit");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const pdf = t.analysis.sourceFormat === "pdf";
@@ -100,7 +100,6 @@ function Editor({ t }: { t: StoredTemplate }) {
   function save() {
     if (!report) return;
     if (report.errors.length) return setError("The heading placement has problems (listed below). Fix them before saving.");
-    if (draft.unmappedBlocks === "omit" && !leaveOutOk) return setError('Tick "I understand this content will be left out of the Word document", or choose to add the content that is not placed at the end.');
     useTemplates
       .getState()
       .patch(t.id, { mapping: draft })
@@ -114,8 +113,8 @@ function Editor({ t }: { t: StoredTemplate }) {
   return (
     <div className="stack-lg">
       <PageHeader
-        title={`Heading placement: ${t.name}`}
-        purpose="For each heading of the template, choose which content from this project's gap assessment goes under it."
+        title={`Heading placement for the gap assessment: ${t.name}`}
+        purpose="This set-up is for the gap assessment Word document only. The TRD has its own, under Match your headings. For each heading of the template, choose which content from this project's gap assessment goes under it."
         meta={
           <>
             Version {t.version}, {t.fileName}. The list of content comes from the open project ({project.meta.title}).
@@ -132,6 +131,8 @@ function Editor({ t }: { t: StoredTemplate }) {
         </p>
       )}
 
+      <CopyToOther t={t} from="gap" unsaved={dirty} />
+
       {docxError && (
         <p className="error" role="alert">
           {docxError}
@@ -145,7 +146,6 @@ function Editor({ t }: { t: StoredTemplate }) {
           onClick={() => {
             if (!docx) return;
             setDraft(docx.suggestMapping(t.analysis, doc));
-            setLeaveOutOk(false);
             setError("");
             setStatus("A suggested placement was filled in from the headings' titles. Review it, then save.");
           }}
@@ -354,34 +354,12 @@ function Editor({ t }: { t: StoredTemplate }) {
               )}
             </section>
 
-            <fieldset className="card stack">
-              <legend>Content that is not placed</legend>
-              <label className="check">
-                <input
-                  type="radio"
-                  name="unmapped"
-                  checked={draft.unmappedBlocks === "append"}
-                  onChange={() => {
-                    setDraft((d) => ({ ...d, unmappedBlocks: "append" }));
-                    setLeaveOutOk(false);
-                  }}
-                />
-                <span>Add it at the end (recommended)</span>
-              </label>
-              <label className="check">
-                <input type="radio" name="unmapped" checked={draft.unmappedBlocks === "omit"} onChange={() => setDraft((d) => ({ ...d, unmappedBlocks: "omit" }))} />
-                <span>Leave it out</span>
-              </label>
-              {draft.unmappedBlocks === "omit" && (
-                <div className="na-box">
-                  <label className="check">
-                    <input type="checkbox" checked={leaveOutOk} onChange={(e) => setLeaveOutOk(e.target.checked)} />
-                    <span>I understand this content will be left out of the Word document</span>
-                  </label>
-                  <p className="small muted">Each export lists what was left out, and the Word document ends with a note saying so.</p>
-                </div>
-              )}
-            </fieldset>
+            <section className="card stack" aria-labelledby="map-unplaced-h" data-testid="map-unplaced-note">
+              <h3 id="map-unplaced-h">Content that is not placed</h3>
+              <p className="small">
+                You choose for each part when you download: keep it at the end, put it under the nearest heading, or leave it out. Nothing is left out unless you choose that. The question comes up on the Document page, before the Word download.
+              </p>
+            </section>
           </div>
         </div>
       )}

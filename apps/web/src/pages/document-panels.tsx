@@ -1,6 +1,6 @@
 import type { DocumentTagData, SamplingTagData, TagData, TemplateAnalysis, TemplateMode } from "@gap/docx";
 import { BUILTIN_TEMPLATE_VERSION } from "@gap/docx/src/version";
-import { optionalSectionTitle, rematchTrdMapping, TRD_TO_COMPLETE_TEXT, trdHeadingsToComplete, trdLeftOut, trdUnitsOf, type Assessment, type ContentBundle, type DocModel, type TrdUnitInfo } from "@gap/engine";
+import { optionalSectionTitle, rematchTrdMapping, setGapUnplacedChoice, setTrdUnplacedChoice, TRD_TO_COMPLETE_TEXT, trdHeadingPlan, trdHeadingsToComplete, trdLeftOut, trdUnitsOf, UNPLACED_LABEL, withAddedBack, type Assessment, type ContentBundle, type DocModel, type TrdUnitInfo, type UnplacedChoice, type UnplacedChoices } from "@gap/engine";
 import type { DocumentExport, Project, TemplateRecord, TrdDocument } from "@gap/process-model";
 import { useEffect, useMemo, useState } from "react";
 import { Empty } from "../components";
@@ -9,7 +9,8 @@ import { browserRasteriser } from "../figureRasteriser";
 import { dateTime, download, FORMAT_LABEL, MODE_HELP, MODE_LABEL, shortHash } from "../lib";
 import { HelpTip } from "../HelpTip";
 import { href } from "../router";
-import { whoLabel } from "../store";
+import { useStore, whoLabel } from "../store";
+import { UnplacedChoicesPanel, type UnplacedItem } from "./UnplacedChoicesPanel";
 import { recordOf, useTemplates, type StoredTemplate } from "../templates-store";
 
 export const BUILTIN_RECORD: TemplateRecord = { mode: "builtin", name: "Built-in default", version: BUILTIN_TEMPLATE_VERSION };
@@ -89,6 +90,13 @@ export interface Checks {
   blockers: string[];
   warnings: string[];
   notes: string[];
+  /** Sections the template has no heading for, with what was chosen for each (the download waits until every one has a choice). */
+  unplaced?: {
+    items: UnplacedItem[];
+    choices: UnplacedChoices;
+    choose: (id: string, choice: UnplacedChoice) => void;
+    chooseAll: (choice: UnplacedChoice) => void;
+  };
 }
 
 /**
@@ -129,15 +137,23 @@ export function trdMatchState(t: StoredTemplate, trd: TrdWordInput) {
   const outline = t.analysis.outline;
   const rematched = rematchTrdMapping(outline, t.trdMapping);
   const units: TrdUnitInfo[] = trdUnitsOf(trd.unitDoc);
-  const leftOut = trdLeftOut(units, rematched.mapping, trd.d.addedBack);
+  // What the person chose for the sections with no heading (this template, this TRD); content added at the end before choices existed counts as "end".
+  const choices = withAddedBack(trd.d.unplacedChoices?.[t.id], trd.d.addedBack);
+  const noHeading = trdLeftOut(units, rematched.mapping);
+  const leftOut = noHeading.filter((u) => choices[u.id] === undefined || choices[u.id] === "out");
+  const undecided = noHeading.filter((u) => choices[u.id] === undefined);
+  // The heading "Put under the nearest heading" would use for each, by the rule the Word file uses.
+  const nearestPlan = trdHeadingPlan({ headings: outline, mapping: t.trdMapping, unitIds: units.map((u) => u.id), unplaced: Object.fromEntries(noHeading.map((u) => [u.id, "nearest" as const])) });
+  const nearestOf = new Map(nearestPlan.nearest.map((n) => [n.id, outline.find((h) => h.index === n.headingIndex)]));
   // A heading with nothing of Cascade's under it, no text of the person's and no text of the template's own is "[To be completed.]" and an open item.
   // One definition in the engine, the same one the Word file, the preview and the open-item number use.
-  const toComplete = trdHeadingsToComplete({ headings: outline, mapping: t.trdMapping, unitIds: units.map((u) => u.id), headingTexts: trd.d.headingTexts, addedBack: trd.d.addedBack });
-  return { rematched, units, leftOut, toComplete, empty: !t.trdMapping || (!rematched.mapping.headings.length && !trd.d.addedBack?.length) };
+  const toComplete = trdHeadingsToComplete({ headings: outline, mapping: t.trdMapping, unitIds: units.map((u) => u.id), headingTexts: trd.d.headingTexts, addedBack: trd.d.addedBack, unplaced: trd.d.unplacedChoices?.[t.id] });
+  const hasEnd = Object.values(choices).includes("end");
+  return { rematched, units, leftOut, noHeading, undecided, choices, nearestOf, toComplete, empty: !t.trdMapping || (!rematched.mapping.headings.length && !hasEnd) };
 }
 
 /** Everything worth knowing before a download. A blocker disables the button; the rest is information. */
-function usePreExportChecks(choice: WordChoice, doc: DocModel, trd?: TrdWordInput): Checks | null {
+function usePreExportChecks(choice: WordChoice, doc: DocModel, project: Project, trd?: TrdWordInput): Checks | null {
   const { docx } = useDocx(choice.mode !== "builtin");
   const t = choice.template;
   return useMemo(() => {
@@ -156,7 +172,23 @@ function usePreExportChecks(choice: WordChoice, doc: DocModel, trd?: TrdWordInpu
         out.blockers.push("This template has no match for the TRD yet. Choose \"Match your headings\" below, then download.");
       } else {
         if (s.rematched.again.length) out.warnings.push(`${s.rematched.again.length} ${s.rematched.again.length === 1 ? "heading" : "headings"} you matched earlier ${s.rematched.again.length === 1 ? "is" : "are"} not in the template any more, so their content is not placed: ${s.rematched.again.map((p) => p.headingText).join("; ")}.`);
-        if (s.leftOut.length) out.warnings.push(`${s.leftOut.length} ${s.leftOut.length === 1 ? "section is" : "sections are"} not in your template and will be left out of the Word file: ${s.leftOut.map((u) => u.title).join("; ")}.`);
+        // Sections with no heading: the person chooses each one (nothing is chosen for them), and the download waits until every one has a choice.
+        const headingName = (u: TrdUnitInfo) => { const h = s.nearestOf.get(u.id); return h ? (h.number ? `${h.number} ${h.text}` : h.text) : "the first heading"; };
+        const apply = (u: TrdUnitInfo, c: UnplacedChoice | null) => {
+          const err = useStore.getState().update((p, actor) => setTrdUnplacedChoice(p, trd.d.id, t.id, u.id, c, "", actor), "Choice for a section with no heading");
+          if (err) console.error(err);
+        };
+        if (s.noHeading.length) {
+          out.unplaced = {
+            items: s.noHeading.map((u) => ({ id: u.id, title: u.title, nearest: headingName(u) })),
+            choices: s.choices,
+            choose: (id, c) => { const u = s.noHeading.find((x) => x.id === id); if (u) apply(u, c); },
+            chooseAll: (c) => { for (const u of s.noHeading) apply(u, c); },
+          };
+          if (s.undecided.length) out.blockers.push(`Choose what happens to ${s.undecided.length} ${s.undecided.length === 1 ? "section" : "sections"} with no heading in your template (below), then download.`);
+        }
+        const leftChosen = s.noHeading.filter((u) => s.choices[u.id] === "out");
+        if (leftChosen.length) out.warnings.push(`${leftChosen.length} ${leftChosen.length === 1 ? "section" : "sections"} will be left out of the Word file, as you chose: ${leftChosen.map((u) => u.title).join("; ")}.`);
         if (s.toComplete.length) out.notes.push(toCompleteLine(s.toComplete.map((h) => h.title)));
       }
     } else if (choice.mode === "mapped") {
@@ -166,12 +198,22 @@ function usePreExportChecks(choice: WordChoice, doc: DocModel, trd?: TrdWordInpu
         const r = docx.mappingReport(t.analysis, t.mapping, doc);
         out.blockers.push(...r.errors);
         if (r.unmappedBlocks.length) {
-          const titles = r.unmappedBlocks.map((b) => b.title).join("; ");
-          if (t.mapping.unmappedBlocks === "append") {
-            out.notes.push(`${r.unmappedBlocks.length} ${r.unmappedBlocks.length === 1 ? "part" : "parts"} of the content ${r.unmappedBlocks.length === 1 ? "is" : "are"} not placed under a heading and will be added at the end: ${titles}.`);
-          } else {
-            out.warnings.push(`${r.unmappedBlocks.length} ${r.unmappedBlocks.length === 1 ? "part" : "parts"} of the content will be left out of the Word document, as you chose in the heading placement: ${titles}.`);
-          }
+          // Same question as for the TRD: each part with no heading gets a choice from the person, remembered for this template and this document.
+          const mine: UnplacedChoices = project.document.unplacedChoices?.[t.id] ?? {};
+          const undecided = r.unmappedBlocks.filter((b) => mine[b.id] === undefined);
+          const apply = (id: string, c: UnplacedChoice) => {
+            const err = useStore.getState().update((p) => setGapUnplacedChoice(p, t.id, id, c), "Choice for a section with no heading");
+            if (err) console.error(err);
+          };
+          out.unplaced = {
+            items: r.unmappedBlocks.map((b) => ({ id: b.id, title: b.title, nearest: r.nearestHeadings[b.id] ?? "the first heading" })),
+            choices: mine,
+            choose: apply,
+            chooseAll: (c) => { for (const b of r.unmappedBlocks) apply(b.id, c); },
+          };
+          if (undecided.length) out.blockers.push(`Choose what happens to ${undecided.length} ${undecided.length === 1 ? "section" : "sections"} with no heading in your template (below), then download.`);
+          const gone = r.unmappedBlocks.filter((b) => mine[b.id] === "out");
+          if (gone.length) out.warnings.push(`${gone.length} ${gone.length === 1 ? "part" : "parts"} of the content will be left out of the Word document, as you chose: ${gone.map((b) => b.title).join("; ")}.`);
         }
         if (r.flaggedHeadings.length) {
           out.notes.push(`${r.flaggedHeadings.length} ${r.flaggedHeadings.length === 1 ? "heading" : "headings"} will be marked "to be completed": ${r.flaggedHeadings.map((h) => h.text).join("; ")}.`);
@@ -186,7 +228,7 @@ function usePreExportChecks(choice: WordChoice, doc: DocModel, trd?: TrdWordInpu
       for (const m of tags?.missingRecommended ?? []) out.warnings.push(`The template does not use the recommended tag {${m}}.`);
     }
     return out;
-  }, [choice.mode, t, docx, doc, trd]);
+  }, [choice.mode, t, docx, doc, trd, project.document.unplacedChoices]);
 }
 
 /** The help tip next to the Word download button (the Document page shows the button beside the other downloads, so it needs the text too). */
@@ -239,7 +281,7 @@ export interface WordExporter {
   /** "This one takes about N s" while busy, once an earlier download of this document took longer than 5 s; otherwise "". */
   slowNote: string;
   error: string;
-  result: { file: string; template: TemplateRecord; warnings: string[]; omitted: string[]; toComplete: string[]; historyProblem?: string } | null;
+  result: { file: string; template: TemplateRecord; warnings: string[]; omitted: string[]; notChosen: string[]; toComplete: string[]; historyProblem?: string } | null;
   /** True while a blocker (or the template check still running) means the download cannot be made. */
   blocked: boolean;
   /** The download itself: the TBD warning first when the document still lists TBD values, then the .docx. */
@@ -249,7 +291,7 @@ export interface WordExporter {
 }
 
 export function useWordExport({ choice, doc, content, project, assessment, generatedAt, fileBase, guard, onExported, tagData, dataPart, trd }: WordExportInput): WordExporter {
-  const checks = usePreExportChecks(choice, doc, trd);
+  const checks = usePreExportChecks(choice, doc, project, trd);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<WordExporter["result"]>(null);
@@ -267,7 +309,8 @@ export function useWordExport({ choice, doc, content, project, assessment, gener
         const byHeadings = !!trd && choice.mode === "mapped" && !!t;
         const res = await m.renderDocx({
           doc: byHeadings ? trd!.unitDoc : doc,
-          ...(byHeadings ? { trd: { mapping: t!.trdMapping ?? { headings: [] }, ...(trd!.d.headingTexts ? { headingTexts: trd!.d.headingTexts } : {}), ...(trd!.d.addedBack ? { addedBack: trd!.d.addedBack } : {}) } } : {}),
+          ...(byHeadings ? { trd: { mapping: t!.trdMapping ?? { headings: [] }, ...(trd!.d.headingTexts ? { headingTexts: trd!.d.headingTexts } : {}), ...(trd!.d.addedBack ? { addedBack: trd!.d.addedBack } : {}), ...(trd!.d.unplacedChoices?.[t!.id] ? { unplaced: trd!.d.unplacedChoices[t!.id]! } : {}) } } : {}),
+          ...(!trd && choice.mode === "mapped" && t ? { unplaced: project.document.unplacedChoices?.[t.id] ?? {} } : {}),
           tagData: tagData ? tagData(m) : m.buildTagData(content, project, assessment!, doc),
           mode: choice.mode,
           generatedAt,
@@ -281,7 +324,7 @@ export function useWordExport({ choice, doc, content, project, assessment, gener
         const file = `${fileBase}.docx`;
         download(file, res.bytes, DOCX_MIME);
         const historyProblem = onExported(res.templateRecord);
-        setResult({ file, template: res.templateRecord, warnings: res.warnings, omitted: res.omittedBlocks, toComplete: res.toComplete, ...(historyProblem ? { historyProblem } : {}) });
+        setResult({ file, template: res.templateRecord, warnings: res.warnings, omitted: res.omittedBlocks, notChosen: res.notChosenBlocks, toComplete: res.toComplete, ...(historyProblem ? { historyProblem } : {}) });
       } catch (e) {
         setError(e instanceof m.TemplateError ? e.message : `The Word document could not be created: ${(e as Error).message}`);
       }
@@ -424,6 +467,11 @@ export function WordPanelView({
           </p>
         )}
       </fieldset>
+      {!modes.includes("mapped") && modes.includes("their_look") && (!hasBuiltin || ownOpen) && (
+        <p className="small muted" data-testid={`${idPrefix}-why-modes`}>
+          Only the template's look and its tags are offered here. "A template's headings" needs a document with a fixed outline you can place content under (the gap assessment and the TRD); this document's sections depend on your data.
+        </p>
+      )}
       {note && (
         <details className="small" data-testid={testIdPrefix ? `${testIdPrefix}-word-note` : undefined}>
           <summary>About template headings and tags</summary>
@@ -466,6 +514,16 @@ export function WordPanelView({
           )}
           {choice.mode === "mapped" && t && trd && <TrdMatchLinks t={t} trd={trd} />}
         </div>
+      )}
+
+      {choice.mode === "mapped" && checks?.unplaced && (
+        <UnplacedChoicesPanel
+          items={checks.unplaced.items}
+          choices={checks.unplaced.choices}
+          onChoose={checks.unplaced.choose}
+          onChooseAll={checks.unplaced.chooseAll}
+          idPrefix={idPrefix}
+        />
       )}
 
       <div className="stack" aria-live="polite">
@@ -537,6 +595,7 @@ export function WordPanelView({
             </p>
             {result.historyProblem && <p>The file is saved, but this download is not in the export history. {result.historyProblem}</p>}
             {result.omitted.length > 0 && <p className="small">Left out by choice: {result.omitted.join("; ")}.</p>}
+            {result.notChosen.length > 0 && <p className="small">Not placed under any heading, and no choice was made for them: {result.notChosen.join("; ")}.</p>}
             {result.toComplete.length > 0 && (
               <p className="small" data-testid={testIdPrefix ? `${testIdPrefix}-to-complete` : undefined}>
                 {toCompleteLine(result.toComplete)}

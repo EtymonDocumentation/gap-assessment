@@ -1,5 +1,6 @@
 import { stableStringify, type DocumentExport, type Project, type TemplateRecord } from "@gap/process-model";
 import type { DocModel } from "./document";
+import type { UnplacedChoice } from "./unplaced";
 import { workingCopyStamp } from "./version-stamp";
 
 /**
@@ -122,6 +123,25 @@ export function setOmittedSections(project: Project, ids: string[]): Project {
   const list = OPTIONAL_SECTIONS.filter((s) => wanted.has(s.id)).map((s) => s.id);
   if (list.length) next.document.omittedSections = list;
   else delete next.document.omittedSections;
+  return next;
+}
+
+/**
+ * Records what the person chose for one block of the gap document that a template's headings have no place for: "end", "nearest" or "out".
+ * Kept per template and per block, so the question is not asked again for the same template. `null` clears the choice. Like the omitted
+ * sections this is an export setting, so it has no change-log entry. Nothing is chosen for the person: a block with no entry has no choice.
+ */
+export function setGapUnplacedChoice(project: Project, templateId: string, blockId: string, choice: UnplacedChoice | null): Project {
+  if (!templateId || !blockId) throw new ReviewError("Choose which content and which template this is for");
+  const next = structuredClone(project);
+  const all = { ...(next.document.unplacedChoices ?? {}) };
+  const mine = { ...(all[templateId] ?? {}) };
+  if (choice) mine[blockId] = choice;
+  else delete mine[blockId];
+  if (Object.keys(mine).length) all[templateId] = mine;
+  else delete all[templateId];
+  if (Object.keys(all).length) next.document.unplacedChoices = all;
+  else delete next.document.unplacedChoices;
   return next;
 }
 

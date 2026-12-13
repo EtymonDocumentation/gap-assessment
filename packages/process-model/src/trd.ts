@@ -273,6 +273,13 @@ export const trdDocumentSchema = z
      * ids, never section numbers. Absent means none: unplaced content stays out of the Word file, and the Document page says so.
      */
     addedBack: z.array(z.string().min(1)).optional(),
+    /**
+     * What the person chose for each piece of this TRD that a template's headings have no place for (schema 1.37.0): "end" (under "Additional
+     * content" at the end), "nearest" (under the nearest heading that holds the pieces next to it) or "out" (left out of the Word file). Kept per
+     * template id and per piece, so the question is not asked again for the same template and TRD. No entry = nothing chosen yet; nothing is
+     * assumed. A piece in `addedBack` with no entry counts as "end" (the way it was chosen before 1.37.0).
+     */
+    unplacedChoices: z.record(z.string(), z.record(z.string(), z.enum(["end", "nearest", "out"]))).optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
   })

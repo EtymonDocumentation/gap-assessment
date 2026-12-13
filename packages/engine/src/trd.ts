@@ -1,5 +1,6 @@
 import type { MatchHeading, TrdMapping } from "./trd-heading-match";
 import { trdHeadingsToComplete } from "./trd-heading-plan";
+import type { UnplacedChoice, UnplacedChoices } from "./unplaced";
 import {
   pulledFromAnswer,
   stableStringify,
@@ -187,6 +188,38 @@ export function removeTrdAddedBack(project: Project, id: string, unitId: string,
   else delete d.addedBack;
   d.updatedAt = actor.at;
   log(next, actor, { action: "trd_added_back_clear", path: `trd.${id}.addedBack`, detail: `TRD ${id}: "${unitId}" no longer added at the end of the Word file (${text(reason) || NO_REASON_RECORDED})`, before: [...before], after: [...rest] });
+  return next;
+}
+
+/**
+ * Records what the person chose for one piece of the TRD that a template's headings have no place for: "end" (under "Additional content"),
+ * "nearest" (under the nearest heading) or "out" (left out of the Word file). Kept per template and per piece, so the question is not asked
+ * again. "end" is also kept in `addedBack` (as it has always been) so every reader of that list still sees it; any other choice takes the piece
+ * out of that list. `null` clears the choice (the piece has no choice again). Changing or clearing a choice is logged with the reason.
+ */
+export function setTrdUnplacedChoice(project: Project, id: string, templateId: string, unitId: string, choice: UnplacedChoice | null, reason: string, actor: Actor): Project {
+  const unit = text(unitId);
+  if (!unit || !text(templateId)) throw new TrdError("Choose which content and which template this is for.");
+  const next = structuredClone(project);
+  const d = docOf(next, id);
+  const before = d.unplacedChoices?.[templateId]?.[unit] ?? (d.addedBack?.includes(unit) ? "end" : null);
+  if (before === choice) return project;
+  const all = { ...(d.unplacedChoices ?? {}) };
+  const mine = { ...(all[templateId] ?? {}) };
+  if (choice) mine[unit] = choice;
+  else delete mine[unit];
+  if (Object.keys(mine).length) all[templateId] = mine;
+  else delete all[templateId];
+  if (Object.keys(all).length) d.unplacedChoices = all;
+  else delete d.unplacedChoices;
+  const back = (d.addedBack ?? []).filter((u) => u !== unit);
+  if (choice === "end") back.push(unit);
+  if (back.length) d.addedBack = back;
+  else delete d.addedBack;
+  assertValid(d);
+  d.updatedAt = actor.at;
+  const why = before && before !== choice ? ` (${text(reason) || NO_REASON_RECORDED})` : "";
+  log(next, actor, { action: "trd_unplaced_choice_set", path: `trd.${id}.unplacedChoices.${templateId}.${unit}`, detail: `TRD ${id}: "${unit}" with no heading in the template: ${choice ?? "no choice"}${why}`, before, after: choice });
   return next;
 }
 
@@ -824,6 +857,8 @@ export interface TrdHeadingContext {
   headings: readonly MatchHeading[];
   mapping: TrdMapping | undefined;
   unitIds: readonly string[];
+  /** What was chosen for the pieces with no heading (this template, this TRD). */
+  unplaced?: UnplacedChoices;
 }
 
 export interface TrdItemCheck {
@@ -874,7 +909,7 @@ export function trdOpenItems(d: TrdDocument, ctx?: TrdHeadingContext): TrdOpenIt
   // A TRD that follows the headings of a template: every heading left "[To be completed.]" is one more open item (product owner, 2026-11-11).
   // After the TRD's own items so their order, and every caller without a template, is unchanged.
   if (ctx) {
-    for (const h of trdHeadingsToComplete({ headings: ctx.headings, mapping: ctx.mapping, unitIds: ctx.unitIds, headingTexts: d.headingTexts, addedBack: d.addedBack })) {
+    for (const h of trdHeadingsToComplete({ headings: ctx.headings, mapping: ctx.mapping, unitIds: ctx.unitIds, headingTexts: d.headingTexts, addedBack: d.addedBack, ...(ctx.unplaced ? { unplaced: ctx.unplaced } : {}) })) {
       out.push({ where: h.title, kind: "heading_empty", text: HEADING_EMPTY_TEXT, headingIndex: h.headingIndex });
     }
   }

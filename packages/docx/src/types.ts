@@ -47,6 +47,8 @@ export interface ImportedTemplate {
   /** Hex SHA-256 of `bytes`. */
   storedSha256: string;
   analysis: TemplateAnalysis;
+  /** The version the Word file states in its own properties (cp:version); absent when it states none. Never a default. */
+  documentVersion?: string;
 }
 
 export interface ToolBlock {
@@ -90,12 +92,16 @@ export interface TrdRenderInput {
   headingTexts?: { headingIndex: number; headingText: string; text: string }[];
   /** Unit ids the person chose to add at the end because the template has no heading for them. */
   addedBack?: string[];
+  /** What the person chose for each piece the template has no heading for: "end", "nearest" or "out" (see the engine's unplaced.ts). No entry = no choice. */
+  unplaced?: Record<string, "end" | "nearest" | "out">;
 }
 
 export interface RenderDocxInput {
   doc: DocModel;
   /** Draws the figure pages as pictures. Without it (or if it fails) a figure is its caption and text description, with a warning. */
   rasteriser?: FigureRasteriser;
+  /** The gap assessment's "A template's headings": what the person chose for each block the template has no heading for (block id to "end", "nearest" or "out"). */
+  unplaced?: Record<string, "end" | "nearest" | "out">;
   /** Needed only for a tagged template (mode "tags"); the built-in look and the other template modes ignore it. */
   tagData?: import("./tags").TagData | import("./tags").DocumentTagData | import("./tags").SamplingTagData;
   mode: TemplateMode;
@@ -121,7 +127,10 @@ export interface RenderDocxResult {
   templateRecord: TemplateRecord;
   warnings: string[];
   /** Titles of tool blocks left out because the user chose "omit". */
+  /** Content the person chose to leave out (only these are "left out by choice" in the file). */
   omittedBlocks: string[];
+  /** Content with no heading and no choice made for it (the app asks first, so this is only for files made without that question). */
+  notChosenBlocks: string[];
   /** Headings of the template left with "[To be completed.]" because no content, written text or template text was there. Counted as open items. TRD only. */
   toComplete: string[];
 }
