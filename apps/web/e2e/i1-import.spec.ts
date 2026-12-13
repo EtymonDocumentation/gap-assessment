@@ -186,7 +186,7 @@ test("file rules: old Word formats and unreadable files get a plain message", as
   await expect(page.getByTestId("trd-upload-message")).toContainText("The PDF could not be read. It may be damaged.");
   await expect(page.getByTestId("trd-upload-blank-form")).toBeVisible();
   await upload(page, "trd-upload", "broken.docx", Buffer.from("not a zip"));
-  await expect(page.getByTestId("trd-upload-message")).toContainText("not a valid Word document");
+  await expect(page.getByTestId("trd-upload-message")).toContainText("not a valid Word file");
 });
 
 test("Home offers the upload and the blank form", async ({ page }) => {

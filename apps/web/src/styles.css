@@ -6396,3 +6396,18 @@ button.imap-tile:hover { background: var(--accent-soft); }
 .plan-setup[open] > summary {
   margin-bottom: var(--space-stack-lg, 1rem);
 }
+/* Upload review (EOU3-A): what was found and what was not read, side by side on a wide screen, stacked on a phone. */
+.import-found-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-stack-lg);
+}
+.import-found-grid h3 {
+  margin: 0 0 0.3rem;
+}
+.import-summary-bar {
+  border-left: 4px solid var(--accent, currentColor);
+}
+.import-summary-bar p {
+  margin: 0;
+}

@@ -41,6 +41,9 @@ interface ColSpec {
 
 const MAX_NOT_USED_PARAS = 12;
 
+/** Header texts of a column that numbers the rows with the document's own IDs ("ID", "No.", "Sample ID"). */
+const ID_HEADERS = new Set(["id", "no", "no.", "nr", "nr.", "#", "sample id", "sample no", "sample no.", "sample #", "point", "point id", "point no", "point no.", "sampling point", "sampling point id", "sampling point no", "sampling point no.", "sp id", "sp no"]);
+
 function stepPhrases(ctx: SamplingMatchContext): { label: string; toks: string[] }[] {
   const out: { label: string; toks: string[] }[] = [];
   const all = [...ctx.steps, { key: "finished_product", label: "Finished product" }];
@@ -162,6 +165,9 @@ export function samplingSessionFromOther(read: UploadRead, ctx: SamplingMatchCon
     const label = `Table ${tableNo}${where ? ` under "${where}"` : ""}`;
     const byKind = new Map(head.cols.map((c) => [c.kind, c]));
     const mapped = new Set(head.cols.map((c) => c.col));
+    // The document's own row IDs (S1, S2 ...): they name the rows on the review, so the person finds the row in the document by them.
+    const idCol = grid[head.row]!.findIndex((cell, col) => !mapped.has(col) && ID_HEADERS.has(norm(cell.text).toLowerCase()));
+    if (idCol >= 0) mapped.add(idCol);
     // Columns of the table that mean nothing to the reader are listed, not dropped silently.
     const seenHeader = new Set<string>();
     grid[head.row]!.forEach((cell, col) => {
@@ -189,8 +195,10 @@ export function samplingSessionFromOther(read: UploadRead, ctx: SamplingMatchCon
       if (head.cols.every((c) => !cells[c.col]?.text || norm(cells[c.col]!.text).toLowerCase() === norm(c.header).toLowerCase())) continue;
       n++;
       tableRows++;
-      const rowLabel = `Row ${n}`;
-      s.rows.push({ n, label: rowLabel, where: `${label}, line ${r - head.row}` });
+      const docId = idCol >= 0 ? clip(cells[idCol]?.text ?? "", 24) : "";
+      // Two rows with the same ID (a repeated table) keep their row number so each is still told apart.
+      const rowLabel = docId ? (s.rows.some((x) => x.label === docId) ? `${docId} (row ${n})` : docId) : `Row ${n}`;
+      s.rows.push({ n, label: rowLabel, ...(docId ? { docId } : {}), where: `${label}, line ${r - head.row}` });
       const set = (k: SamplingColumn, value: string, source: string, cellAt?: GridCell, note?: string, dropped?: string) => {
         const f = emptyField(n, k, SAMPLING_COLUMN_LABEL[k], `${label}, line ${r - head.row}: ${SAMPLING_COLUMN_LABEL[k]} not found in the document`) as SamplingField;
         f.table = bi;
@@ -225,7 +233,7 @@ export function samplingSessionFromOther(read: UploadRead, ctx: SamplingMatchCon
         stepSrc = context.label ? `from the heading "${clip(context.text, 60)}"` : `from the heading "${clip(context.text, 60)}" (not a step name of the catalogue, it would be a step of your own)`;
       }
       const stepKnown = !!stepVal && (stepCell ? !!matchStepName(stepCell, ctx) : !!context?.label);
-      set("step", stepVal, stepSrc || "", at("step"), undefined, stepVal && !stepKnown ? "no process step of this project is called this" : undefined);
+      set("step", stepVal, stepSrc || "", at("step"), undefined, stepVal && !stepKnown ? "no process step of this project is called this. If you type it in as it is, the plan gets a new process step with this name, marked \"Added from your upload\"" : undefined);
 
       // attribute (a document with only a test column: the test is what is being measured)
       const attr = cellText("attribute");

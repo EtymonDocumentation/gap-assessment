@@ -156,7 +156,7 @@ export class Pkg {
     try {
       zip = new PizZip(bytes);
     } catch {
-      throw new TemplateError("The file is not a valid Word document (it could not be opened as a zip package). Open it in Word, save it again as a .docx, and upload that copy.");
+      throw new TemplateError("This is not a valid Word file. Open it in Word, save it again as a .docx, and upload that copy.");
     }
     const names = Object.keys(zip.files);
     if (names.length > MAX_ENTRIES) throw new TemplateError(`The file contains more than ${MAX_ENTRIES} parts, which is far more than a normal Word document. It was not opened.`);

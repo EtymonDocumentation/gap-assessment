@@ -790,7 +790,8 @@ export function buildSamplingPlanDocument(
         ["Plan last changed", plan.updatedAt.replace("T", " ").slice(0, 16) + " UTC"],
       ],
     },
-    { type: "note", text: "This document uses the built-in style only. A customer template is not applied to the sampling plan." },
+    // One sentence that is true for every download of the same document model: the built-in look unless a template's look is chosen when it is downloaded.
+    { type: "note", text: "The look of this document (fonts, styles, header and footer) is the built-in style, or the look of the template chosen when it was downloaded. The wording is the same either way." },
   ]);
 
   return {

@@ -113,7 +113,7 @@ export function SamplingUploadButton({ className = "btn primary", testId = "samp
         ref={input}
         type="file"
         className="visually-hidden"
-        accept=".docx,.docm,.pdf,.doc,.rtf,.odt"
+        accept=".docx,.pdf"
         aria-label="Choose a sampling plan file to upload (.docx or PDF, up to 25 MB)"
         tabIndex={-1}
         onChange={(e) => void onFile(e.target.files?.[0])}

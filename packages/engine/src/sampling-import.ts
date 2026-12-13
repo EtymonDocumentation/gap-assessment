@@ -7,8 +7,10 @@ import {
   UNIT_OP_NONE,
   type Actor,
   type ChangeEvent,
+  type PlanParty,
   type PlanStep,
   type Project,
+  type SamplingBatch,
   type SamplingPlan,
   type SamplingPoint,
   type SamplingType,
@@ -19,7 +21,7 @@ import type { ContentBundle } from "./content";
 import type { DocModel } from "./document";
 import { cellKey, filledControl, linkCells, majorVersion, norm, sameSeq, toks, type Confidence, type ImportCounts, type UploadRead, type ViewBlock, type WordTable } from "./import-shared";
 import { documentFingerprint } from "./review";
-import { addPoint, addStep, catalogInsertIndex, createPlan, projectScopeSteps, SamplingError, updatePoint, type PointPatch } from "./sampling";
+import { addBatch, addPoint, addStep, catalogInsertIndex, createPlan, projectScopeSteps, SamplingError, setParties, updatePlan, updatePoint, type PointPatch } from "./sampling";
 import { unitOpLabels } from "./sampling-document";
 import type { SamplingImportSynonyms } from "./sampling-synonyms";
 import { readValue } from "./trd-value";
@@ -299,8 +301,10 @@ export interface SamplingRow {
   n: number;
   /** The point of the file's plan this row came from (levels 1 and 2). */
   pointId?: string;
-  /** A short name for the row on the screen ("SP-003", "Row 4"). */
+  /** A short name for the row on the screen: the document's own ID ("SP-003", "S2"), else "Row 4". */
   label: string;
+  /** Level 3: the ID the document itself gives the row (its first ID column), when it has one. */
+  docId?: string;
   /** Where in the document, in words (level 3). */
   where?: string;
   /** Set on a row that is an AI suggestion (example reading only): every passage the point rests on, where they are, and a short plain reason. */
@@ -327,6 +331,83 @@ export interface SamplingImportSession {
   matchedTables?: { block: number; label: string }[];
   /** Set when the session is the example sampling plan with the pre-recorded AI reading laid over the fixed rules (job AI2). */
   aiExample?: boolean;
+  /** Level 1: the parts of the plan besides its points that the file carries and that can be taken (batches, rationale, parties). One decision each. */
+  extras?: SamplingExtra[];
+}
+
+/**
+ * A part of a plan that is not a sampling point: one batch, the reason for the number of batches, or one responsible party. Only our own
+ * Word export carries them (level 1). Each is accepted on its own, like a value, and is counted as one value.
+ */
+export interface SamplingExtra {
+  id: string;
+  kind: "batch" | "rationale" | "party";
+  /** "Batch B-001", "Why this number of batches", "Responsible party 2". */
+  label: string;
+  /** The text shown on the review ("PPQ batch 1, 5000 vials"). */
+  text: string;
+  /** Where in the file it was found, in words (the change log keeps it as evidence). */
+  source: string;
+  batch?: SamplingBatch;
+  party?: PlanParty;
+}
+
+export const SAMPLING_RATIONALE_ID = "sampling.rationale";
+export const batchExtraId = (b: SamplingBatch) => `sampling.batch.${b.id}`;
+export const partyExtraId = (i: number) => `sampling.party.${i + 1}`;
+
+const PARTY_WORD: Record<string, string> = { sponsor: "Sponsor", cmo: "CMO", testing_lab: "Testing laboratory" };
+const batchText = (b: SamplingBatch): string => [b.label, b.batchSize !== undefined ? `${b.batchSize}${b.batchSizeUnit ? ` ${b.batchSizeUnit}` : ""}` : "", b.plannedLotSizeUnits ? `${b.plannedLotSizeUnits} units` : "", b.notes ?? ""].filter(Boolean).join(", ");
+const partyText = (p: PlanParty): string => [p.name, p.role, p.department, `(${PARTY_WORD[p.party] ?? p.party})`].filter(Boolean).join(", ");
+
+/** The batches, the rationale and the parties of a plan, as separate things to accept. Empty ones are not offered (nothing to take). */
+export function extrasOfPlan(plan: SamplingPlan, from: string): SamplingExtra[] {
+  const out: SamplingExtra[] = [];
+  for (const b of plan.batches) out.push({ id: batchExtraId(b), kind: "batch", label: `Batch ${b.id}`, text: batchText(b), source: `${from}: batch ${b.id}`, batch: b });
+  if (plan.batchRationale.trim()) out.push({ id: SAMPLING_RATIONALE_ID, kind: "rationale", label: "Why this number of batches", text: plan.batchRationale.trim(), source: `${from}: why this number of batches` });
+  plan.parties.forEach((p, i) => out.push({ id: partyExtraId(i), kind: "party", label: `Responsible party ${i + 1}`, text: partyText(p), source: `${from}: responsible party ${i + 1}`, party: p }));
+  return out;
+}
+
+/** What the file gave and what was left out, in plain words and with counts: shown before the review so nothing is lost without a word. */
+export interface SamplingFileSummary {
+  found: string[];
+  notRead: string[];
+}
+
+export function samplingFileSummary(s: SamplingImportSession): SamplingFileSummary {
+  const n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
+  const rows = s.rows.filter((r) => !r.ai).length;
+  const found: string[] = [];
+  const notRead: string[] = [];
+  if (s.title.value) found.push(`The plan title: ${s.title.value}`);
+  found.push(n(rows, "sampling point", "sampling points"));
+  if (s.level === 1 && s.record) {
+    const r = s.record.record;
+    const extras = s.extras ?? [];
+    found.push(n(extras.filter((e) => e.kind === "batch").length, "batch", "batches"));
+    found.push(extras.some((e) => e.kind === "rationale") ? "The reason for the number of batches" : "No reason for the number of batches is written in the plan");
+    found.push(n(extras.filter((e) => e.kind === "party").length, "responsible party", "responsible parties"));
+    const stepsUsed = new Set(Object.values(s.record.pointSteps).filter(Boolean)).size;
+    if (stepsUsed) found.push(`${n(stepsUsed, "process step", "process steps")} used by the points`);
+    if (rows) notRead.push(`Other details of the ${n(rows, "point", "points")}: sample sizes, which batches each is taken from, and the reasons`);
+    if (r.steps.length) notRead.push(`The plan's own list of ${n(r.steps.length, "process step", "process steps")} and where the points sit on the flow (a point is placed on a step by its name)`);
+    const design = r.design && Object.values(r.design).some((v) => v !== undefined && v !== "" && !(typeof v === "object" && Object.keys(v as object).length === 0));
+    if (design) notRead.push("The PPQ design decisions (bracketing, rework, engineering batch, freeze rule)");
+    if (r.readiness?.length) notRead.push(n(r.readiness.length, "entry of the readiness checklist", "entries of the readiness checklist"));
+    if (r.designReview) notRead.push("The answers to the design review questions");
+    if (r.agencyRequests.length) notRead.push(n(r.agencyRequests.length, "agency request", "agency requests"));
+    if (r.subsections.length) notRead.push(n(r.subsections.length, "own subsection", "own subsections"));
+    const fig = (r.holds?.length ?? 0) + (r.timeTargets?.length ?? 0) + (r.subProcesses?.length ?? 0);
+    if (fig) notRead.push(`${n(fig, "flow figure item", "flow figure items")} (holds, time targets, sub-processes)`);
+    if (r.notes?.trim()) notRead.push("The plan notes");
+  } else if (s.level === 2) {
+    notRead.push("Batches, the reason for the number of batches and the responsible parties (the form has no place for them)");
+  } else {
+    notRead.push("Batches, the reason for the number of batches and the responsible parties (a document in another layout is read for its sampling points only)");
+    if (s.notUsed.length) notRead.push(`${n(s.notUsed.length, "passage or table", "passages and tables")} listed under "Not used yet"`);
+  }
+  return { found, notRead };
 }
 
 export const emptyField = (row: number, column: SamplingColumn | "title", label: string, source: string): SamplingField => ({
@@ -500,12 +581,13 @@ export function samplingSessionFromData(read: UploadRead, syn?: SamplingImportSy
     fieldCells: {},
     blocks: read.blocks,
     notUsed: [],
-    readAs: "A Word file made by this tool, read exactly from the data stored in it, then compared with the tables you can see.",
+    readAs: "A Word file made by this tool. The six values of each sampling point (step, attribute, test, amount, timing, type), the batches, the reason for the number of batches and the responsible parties were read exactly from the data stored in it, and the points tables were compared with what you can see. Everything else it holds is not read, and is listed under \"Not read from your file\".",
     record: env,
   };
   const from = "The data stored in the Word file";
   Object.assign(s.title, { value: plan.title, confidence: plan.title ? ("exact" as const) : ("not_found" as const), source: `${from}: plan title` });
   s.fields.push(s.title);
+  s.extras = extrasOfPlan(plan, from);
   const labels = new Map<string, string>();
   const cmp = compareSamplingTables(env, read.tables);
   plan.points.forEach((p, i) => {
@@ -571,6 +653,9 @@ export function samplingCounts(s: SamplingImportSession, decisions: SamplingDeci
       if (f.confidence === "not_found") notFound++;
     }
   }
+  // A batch, the reason for the number of batches or a responsible party counts as one value, like a cell.
+  for (const e of s.extras ?? []) if (decisions[e.id]?.value) taken++;
+  else open++;
   return { taken, open, notFound, changed: s.fields.filter((f) => f.change).length };
 }
 
@@ -583,17 +668,47 @@ export interface SamplingCurrent {
 
 /** The step the plan has for a point, or the catalogue step it would resolve to: used to tell which existing point a row is about. */
 export function findTargetPoint(plan: SamplingPlan, s: SamplingImportSession, row: SamplingRow, labels: ReadonlyMap<string, string>, projectId?: string): SamplingPoint | undefined {
+  const m = suggestMatch(plan, s, row, labels, projectId);
+  return m.pointId ? plan.points.find((p) => p.id === m.pointId) : undefined;
+}
+
+/**
+ * One uploaded row against the plan being updated: the point it probably is (or a new point) and why, in words. This is only a SUGGESTION;
+ * a row is matched only after the person confirms it, so nothing is changed or made by a guess.
+ */
+export interface SamplingMatchSuggestion {
+  /** The existing point, or undefined for "New point". */
+  pointId?: string;
+  why: string;
+  /** Several points of the plan fit equally well, so no match is suggested (the person has to choose). */
+  ambiguous?: boolean;
+}
+
+/** What the person decided for each row: a point of the plan (its ID) or "new". A row with no entry is not decided yet and is left out. */
+export type SamplingMatches = Record<number, string>;
+export const MATCH_NEW = "new";
+
+export const HOW_MATCHING_WORKS = "Each row of your file is matched to a point of the plan by its ID when the file is this plan's own export, and otherwise by the same process step and the same thing tested. A match is only a suggestion: confirm it, choose another point, or choose New point.";
+
+export function suggestMatch(plan: SamplingPlan, s: SamplingImportSession, row: SamplingRow, labels: ReadonlyMap<string, string>, projectId?: string): SamplingMatchSuggestion {
   // A point id means something only inside the plan the file was made from.
   if (row.pointId && s.record && s.record.projectId === projectId && s.record.record.id === plan.id) {
     const p = plan.points.find((x) => x.id === row.pointId);
-    if (p) return p;
+    if (p) return { pointId: p.id, why: `same ID ${p.id}` };
+    return { why: `${row.pointId} is not in ${plan.id} any more` };
   }
   const value = (c: SamplingColumn) => s.fields.find((f) => f.row === row.n && f.column === c)?.value ?? "";
+  // A document that numbers its points with the IDs of this plan ("SP-004").
+  const own = norm(row.docId ?? "").toLowerCase();
+  const byId = own ? plan.points.find((p) => p.id.toLowerCase() === own) : undefined;
+  if (byId) return { pointId: byId.id, why: `same ID ${byId.id}` };
   const attr = norm(value("attribute")).toLowerCase();
-  if (!attr) return undefined;
+  if (!attr) return { why: "the file does not say what is tested" };
   const step = norm(value("step")).toLowerCase();
   const hits = plan.points.filter((p) => norm(p.attribute).toLowerCase() === attr && (!step || !stepLabelOf(plan, p, labels) || norm(stepLabelOf(plan, p, labels)).toLowerCase() === step));
-  return hits.length === 1 ? hits[0] : undefined;
+  if (hits.length === 1) return { pointId: hits[0]!.id, why: step && stepLabelOf(plan, hits[0]!, labels) ? "same process step and same thing tested" : "same thing tested" };
+  if (hits.length > 1) return { why: `${hits.length} points of the plan look alike (same thing tested), so none is suggested`, ambiguous: true };
+  return { why: "no point of the plan has the same ID, or the same step and thing tested" };
 }
 
 export function currentPointText(plan: SamplingPlan, point: SamplingPoint | undefined, column: SamplingColumn, labels: ReadonlyMap<string, string>): SamplingCurrent {
@@ -610,6 +725,8 @@ export interface SamplingApplyOptions {
   target: SamplingTarget;
   content: ContentBundle;
   syn?: SamplingImportSynonyms;
+  /** Update only: which point of the plan each row is, as the person confirmed it. A row with no entry is left out (nothing is guessed). */
+  matches?: SamplingMatches;
 }
 
 export interface SamplingApplyResult {
@@ -619,12 +736,21 @@ export interface SamplingApplyResult {
   warnings: string[];
   added: number;
   updated: number;
+  /** Values taken that the plan already had word for word (nothing to change). They are part of "taken". */
+  same: number;
+  /** Process steps made for the upload because the plan had no step of that name. */
+  stepsAdded: string[];
+  /** Batches, reason for the number of batches and responsible parties that went into the plan. */
+  extras: { batches: number; rationale: number; parties: number };
 }
+
+/** The note a process step made from an upload carries, so the person can see where it came from. */
+export const ADDED_STEP_NOTE = "Added from your upload";
 
 type StepTarget = { kind: "plan"; step: PlanStep } | { kind: "special"; uo: string } | { kind: "catalog"; uo: string; label: string } | { kind: "custom"; label: string };
 
 /** A step name against the plan, then the catalogue (and the two special values), else a step of the person's own. */
-function resolveStep(plan: SamplingPlan, labels: ReadonlyMap<string, string>, text: string): StepTarget {
+export function resolveStep(plan: SamplingPlan, labels: ReadonlyMap<string, string>, text: string): StepTarget {
   const t = norm(text).toLowerCase();
   const byLabel = plan.steps.find((x) => norm(x.label).toLowerCase() === t);
   if (byLabel) return { kind: "plan", step: byLabel };
@@ -636,6 +762,14 @@ function resolveStep(plan: SamplingPlan, labels: ReadonlyMap<string, string>, te
   }
   return { kind: "custom", label: norm(text) };
 }
+
+/** True when the step name is neither a step of the plan nor a step of the catalogue: accepting it makes a new step of the plan. */
+export const isNewStepName = (plan: SamplingPlan | undefined, labels: ReadonlyMap<string, string>, text: string): boolean => {
+  if (!norm(text)) return false;
+  if (plan) return resolveStep(plan, labels, text).kind === "custom";
+  const n = norm(text).toLowerCase();
+  return ![...labels].some(([uo, label]) => norm(label).toLowerCase() === n || uo.toLowerCase() === n);
+};
 
 const asPatch = (column: SamplingColumn, text: string, syn?: SamplingImportSynonyms): PointPatch => {
   switch (column) {
@@ -666,6 +800,9 @@ export function applySamplingImport(project: Project, s: SamplingImportSession, 
   let planId: string;
   let added = 0;
   let updated = 0;
+  let same = 0;
+  const stepsAdded: string[] = [];
+  const extrasDone = { batches: 0, rationale: 0, parties: 0 };
   if (opts.target.kind === "new") {
     const title = opts.target.title.trim();
     if (!title) throw new SamplingImportError("Give the new plan a title.");
@@ -681,6 +818,17 @@ export function applySamplingImport(project: Project, s: SamplingImportSession, 
   let notPut = 0;
   const planNow = () => cur.sampling.plans.find((p) => p.id === planId)!;
   const isUpdate = opts.target.kind === "update";
+  const stepNote = `${ADDED_STEP_NOTE}: ${s.fileName}`;
+
+  /** The plan step a step name stands for. A name the plan does not have is ADDED to the plan's steps (with a note saying where it came from). */
+  const stepFor = (t: StepTarget): { step: PlanStep } | { uo: string } => {
+    if (t.kind === "plan") return { step: t.step };
+    if (t.kind === "special") return { uo: t.uo };
+    const r = t.kind === "catalog" ? addStep(cur, planId, { unitOp: t.uo, label: t.label, notes: stepNote }, actor, catalogInsertIndex(content, planNow().steps, t.uo)) : addStep(cur, planId, { label: t.label, notes: stepNote }, actor);
+    cur = r.project;
+    stepsAdded.push(t.label);
+    return { step: planNow().steps.find((x) => x.id === r.stepId)! };
+  };
 
   // The change log is the audit trail, so it lists a value only when it really went into the plan. A row can still be refused after its
   // values passed the format check (no step, a point that would not add), so the evidence of a row is kept apart and joins `evidence`
@@ -691,6 +839,7 @@ export function applySamplingImport(project: Project, s: SamplingImportSession, 
     const rowEvidence = new Map<SamplingColumn, { field: string; value: string; source: string }>();
     // The plan as it was before this row: a step added for a row whose point then fails to add must not stay behind as an empty step.
     const beforeRow = cur;
+    const stepsBefore = stepsAdded.length;
     for (const c of SAMPLING_COLUMNS) {
       const f = fieldOf(c);
       const v = decisions[f.id]?.value;
@@ -709,13 +858,28 @@ export function applySamplingImport(project: Project, s: SamplingImportSession, 
     let refused = 0;
     try {
       const plan = planNow();
-      const target = isUpdate ? findTargetPoint(plan, s, row, labels, project.meta.id) : undefined;
+      // Update: the person says which point each row is. A row nobody confirmed is not applied: nothing is changed or made by a guess.
+      const choice = isUpdate ? opts.matches?.[row.n] : undefined;
+      if (isUpdate && choice === undefined) {
+        warnings.push(`${row.label} was left out: you did not say which point of ${planId} it is, or that it is a new point.`);
+        refused = accepted.size;
+        continue;
+      }
+      const target = isUpdate && choice !== MATCH_NEW ? plan.points.find((p) => p.id === choice) : undefined;
+      if (isUpdate && choice !== MATCH_NEW && !target) {
+        warnings.push(`${row.label} was left out: ${choice} is not a point of ${planId}.`);
+        refused = accepted.size;
+        continue;
+      }
       if (target) {
         const patch: PointPatch = {};
         const now = pointTexts(plan, target, labels);
         for (const [c, text] of accepted) {
           if (c === "step") continue;
-          if (norm(now[c]).toLowerCase() === text.toLowerCase()) continue;
+          if (norm(now[c]).toLowerCase() === text.toLowerCase()) {
+            same++;
+            continue;
+          }
           if (c === "timing") {
             const t = timingFromText(text, syn);
             // The interval and the note of the old timing belong to the old wording; the note is kept, the interval is dropped with it.
@@ -723,13 +887,15 @@ export function applySamplingImport(project: Project, s: SamplingImportSession, 
           } else Object.assign(patch, asPatch(c, text, syn));
         }
         const stepText = accepted.get("step");
-        if (stepText && norm(now.step).toLowerCase() !== stepText.toLowerCase()) {
-          const t = resolveStep(plan, labels, stepText);
-          if (t.kind === "plan") patch.flow = { stepId: t.step.id };
+        if (stepText) {
+          if (norm(now.step).toLowerCase() === stepText.toLowerCase()) same++;
           else {
-            warnings.push(`${row.label}: the step "${stepText}" is not a step of ${planId}, so ${target.id} stays on its step.`);
-            rowEvidence.delete("step");
-            refused = 1;
+            const st = stepFor(resolveStep(plan, labels, stepText));
+            if ("step" in st) patch.flow = { stepId: st.step.id };
+            else {
+              patch.unitOp = st.uo;
+              patch.flow = undefined;
+            }
           }
         }
         if (Object.keys(patch).length === 0) continue;
@@ -745,17 +911,8 @@ export function applySamplingImport(project: Project, s: SamplingImportSession, 
         refused = accepted.size;
         continue;
       }
-      let t = resolveStep(plan, labels, stepText);
-      if (t.kind === "catalog") {
-        const r = addStep(cur, planId, { unitOp: t.uo, label: t.label }, actor, catalogInsertIndex(content, plan.steps, t.uo));
-        cur = r.project;
-        t = { kind: "plan", step: planNow().steps.find((x) => x.id === r.stepId)! };
-      } else if (t.kind === "custom") {
-        const r = addStep(cur, planId, { label: t.label }, actor);
-        cur = r.project;
-        t = { kind: "plan", step: planNow().steps.find((x) => x.id === r.stepId)! };
-      }
-      const draft = t.kind === "special" ? { unitOp: t.uo } : { unitOp: (t as { step: PlanStep }).step.unitOp ?? UNIT_OP_CUSTOM_STEP, flow: { stepId: (t as { step: PlanStep }).step.id } };
+      const st = stepFor(resolveStep(plan, labels, stepText));
+      const draft = "uo" in st ? { unitOp: st.uo } : { unitOp: st.step.unitOp ?? UNIT_OP_CUSTOM_STEP, flow: { stepId: st.step.id } };
       const typeText = accepted.get("type");
       const kind = typeText ? resolveSamplingType(typeText, syn) : undefined;
       const r = addPoint(cur, planId, { ...draft, ...(kind ? { type: kind } : {}), ...(accepted.has("attribute") ? { attribute: accepted.get("attribute")! } : {}) }, actor);
@@ -774,6 +931,7 @@ export function applySamplingImport(project: Project, s: SamplingImportSession, 
       if (e instanceof SamplingError) {
         // Back to the plan as it was before this row: no new step without its point, and no evidence for values that did not go in.
         cur = beforeRow;
+        stepsAdded.length = stepsBefore;
         refused = accepted.size;
         warnings.push(`${row.label} was not applied: ${e.message}`);
       } else throw e;
@@ -781,6 +939,43 @@ export function applySamplingImport(project: Project, s: SamplingImportSession, 
       notPut += refused;
     }
   }
+
+  // Batches, the reason for the number of batches and the responsible parties (level 1 only).
+  for (const e of s.extras ?? []) {
+    if (!decisions[e.id]?.value) continue;
+    try {
+      const plan = planNow();
+      if (e.kind === "batch") {
+        const b = e.batch!;
+        if (isUpdate && plan.batches.some((x) => norm(x.label).toLowerCase() === norm(b.label).toLowerCase())) {
+          same++;
+          continue;
+        }
+        cur = addBatch(cur, planId, { label: b.label, ...(b.plannedLotSizeUnits !== undefined ? { plannedLotSizeUnits: b.plannedLotSizeUnits } : {}), ...(b.batchSize !== undefined ? { batchSize: b.batchSize } : {}), ...(b.batchSizeUnit ? { batchSizeUnit: b.batchSizeUnit } : {}), ...(b.notes ? { notes: b.notes } : {}) }, actor).project;
+        extrasDone.batches++;
+      } else if (e.kind === "rationale") {
+        if (plan.batchRationale.trim() === e.text) {
+          same++;
+          continue;
+        }
+        cur = updatePlan(cur, planId, { batchRationale: e.text }, actor);
+        extrasDone.rationale++;
+      } else {
+        if (plan.parties.some((x) => JSON.stringify(x) === JSON.stringify(e.party))) {
+          same++;
+          continue;
+        }
+        cur = setParties(cur, planId, [...plan.parties, e.party!], actor);
+        extrasDone.parties++;
+      }
+      evidence.push({ field: e.label, value: e.text, source: e.source });
+    } catch (err) {
+      if (!(err instanceof SamplingError)) throw err;
+      warnings.push(`${e.label} was not put in: ${err.message}`);
+      notPut++;
+    }
+  }
+
   const log = (ev: Omit<ChangeEvent, "at" | "by">) => cur.changeLog.push({ at: actor.at, by: actor.name, ...ev });
   cur = structuredClone(cur);
   // What was accepted on the review screen is not always what went in: a value that failed the check, or a row that was refused, stays
@@ -788,11 +983,16 @@ export function applySamplingImport(project: Project, s: SamplingImportSession, 
   const put = Math.max(0, Math.min(counts.taken, counts.taken - notPut));
   const done: ImportCounts = { ...counts, taken: put, open: counts.open + (counts.taken - put) };
   const sumText = `${done.taken} ${done.taken === 1 ? "value" : "values"} taken`;
+  const more = [
+    extrasDone.batches ? `${extrasDone.batches} ${extrasDone.batches === 1 ? "batch" : "batches"}` : "",
+    extrasDone.rationale ? "the reason for the number of batches" : "",
+    extrasDone.parties ? `${extrasDone.parties} responsible ${extrasDone.parties === 1 ? "party" : "parties"}` : "",
+  ].filter(Boolean);
   log({
     action: "sampling_import",
     path: `sampling.${planId}`,
-    detail: `Imported from ${s.fileName}: ${sumText}; ${added} ${added === 1 ? "point" : "points"} added, ${updated} updated${isUpdate ? ` (update of ${planId})` : ` (new plan ${planId})`}.`,
-    after: { file: s.fileName, level: s.level, counts: done, added, updated, evidence, warnings },
+    detail: `Imported from ${s.fileName}: ${sumText}; ${updated} ${updated === 1 ? "point" : "points"} updated, ${added} ${added === 1 ? "point" : "points"} added${more.length ? `, also ${more.join(", ")}` : ""}${stepsAdded.length ? `; process steps added from the upload: ${stepsAdded.join(", ")}` : ""}${isUpdate ? ` (update of ${planId})` : ` (new plan ${planId})`}.`,
+    after: { file: s.fileName, level: s.level, counts: done, added, updated, same, stepsAdded, extras: extrasDone, evidence, warnings },
   });
-  return { project: cur, planId, counts: done, warnings, added, updated };
+  return { project: cur, planId, counts: done, warnings, added, updated, same, stepsAdded, extras: extrasDone };
 }

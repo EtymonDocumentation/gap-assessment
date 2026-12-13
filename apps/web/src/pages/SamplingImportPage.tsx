@@ -7,20 +7,27 @@ import {
   checkSamplingValue,
   CONFIDENCE_LABEL,
   currentPointText,
-  findTargetPoint,
+  ADDED_STEP_NOTE,
+  HOW_MATCHING_WORKS,
   importSummaryText,
+  isNewStepName,
+  MATCH_NEW,
   SAMPLING_COLUMN_LABEL,
   SAMPLING_COLUMNS,
   SamplingImportError,
   samplingAiCounts,
   samplingAiCountText,
   samplingCounts,
+  samplingFileSummary,
   stepNamesFor,
+  suggestMatch,
   unitOpLabels,
   type SamplingColumn,
   type SamplingDecisions,
   type SamplingField,
+  type SamplingExtra,
   type SamplingImportSession,
+  type SamplingMatches,
   type SamplingRow,
 } from "@gap/engine";
 import { SAMPLING_TYPES } from "@gap/process-model";
@@ -51,6 +58,8 @@ interface Done {
   planId: string;
   text: string;
   detail: string;
+  /** More result lines (batches, parties, steps added from the upload, values the plan had already). */
+  more: string[];
   warnings: string[];
   copy: string;
 }
@@ -93,10 +102,12 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
   const [error, setError] = useState("");
   const [done, setDone] = useState<Done | null>(null);
   const [bulk, setBulk] = useState("");
+  // Update only: which point of the plan each uploaded row is, as the person confirmed it (a point ID or "new"). Nothing is guessed for them.
+  const [matches, setMatches] = useState<SamplingMatches>({});
   // AI points the person rejected (example reading only). Not a decision: a rejected field has no value, so the point is not added.
   const [rejected, setRejected] = useState<ReadonlySet<string>>(new Set());
-  // On a wide screen the document sits beside the rows. On a phone it is long, so it starts closed below them.
-  const [docOpen, setDocOpen] = useState(() => typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 1000px)").matches);
+  // The document as read is long and is only needed to check a value, so it starts closed on every screen: what needs a decision comes first.
+  const [docOpen, setDocOpen] = useState(false);
   const docPane = useRef<HTMLDivElement>(null);
 
   const updating = target !== "" && target !== "new" ? plans.find((p) => p.id === target) : undefined;
@@ -106,19 +117,52 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
   const stepNames = useMemo(() => stepNamesFor(content, project, updating), [content, project, updating]);
   const fieldsOf = (n: number) => SAMPLING_COLUMNS.map((c) => session.fields.find((f) => f.row === n && f.column === c)!);
 
-  /** What the plan says now for a field (update mode): the target point's value. */
+  const extras = session.extras ?? [];
+  const fileRows = session.rows.filter((r) => !r.ai);
+  const fileSummary = useMemo(() => samplingFileSummary(session), [session]);
+  /** The suggested match of an uploaded row (update mode): shown, never applied until the person confirms it. */
+  const suggestionOf = (n: number) => (updating ? suggestMatch(updating, session, session.rows.find((r) => r.n === n)!, labels, project.meta.id) : undefined);
+  /** The point of the plan the person confirmed for a row, if it is one (not "New point", not undecided). */
+  const matchedPoint = (n: number) => (updating && matches[n] && matches[n] !== MATCH_NEW ? updating.points.find((p) => p.id === matches[n]) : undefined);
+  const unmatchedRows = updating ? fileRows.filter((r) => !matches[r.n]) : [];
+  /** A row can have its values accepted once it is matched (update mode); a new plan has no matching to do. */
+  const rowReady = (n: number) => !updating || !!matches[n];
+  const chooseMatch = (n: number, value: string) =>
+    setMatches((m) => {
+      const x = { ...m };
+      if (value) x[n] = value;
+      else delete x[n];
+      return x;
+    });
+  /** A row with several equally good points has no suggestion: the person has to choose it. */
+  const suggestible = unmatchedRows.filter((r) => !suggestionOf(r.n)?.ambiguous);
+  const acceptSuggestions = () => {
+    setMatches((m) => {
+      const x = { ...m };
+      for (const r of suggestible) x[r.n] = suggestionOf(r.n)?.pointId ?? MATCH_NEW;
+      return x;
+    });
+    setBulk(`${suggestible.length} ${suggestible.length === 1 ? "match" : "matches"} confirmed as suggested.`);
+  };
+
+  /** What the plan says now for a field (update mode): the point the person matched the row to. */
   const nowOf = (f: SamplingField) => {
     if (!updating || f.column === "title") return undefined;
-    const row = session.rows.find((r) => r.n === f.row)!;
-    return currentPointText(updating, findTargetPoint(updating, session, row, labels, project.meta.id), f.column, labels);
+    return currentPointText(updating, matchedPoint(f.row), f.column, labels);
   };
-  /** A suggestion can be taken in bulk when it is readable, not decided yet, and (update mode) would not replace something the plan already says. */
+  /** A suggestion can be taken in bulk when it is readable, not decided yet, the row is matched (update), and it would not replace something the plan already says. */
   const bulkable = (f: SamplingField, kinds: ("exact" | "matched")[]): boolean => {
     if (decisions[f.id] || f.change || f.unreadable || f.value === "" || !kinds.includes(f.confidence as "exact" | "matched")) return false;
+    if (f.column !== "title" && !rowReady(f.row)) return false;
     const now = nowOf(f);
     return !now || !now.exists || now.text === "" ;
   };
-  const exactCount = session.fields.filter((f) => bulkable(f, ["exact"])).length;
+  const openExtras = extras.filter((e) => !decisions[e.id]);
+  const exactFields = session.fields.filter((f) => bulkable(f, ["exact"]));
+  const exactCount = exactFields.length + (session.level === 1 ? openExtras.length : 0);
+  /** What is found but cannot be taken in one press (it needs a look), so the count of values found and the count of the button agree in words. */
+  const foundOpen = session.fields.filter((f) => !decisions[f.id] && !f.change && f.value !== "").length;
+  const pressable = session.level === 3 ? session.fields.filter((f) => bulkable(f, ["matched"])).length : exactFields.length;
   const matchedIn = (block: number) => session.fields.filter((f) => f.table === block && bulkable(f, ["matched"]));
 
   const unreject = (ids: string[]) =>
@@ -162,6 +206,22 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
     });
   };
   const take = (fs: SamplingField[]) => setDecisions((d) => ({ ...d, ...Object.fromEntries(fs.map((f) => [f.id, { value: f.value }])) }));
+  const takeExtras = (es: SamplingExtra[]) => setDecisions((d) => ({ ...d, ...Object.fromEntries(es.map((e) => [e.id, { value: e.text }])) }));
+  /** "Accept all exact": the values, the batches, the reason and the parties, and the title (also written into the title box, so it is not left empty). */
+  function acceptAllExact() {
+    const fs = exactFields;
+    take(fs);
+    if (session.level === 1) takeExtras(openExtras);
+    const t = fs.find((f) => f.column === "title");
+    if (t && !title.trim()) setTitle(t.value);
+    const n = fs.length + (session.level === 1 ? openExtras.length : 0);
+    setBulk(`${n} exact ${n === 1 ? "value" : "values"} accepted.`);
+  }
+  function goToEnd() {
+    const el = document.getElementById("import-make-h");
+    el?.scrollIntoView({ block: "start" });
+    el?.focus();
+  }
 
   function saveEdit() {
     if (!editing) return;
@@ -215,7 +275,7 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
     let result: ReturnType<typeof applySamplingImport> | undefined;
     const err = update((p, actor) => {
       try {
-        result = applySamplingImport(p, session, decisions, { actor, content, syn: samplingImportSynonyms, target: target === "new" ? { kind: "new", title: newTitle } : { kind: "update", planId: target } });
+        result = applySamplingImport(p, session, decisions, { actor, content, syn: samplingImportSynonyms, target: target === "new" ? { kind: "new", title: newTitle } : { kind: "update", planId: target }, matches });
       } catch (e) {
         if (e instanceof SamplingImportError) throw new Error(e.message);
         throw e;
@@ -224,8 +284,15 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
     }, `Sampling plan imported from ${session.fileName}`);
     if (err || !result) return setError(err || "The sampling plan could not be made.");
     const r = result;
+    const pts = (n: number) => `${n} ${n === 1 ? "point" : "points"}`;
+    const more: string[] = [];
+    const ex = r.extras;
+    const exText = [ex.batches ? `${ex.batches} ${ex.batches === 1 ? "batch" : "batches"}` : "", ex.rationale ? "the reason for the number of batches" : "", ex.parties ? `${ex.parties} responsible ${ex.parties === 1 ? "party" : "parties"}` : ""].filter(Boolean);
+    if (exText.length) more.push(`Also put into the plan: ${exText.join(", ")}.`);
+    if (r.stepsAdded.length) more.push(`Process ${r.stepsAdded.length === 1 ? "step" : "steps"} added from your upload: ${r.stepsAdded.join(", ")}. ${r.stepsAdded.length === 1 ? "It is" : "They are"} marked "${ADDED_STEP_NOTE}" in the plan's step list.`);
+    if (r.same > 0) more.push(`${r.same} ${r.same === 1 ? "value was" : "values were"} the same as the plan already had.`);
     const finish = (copy: string) =>
-      setDone({ planId: r.planId, text: importSummaryText(r.counts, session.level), detail: `${r.added} ${r.added === 1 ? "point" : "points"} added, ${r.updated} ${r.updated === 1 ? "point" : "points"} updated.`, warnings: r.warnings, copy });
+      setDone({ planId: r.planId, text: importSummaryText(r.counts, session.level), detail: updating ? `${pts(r.updated)} updated, ${pts(r.added)} added.` : `${pts(r.added)} added.`, more, warnings: r.warnings, copy });
     if (SERVER_MODE && keepCopy) {
       api.uploadMyFile(file, "", () => undefined).done.then(
         () => finish("A copy of the file was kept in My files."),
@@ -244,6 +311,11 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
             {done.text}
           </p>
           <p data-testid="import-added">{done.detail}</p>
+          {done.more.map((m) => (
+            <p key={m} data-testid="import-more">
+              {m}
+            </p>
+          ))}
           {done.copy && <p className="small">{done.copy}</p>}
           {session.aiExample && <PracticeProjectDelete />}
           {done.warnings.length > 0 && (
@@ -349,7 +421,7 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
           {f.unreadable && <span className="import-cell-state">{f.unreadable}</span>}
           {state && <span className="import-cell-state" data-testid="import-state">{state}</span>}
           <span className="import-actions">
-            <button type="button" className="btn small" disabled={!!f.unreadable} onClick={() => set(f.id, f.change!.new)} aria-label={`Use the file's ${headLabel}, row ${f.row}`} data-testid="import-use-file">
+            <button type="button" className="btn small" disabled={!!f.unreadable || !rowReady(f.row)} onClick={() => set(f.id, f.change!.new)} aria-label={`Use the file's ${headLabel}, row ${f.row}`} data-testid="import-use-file">
               Use the file's
             </button>
             <button type="button" className="btn small ghost" onClick={() => set(f.id, "")} aria-label={`Keep the plan's ${headLabel}, row ${f.row}`} data-testid="import-keep">
@@ -374,6 +446,11 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
         <span className="import-word">
           <span className="tag">{decided ? (decided.value === f.value ? "Accepted" : "Accepted (edited)") : f.value ? CONFIDENCE_LABEL[f.confidence] : CONFIDENCE_LABEL.not_found}</span>
         </span>
+        {col === "step" && shown && target !== "" && isNewStepName(updating, labels, shown) && (
+          <span className="import-cell-state" data-testid="import-new-step">
+            Not a process step of this project yet. If you accept it, the plan gets a new process step with this name ("{ADDED_STEP_NOTE}").
+          </span>
+        )}
         {!decided && f.unreadable && <span className="import-cell-state">Cannot be taken as it stands: {f.unreadable}</span>}
         {!decided && f.notUsedWhy && <span className="import-cell-state" data-testid="import-not-used-why">{f.notUsedWhy}</span>}
         {now?.exists && now.text !== "" && now.text !== shown && <span className="import-cell-state">The plan has: {now.text}</span>}
@@ -386,12 +463,12 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
           ) : (
             <>
               {f.value !== "" && (
-                <button type="button" className="btn small" disabled={!!f.unreadable} onClick={() => set(f.id, f.value)} aria-label={`Accept ${headLabel}, row ${f.row}: ${f.value}`} data-testid="import-accept">
+                <button type="button" className="btn small" disabled={!!f.unreadable || !rowReady(f.row)} onClick={() => set(f.id, f.value)} aria-label={`Accept ${headLabel}, row ${f.row}: ${f.value}`} data-testid="import-accept">
                   Accept
                 </button>
               )}
-              <button type="button" className="btn small ghost" onClick={() => setEditing({ id: f.id, text: f.value })} aria-label={`${f.value ? "Edit" : "Type"} ${headLabel}, row ${f.row}`}>
-                {f.value ? "Edit" : "Type"}
+              <button type="button" className="btn small ghost" onClick={() => setEditing({ id: f.id, text: f.value })} aria-label={f.value ? `Edit ${headLabel}, row ${f.row}` : `Type a value for ${headLabel}, row ${f.row}`}>
+                {f.value ? "Edit" : "Type a value"}
               </button>
               {session.fieldCells[f.id] && (
                 <button type="button" className="btn small ghost" onClick={() => showInDocument(f.id)} aria-label={`Show ${headLabel}, row ${f.row} in the document`}>
@@ -424,6 +501,47 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
           </p>
         </section>
       )}
+      <section className="card stack import-summary-bar" aria-labelledby="import-bar-h" data-testid="import-summary-bar">
+        <h2 id="import-bar-h">Your progress</h2>
+        <p role="status" aria-live="polite" data-testid="import-live-summary">
+          {importSummaryText(counts, session.level)}
+        </p>
+        <p data-testid="import-needs">
+          <strong>Needs a decision:</strong>{" "}
+          {[
+            updating && unmatchedRows.length > 0 ? `${unmatchedRows.length} of ${fileRows.length} rows still need a match to a point of the plan` : "",
+            counts.open > 0 ? `${counts.open} ${counts.open === 1 ? "value" : "values"} still open` : "",
+            plans.length > 0 && target === "" ? "what this upload should do (make a new plan, or update one)" : "",
+          ]
+            .filter(Boolean)
+            .join("; ") || "nothing, you can go on."}
+        </p>
+        <div className="row wrap">
+          <button type="button" className="btn primary" onClick={goToEnd} data-testid="import-go-end">
+            Go to the end: {updating ? `Update ${updating.id}` : "Make the sampling plan"}
+          </button>
+        </div>
+      </section>
+      {plans.length > 0 && (
+        <section className="card stack" aria-labelledby="import-target-h" data-testid="import-target">
+          <h2 id="import-target-h">What should this upload do?</h2>
+          <fieldset className="stack">
+            <legend>This project already has {plans.length === 1 ? "a sampling plan" : "sampling plans"}.</legend>
+            <label className="check">
+              <input type="radio" name="import-target" checked={target === "new"} onChange={() => setTarget("new")} data-testid="import-target-new" />
+              <span>Make a new sampling plan</span>
+            </label>
+            {plans.map((p) => (
+              <label key={p.id} className="check">
+                <input type="radio" name="import-target" checked={target === p.id} onChange={() => setTarget(p.id)} data-testid={`import-target-${p.id}`} />
+                <span>
+                  Update {p.id}: {p.title}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        </section>
+      )}
       <section className="card stack" aria-labelledby="import-what-h">
         <h2 id="import-what-h">What was read</h2>
         <p data-testid="import-read-as">{session.readAs}</p>
@@ -442,11 +560,29 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
             <p className="muted small">"Accept all" skips them: accept or reject each one.</p>
           </>
         )}
-        <p role="status" aria-live="polite" data-testid="import-live-summary">
-          {importSummaryText(counts, session.level)}
+        <p className="small" data-testid="import-legend">
+          <strong>Exact</strong> means read straight from the data stored in the file. <strong>Matched</strong> means found by fixed word rules, so check it. <strong>Not found</strong> means nothing was recognised, so the value stays open.
         </p>
+        <div className="import-found-grid" data-testid="import-file-summary">
+          <div data-testid="import-found">
+            <h3>Found in your file</h3>
+            <ul className="plain-list">
+              {fileSummary.found.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+          <div data-testid="import-not-read">
+            <h3>Not read from your file</h3>
+            <ul className="plain-list">
+              {fileSummary.notRead.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
         {session.notUsed.length > 0 && (
-          <details className="notice import-not-used" open={session.notUsed.length <= 8} data-testid="import-not-used">
+          <details className="notice import-not-used" open={session.notUsed.length <= 2} data-testid="import-not-used">
             <summary>
               <strong>Not used yet ({session.notUsed.length}):</strong> things in your document that were not put into the plan
             </summary>
@@ -458,8 +594,10 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
           </details>
         )}
         {session.level === 3 && (session.matchedTables?.length ?? 0) > 0 && (
-          <div className="stack" data-testid="import-matched-tables">
-            <h3>Tables with matches</h3>
+          <details className="stack" open={session.matchedTables!.length <= 3} data-testid="import-matched-tables">
+            <summary>
+              <strong>Tables with matches ({session.matchedTables!.length})</strong>
+            </summary>
             <p className="muted small">Look at the table in your document, then accept everything matched in it with one press, or accept value by value below.</p>
             <ul className="plain-list import-table-list">
               {session.matchedTables!.map((t) => {
@@ -467,19 +605,20 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
                 return (
                   <li key={t.block} className="row wrap" data-testid="import-matched-table">
                     <span>{t.label}</span>
-                    <button
-                      type="button"
-                      className="btn small"
-                      disabled={n === 0}
-                      onClick={() => {
-                        take(matchedIn(t.block));
-                        setBulk(`${n} matched ${n === 1 ? "value" : "values"} from ${t.label} accepted.`);
-                      }}
-                      aria-label={`Accept all matched in this table (${n}): ${t.label}`}
-                      data-testid="import-accept-table"
-                    >
-                      Accept all matched in this table ({n})
-                    </button>
+                    {n > 0 && (
+                      <button
+                        type="button"
+                        className="btn small"
+                        onClick={() => {
+                          take(matchedIn(t.block));
+                          setBulk(`${n} matched ${n === 1 ? "value" : "values"} from ${t.label} accepted.`);
+                        }}
+                        aria-label={`Accept all matched in this table (${n}): ${t.label}`}
+                        data-testid="import-accept-table"
+                      >
+                        Accept all matched in this table ({n})
+                      </button>
+                    )}
                     <button type="button" className="btn small ghost" onClick={() => showTable(t.block)} aria-label={`Show table: ${t.label}`}>
                       Show table
                     </button>
@@ -487,18 +626,14 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
                 );
               })}
             </ul>
-          </div>
+          </details>
         )}
         <div className="row wrap">
-          {session.level !== 3 && (
+          {session.level !== 3 && exactCount > 0 && (
             <button
               type="button"
               className="btn"
-              disabled={exactCount === 0}
-              onClick={() => {
-                take(session.fields.filter((f) => bulkable(f, ["exact"])));
-                setBulk(`${exactCount} exact ${exactCount === 1 ? "value" : "values"} accepted.`);
-              }}
+              onClick={acceptAllExact}
               data-testid="import-accept-exact"
             >
               Accept all exact ({exactCount})
@@ -508,11 +643,77 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
             {bulk}
           </span>
         </div>
+        {foundOpen > pressable && (
+          <p className="muted small" data-testid="import-count-note">
+            {foundOpen} {foundOpen === 1 ? "value was" : "values were"} found in your file, and {pressable} can be accepted with one press. The other {foundOpen - pressable} need you to look at them one by one: {updating ? "the row is not matched to a point of the plan yet, " : ""}the plan already has a different value, or the value cannot be taken as it stands.
+          </p>
+        )}
       </section>
 
       <div className="import-panes sp-import-panes">
         <section className="import-fields stack" aria-labelledby="import-fields-h" data-testid="import-fields">
           <h2 id="import-fields-h">Sampling points</h2>
+          {extras.length > 0 && (
+            <div className="stack" data-testid="import-extras">
+              <h3>Batches, reason and responsible parties</h3>
+              <p className="muted small">These are not sampling points. They come from the data stored in your file. Accept each one, or use "Accept all exact". {updating ? "One the plan already has is counted as the same and is not added twice." : ""}</p>
+              <div className="table-scroll" role="region" aria-label="Batches, reason and responsible parties read from the file" tabIndex={0}>
+                <table className="data sp-import-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Item</th>
+                      <th scope="col">What the file says</th>
+                      <th scope="col">Decision</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {extras.map((e) => {
+                      const ok = !!decisions[e.id];
+                      return (
+                        <tr key={e.id} data-testid="import-extra">
+                          <th scope="row" data-label="Item">
+                            {e.label}
+                          </th>
+                          <td data-label="What the file says" className="sp-import-cell">
+                            <span className="import-value">{e.text}</span>
+                            <span className="import-word">
+                              <span className="tag">{ok ? "Accepted" : CONFIDENCE_LABEL.exact}</span>
+                            </span>
+                          </td>
+                          <td data-label="Decision" className="sp-import-cell">
+                            {ok ? (
+                              <button type="button" className="btn small ghost" onClick={() => clear(e.id)} aria-label={`Undo ${e.label}`}>
+                                Undo
+                              </button>
+                            ) : (
+                              <button type="button" className="btn small" onClick={() => takeExtras([e])} aria-label={`Accept ${e.label}: ${e.text}`} data-testid="import-extra-accept">
+                                Accept
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          {updating && fileRows.length > 0 && (
+            <div className="stack" data-testid="import-matching">
+              <h3>Which point of {updating.id} is each row?</h3>
+              <p className="small" data-testid="import-how-matching">
+                {HOW_MATCHING_WORKS}
+              </p>
+              {suggestible.length > 0 && (
+                <div>
+                  <button type="button" className="btn" onClick={acceptSuggestions} data-testid="import-accept-suggestions">
+                    Accept all suggestions ({suggestible.length})
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           {session.rows.filter((r) => !r.ai).length === 0 ? (
             <Empty>No sampling point was found. Use "Not used yet" above to see why, or fill in the blank sampling plan form.</Empty>
           ) : (
@@ -521,6 +722,7 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
                 <thead>
                   <tr>
                     <th scope="col">Point</th>
+                    {updating && <th scope="col">Which point of the plan</th>}
                     {SAMPLING_COLUMNS.map((c) => (
                       <th key={c} scope="col">
                         {SAMPLING_COLUMN_LABEL[c]}
@@ -540,23 +742,57 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
                           {r.label}
                           {r.where && <span className="import-cell-state sp-import-where">{r.where}</span>}
                         </th>
+                        {updating && (() => {
+                          const sg = suggestionOf(r.n)!;
+                          const chosen = matches[r.n];
+                          return (
+                            <td data-label="Which point of the plan" className="sp-import-cell" data-testid="import-match">
+                              <span className="import-value" data-testid="import-match-suggestion">
+                                {sg.ambiguous ? "No suggestion" : `Suggested: ${sg.pointId ?? "New point"}`} <span className="import-cell-state">({sg.why})</span>
+                              </span>
+                              <label className="visually-hidden" htmlFor={`match-${r.n}`}>
+                                Point of the plan for {r.label}
+                              </label>
+                              <select id={`match-${r.n}`} value={chosen ?? ""} onChange={(e) => chooseMatch(r.n, e.target.value)} data-testid="import-match-select">
+                                <option value="">(not confirmed yet)</option>
+                                <option value={MATCH_NEW}>New point</option>
+                                {updating.points.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.id}: {p.attribute || "no name"}
+                                  </option>
+                                ))}
+                              </select>
+                              <span className="import-cell-state" data-testid="import-match-state">
+                                {chosen ? (chosen === MATCH_NEW ? "Confirmed: a new point is added." : `Confirmed: ${chosen} is updated.`) : "Confirm the match, then accept the values."}
+                              </span>
+                              {!chosen && !sg.ambiguous && (
+                                <span className="import-actions">
+                                  <button type="button" className="btn small" onClick={() => chooseMatch(r.n, sg.pointId ?? MATCH_NEW)} aria-label={`Accept suggestion for ${r.label}: ${sg.pointId ?? "New point"}`} data-testid="import-match-accept">
+                                    Accept suggestion
+                                  </button>
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })()}
                         {fs.map((f) => (
                           <Fragment key={f.id}>{renderCell(f)}</Fragment>
                         ))}
                         <td data-label="Whole row" className="sp-import-cell">
-                          <button
-                            type="button"
-                            className="btn small"
-                            disabled={rowTake.length === 0}
-                            onClick={() => {
-                              take(rowTake);
-                              setBulk(`${rowTake.length} ${rowTake.length === 1 ? "value" : "values"} of ${r.label} accepted.`);
-                            }}
-                            aria-label={`Accept row (${rowTake.length}): ${r.label}`}
-                            data-testid="import-accept-row"
-                          >
-                            Accept row ({rowTake.length})
-                          </button>
+                          {rowTake.length > 0 && (
+                            <button
+                              type="button"
+                              className="btn small"
+                              onClick={() => {
+                                take(rowTake);
+                                setBulk(`${rowTake.length} ${rowTake.length === 1 ? "value" : "values"} of ${r.label} accepted.`);
+                              }}
+                              aria-label={`Accept row (${rowTake.length}): ${r.label}`}
+                              data-testid="import-accept-row"
+                            >
+                              Accept row ({rowTake.length})
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -652,24 +888,8 @@ function Review({ session, file }: { session: SamplingImportSession; file: File 
 
       <section className="card stack" aria-labelledby="import-make-h" data-testid="import-make">
         <h2 id="import-make-h">Make the sampling plan</h2>
-        {plans.length > 0 && (
-          <fieldset className="stack">
-            <legend>This project already has {plans.length === 1 ? "a sampling plan" : "sampling plans"}. What should this upload do?</legend>
-            <label className="check">
-              <input type="radio" name="import-target" checked={target === "new"} onChange={() => setTarget("new")} data-testid="import-target-new" />
-              <span>Make a new sampling plan</span>
-            </label>
-            {plans.map((p) => (
-              <label key={p.id} className="check">
-                <input type="radio" name="import-target" checked={target === p.id} onChange={() => setTarget(p.id)} data-testid={`import-target-${p.id}`} />
-                <span>
-                  Update {p.id}: {p.title}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {updating && <p className="muted small">Only the values you accept are changed. A value the plan already has is replaced only if you accept the file's value for it, one by one.</p>}
+        {updating && <p className="muted small">Only the values you accept are changed, and only in the points you matched above. A value the plan already has is replaced only if you accept the file's value for it, one by one.</p>}
+        {plans.length > 0 && target === "" && <p className="muted small">Choose what this upload does (at the top of this page) before you make or update a plan.</p>}
         {target === "new" && (
           <div className="stack">
             <label className="field">

@@ -104,7 +104,8 @@ describe("sampling plan upload, level 1: our own Word export (I3)", () => {
     expect(none.updated).toBe(0);
     expect(none.project.sampling.plans[0]!.points.find((p) => p.id === attr.id)!.attribute).toBe(attr.attribute);
     // Accepting the changed row puts the new text in and logs the evidence.
-    const r = applySamplingImport(project, s, { [f.id]: { value: f.change!.new } }, { actor, content, syn, target });
+    // Updating asks which point each row is: the person confirmed this row is the point it was exported from.
+    const r = applySamplingImport(project, s, { [f.id]: { value: f.change!.new } }, { actor, content, syn, target, matches: { [f.row]: attr.id } });
     expect(r.updated).toBe(1);
     expect(r.project.sampling.plans[0]!.points.find((p) => p.id === attr.id)!.attribute).toBe(f.change!.new);
     const ev = r.project.changeLog.at(-1)!;
@@ -112,7 +113,7 @@ describe("sampling plan upload, level 1: our own Word export (I3)", () => {
     expect(ev.detail).toContain("Imported from edited.docx");
     expect(JSON.stringify(ev.after)).toContain("Word table");
     // Keeping the value of the plan (an empty decision) changes nothing as well.
-    const kept = applySamplingImport(project, s, { [f.id]: { value: "" } }, { actor, content, syn, target });
+    const kept = applySamplingImport(project, s, { [f.id]: { value: "" } }, { actor, content, syn, target, matches: { [f.row]: attr.id } });
     expect(kept.updated).toBe(0);
   });
 
