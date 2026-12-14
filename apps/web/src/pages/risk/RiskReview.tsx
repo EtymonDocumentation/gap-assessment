@@ -2,7 +2,7 @@ import { addReview, removeReview, updateAssessment, usesTr44 } from "@gap/engine
 import { RISK_REVIEW_TRIGGERS, RISK_REVIEW_TRIGGER_LABEL, type RiskAssessment, type RiskReviewTrigger } from "@gap/process-model";
 import { TR44_THRESHOLD_HINT } from "@gap/risk";
 import { useState } from "react";
-import type { Run } from "./SamplingFlow";
+import type { Run } from "../SamplingFlow";
 
 /*
  * Optional part of the Method step: the action threshold (PDA TR 44 layout only), the review triggers and the review history.

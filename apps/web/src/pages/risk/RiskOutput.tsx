@@ -4,12 +4,12 @@ import { RISK_FORMAT_VERSION, type RiskApproval, type RiskAssessment } from "@ga
 import { renderHtmlPreview } from "@gap/renderers";
 import { RISK_SCORING_VERSION } from "@gap/risk";
 import { useMemo, useState } from "react";
-import { APP_VERSION, documentFileStem } from "../lib";
-import { useContent, useStore } from "../store";
-import { useVersionStamp } from "../version-ui";
-import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, useWordChoice, WordPanel } from "./shared/document-panels";
-import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "./shared/document-output";
-import type { Run } from "./SamplingFlow";
+import { APP_VERSION, documentFileStem } from "../../lib";
+import { useContent, useStore } from "../../store";
+import { useVersionStamp } from "../../version-ui";
+import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, useWordChoice, WordPanel } from "../shared/document-panels";
+import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "../shared/document-output";
+import type { Run } from "../SamplingFlow";
 
 /**
  * Step 4 of a risk assessment: the Word or HTML draft, with a preview. Same rules as the sampling plan document: the banner is in

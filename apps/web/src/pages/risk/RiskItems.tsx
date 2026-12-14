@@ -3,7 +3,7 @@ import { failureModes } from "@gap/content";
 import type { RiskAssessment, RiskItem } from "@gap/process-model";
 import { describeAnswers, heatCounts } from "@gap/risk";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Modal } from "../components";
+import { Modal } from "../../components";
 
 /** Text for the threshold comparison. The flag and the words travel together, so colour is never the only cue. */
 export function thresholdText(above: boolean | undefined, t: number | undefined): string {
@@ -12,14 +12,14 @@ export function thresholdText(above: boolean | undefined, t: number | undefined)
 }
 
 const acceptedText = (v: "yes" | "no" | undefined): string => (v === "yes" ? "Yes" : v === "no" ? "No" : "Not answered");
-import { href } from "../router";
-import { useModuleAllowed } from "../module-access";
-import { useContent, useStore } from "../store";
+import { href } from "../../router";
+import { useModuleAllowed } from "../../module-access";
+import { useContent, useStore } from "../../store";
 import { RiskItemForm } from "./RiskItemForm";
 import { ScoreBadge } from "./RiskScore";
 import { RiskSteps } from "./RiskSteps";
-import type { Run } from "./SamplingFlow";
-import { countOf } from "../lib";
+import type { Run } from "../SamplingFlow";
+import { countOf } from "../../lib";
 
 /*
  * Step 2 of a risk assessment: the items (failure modes).

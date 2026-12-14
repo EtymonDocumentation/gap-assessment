@@ -1,8 +1,8 @@
 import { addAction, removeAction, updateAction } from "@gap/engine";
 import { RISK_ACTION_STATUSES, type RiskAction, type RiskActionStatus, type RiskAssessment } from "@gap/process-model";
 import { useEffect, useRef, useState } from "react";
-import { useConfirmRemove } from "../components";
-import type { Run } from "./SamplingFlow";
+import { useConfirmRemove } from "../../components";
+import type { Run } from "../SamplingFlow";
 
 /*
  * Step 3 of a risk assessment: the actions that follow from the items (ICH Q9(R1) "risk control").

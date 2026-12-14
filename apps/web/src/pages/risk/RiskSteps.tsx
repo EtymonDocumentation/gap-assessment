@@ -1,9 +1,9 @@
 import { addRiskStep, catalogInsertIndex, copyRiskStepsFromScope, moveRiskStep, projectScopeSteps, removeRiskStep, stepGroups } from "@gap/engine";
 import type { RiskAssessment } from "@gap/process-model";
 import { useState } from "react";
-import { useContent, useStore } from "../store";
-import type { Run } from "./SamplingFlow";
-import { countOf } from "../lib";
+import { useContent, useStore } from "../../store";
+import type { Run } from "../SamplingFlow";
+import { countOf } from "../../lib";
 
 /*
  * The "Process steps" card of a risk assessment (same idea as the sampling plan's).

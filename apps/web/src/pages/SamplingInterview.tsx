@@ -1,4 +1,4 @@
-import { PointRiskLinks } from "./RiskLinks";
+import { PointRiskLinks } from "./risk/RiskLinks";
 import { acceptSuggestion, addAgencyRequest, removeAgencyRequest, setParties, updateAgencyRequest, updatePlan, updatePoint, type PointSuggestion } from "@gap/engine";
 import {
   AGENCY_REQUEST_KINDS,

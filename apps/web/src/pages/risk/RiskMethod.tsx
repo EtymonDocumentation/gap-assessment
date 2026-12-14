@@ -4,10 +4,10 @@ import type { RiskAssessment, RiskConfig, RiskMethod as Method } from "@gap/proc
 import { RISK_METHODS } from "@gap/process-model";
 import { type BandDraft, configFromEntry, configToDraft, describeMethod, type Draft, type DraftResult, draftToConfig, emptyDraft, type FactorDraft, type LevelDraft, libraryStatus, lookupCombos, METHOD_LABEL, type ScaleDraft, scoreIsEmpty } from "@gap/risk";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GlossaryLink, Modal } from "../components";
-import { href } from "../router";
-import { newMethodId, useRiskMethods } from "../risk-methods-store";
-import type { Run } from "./SamplingFlow";
+import { GlossaryLink, Modal } from "../../components";
+import { href } from "../../router";
+import { newMethodId, useRiskMethods } from "../../risk-methods-store";
+import type { Run } from "../SamplingFlow";
 
 /*
  * Step 1 of a risk assessment: the method.

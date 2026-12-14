@@ -1,7 +1,7 @@
 import { pointRef, risksForGap, risksForSamplingPoint, type RiskRef } from "@gap/engine";
-import { href } from "../router";
-import { useModuleAllowed } from "../module-access";
-import { useStore } from "../store";
+import { href } from "../../router";
+import { useModuleAllowed } from "../../module-access";
+import { useStore } from "../../store";
 
 /*
  * "In risk assessment RA-###" links shown where a gap or a sampling point is, so traceability reads both ways: the item cites the

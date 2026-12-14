@@ -2,10 +2,10 @@ import { evaluateItem, gapSeeds, linkedConfidence, pointRef, removeItem, samplin
 import { RISK_INTERVENTION_FACTORS, type RiskAccepted, type RiskAssessment, type RiskIntervention, type RiskItem, type RiskLmh } from "@gap/process-model";
 import { INTERVENTION_LABEL, INTERVENTION_SIMULATION_HINT, interventionTally, LMH_LABEL, severityConfidenceText, TR44_GUIDANCE } from "@gap/risk";
 import { useMemo, useState } from "react";
-import { useModuleAllowed } from "../module-access";
-import { useContent, useStore } from "../store";
+import { useModuleAllowed } from "../../module-access";
+import { useContent, useStore } from "../../store";
 import { blankScore, formIsEmpty, formToScore, ScoreInputs, scoreToForm } from "./RiskScore";
-import type { Run } from "./SamplingFlow";
+import type { Run } from "../SamplingFlow";
 
 /** Text for a sampling point in a list: id, what is sampled, and the step. */
 export function pointText(ref: string, attribute: string): string {
