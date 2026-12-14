@@ -252,7 +252,7 @@ const locationSchema = z.object({ section: z.string().optional(), page: z.string
  * Builds the schemas. They need the project's entry schema, which lives in schema.ts, and schema.ts imports this file: so the entry schema
  * is handed in instead of imported here (no import cycle at load time).
  */
-export function buildExcipientSchemas(entry: z.ZodTypeAny) {
+export function buildExcipientSchemas<E extends z.ZodTypeAny>(entry: E) {
   const specSide = z
     .object({
       state: z.enum(["open", "stated", "not_tested"]),
