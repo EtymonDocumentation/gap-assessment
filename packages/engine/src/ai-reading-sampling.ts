@@ -11,8 +11,8 @@ import {
   type SamplingField,
   type SamplingImportSession,
   type SamplingRow,
-} from "./sampling-import";
-import type { SamplingImportSynonyms } from "./sampling-synonyms";
+} from "./sampling/sampling-import";
+import type { SamplingImportSynonyms } from "./sampling/sampling-synonyms";
 import { TYPE_LABEL } from "@gap/sampling";
 
 /**

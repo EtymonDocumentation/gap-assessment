@@ -16,8 +16,8 @@ import { foreignSamplingBodyXml } from "./i3-foreign";
 
 // A switch for the "point fails to add after its step was added" case, which the real checks hardly ever reach. Off by default.
 const forced = vi.hoisted(() => ({ failUpdate: false }));
-vi.mock("../../engine/src/sampling", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../engine/src/sampling")>();
+vi.mock("../../engine/src/sampling/sampling", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../../engine/src/sampling/sampling")>();
   return {
     ...real,
     updatePoint: (...args: Parameters<typeof real.updatePoint>) => {

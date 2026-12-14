@@ -17,14 +17,14 @@ import {
   type TimingOption,
 } from "@gap/process-model";
 import { stepOf, TIMING_LABEL, timingText, TYPE_LABEL } from "@gap/sampling";
-import type { ContentBundle } from "./content";
-import type { DocModel } from "./document";
-import { cellKey, filledControl, linkCells, majorVersion, norm, sameSeq, toks, type Confidence, type ImportCounts, type UploadRead, type ViewBlock, type WordTable } from "./import-shared";
-import { documentFingerprint } from "./review";
+import type { ContentBundle } from "../content";
+import type { DocModel } from "../document";
+import { cellKey, filledControl, linkCells, majorVersion, norm, sameSeq, toks, type Confidence, type ImportCounts, type UploadRead, type ViewBlock, type WordTable } from "../import-shared";
+import { documentFingerprint } from "../review";
 import { addBatch, addPoint, addStep, catalogInsertIndex, createPlan, projectScopeSteps, SamplingError, setParties, updatePlan, updatePoint, type PointPatch } from "./sampling";
 import { unitOpLabels } from "./sampling-document";
 import type { SamplingImportSynonyms } from "./sampling-synonyms";
-import { readValue } from "./trd-value";
+import { readValue } from "../trd-value";
 
 /**
  * Upload a finished SAMPLING PLAN (job I3). The same three levels as the TRD upload, on the same shared reader and review words:

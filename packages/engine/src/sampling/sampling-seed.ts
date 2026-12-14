@@ -1,8 +1,8 @@
 import { SAMPLING_TYPES, designLoadoutsSchema, type DesignLoadouts, UNIT_OP_FINISHED_PRODUCT, UNIT_OP_NONE, type Project, type SamplingPlan, type SamplingType } from "@gap/process-model";
 import { z } from "zod";
-import type { ContentBundle } from "./content";
-import { buildValidationPlan } from "./validation";
-import { buildTrdSeed } from "./trd-seed";
+import type { ContentBundle } from "../content";
+import { buildValidationPlan } from "../validation";
+import { buildTrdSeed } from "../trd-seed";
 
 /**
  * Suggestions for the PPQ sampling plan. They are OFFERS, never entries: a suggestion becomes a point only when a person

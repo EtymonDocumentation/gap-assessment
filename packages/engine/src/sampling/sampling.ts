@@ -29,10 +29,10 @@ import {
   type SubsectionOrigin,
 } from "@gap/process-model";
 import { applyLoadout, cleanText, isPlacement, reviewCheck, snapshotResult, unitOpForStep, type LoadoutMode } from "@gap/sampling";
-import type { ContentBundle } from "./content";
-import { stepGroups } from "./scope";
+import type { ContentBundle } from "../content";
+import { stepGroups } from "../scope";
 import type { PointSuggestion } from "./sampling-seed";
-import { nextId as issueId } from "./shared/ids";
+import { nextId as issueId } from "../shared/ids";
 
 /**
  * Edits of the PPQ sampling plans in a project. Every edit returns a new project and adds one change-log event with the old

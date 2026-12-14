@@ -1,4 +1,4 @@
-import type { SamplingSuggestions } from "./sampling-seed";
+import type { SamplingSuggestions } from "./sampling/sampling-seed";
 
 /**
  * The account's own "Expected studies" list: which suggestion-catalog entries the design review (check D2) treats as expected for a

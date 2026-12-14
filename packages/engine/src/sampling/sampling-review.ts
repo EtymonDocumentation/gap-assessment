@@ -1,10 +1,10 @@
 import type { Project, SamplingPlan } from "@gap/process-model";
 import { designReviewView, type DesignReviewView, type ReviewContext } from "@gap/sampling";
-import type { ContentBundle } from "./content";
-import { projectStage } from "./stage/stage";
+import type { ContentBundle } from "../content";
+import { projectStage } from "../stage/stage";
 import { projectScopeSteps } from "./sampling";
 import type { SamplingSuggestions } from "./sampling-seed";
-import type { EffectiveSuggestions } from "./expected-list";
+import type { EffectiveSuggestions } from "../expected-list";
 
 /** The catalog entries marked `expected` (a typical fill/finish PPQ covers them), in the shape the review reads. Shared with the Process view's Coverage group. */
 export function expectedStudies(suggestions?: SamplingSuggestions) {

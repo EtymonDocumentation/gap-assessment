@@ -4,7 +4,7 @@ import { excipientAssessments } from "@gap/process-model";
 import type { Assessment } from "./compare";
 import { interviewCounts, scopeRecorded } from "./next-step";
 import { openItemCount, openItemsCount, openItemsCountOrNone, type RulesEnv } from "./open-count";
-import { planDesignReview } from "./sampling-review";
+import { planDesignReview } from "./sampling/sampling-review";
 import { isAnswered } from "./sequencer";
 import { plural } from "./shared/text";
 import type { TrdTemplateFor } from "./trd-document";

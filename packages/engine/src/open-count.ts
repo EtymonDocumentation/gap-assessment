@@ -4,7 +4,7 @@ import type { EffectiveSuggestions } from "./expected-list";
 import { excipientOpenItems } from "./excipient/excipient-analysis";
 import { mbrOpenItems } from "./mbr/mbr";
 import { riskOpenItems } from "./risk/risk";
-import { samplingOpenItems } from "./sampling-document";
+import { samplingOpenItems } from "./sampling/sampling-document";
 import { trdOpenItemsFor, type TrdTemplateFor, type TrdTemplateSource } from "./trd-document";
 import { openBlankCount, type BlankContext } from "./trd-writeup";
 import { writeupsInOrder } from "./trd-writeup-order";

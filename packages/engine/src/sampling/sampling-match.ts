@@ -1,5 +1,5 @@
 import { TYPE_LABEL } from "@gap/sampling";
-import { cellKey, clip, containsSeq, headerKindsOf, important, linkCells, norm, sameSeq, SCANNED_PDF_MESSAGE, tableGrid, toks, type GridCell, type UploadRead, type ViewBlock } from "./import-shared";
+import { cellKey, clip, containsSeq, headerKindsOf, important, linkCells, norm, sameSeq, SCANNED_PDF_MESSAGE, tableGrid, toks, type GridCell, type UploadRead, type ViewBlock } from "../import-shared";
 import {
   checkSamplingValue,
   emptyField,
@@ -10,7 +10,7 @@ import {
   type SamplingImportSession,
 } from "./sampling-import";
 import type { SamplingColumnKind, SamplingImportSynonyms } from "./sampling-synonyms";
-import { readValue } from "./trd-value";
+import { readValue } from "../trd-value";
 
 /**
  * Level 3 of the sampling plan upload: a plan written by somebody else, in any layout, Word or PDF. FIXED RULES only (no AI):

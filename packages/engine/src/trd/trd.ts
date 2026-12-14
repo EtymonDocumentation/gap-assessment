@@ -36,7 +36,7 @@ import { checkLimits, rangeText, setPointText, type LimitFinding } from "./trd-c
 import { seedValueText } from "./trd-outline";
 import { trdSeedContentFingerprint } from "./trd-seed";
 import { seedWriteups } from "./trd-writeup";
-import type { StepDraft } from "./sampling";
+import type { StepDraft } from "./sampling/sampling";
 import { nextId as issueId } from "./shared/ids";
 
 /**

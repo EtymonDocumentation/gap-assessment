@@ -18,10 +18,10 @@ import {
   type SamplingType,
   type CustomSubsection,
 } from "@gap/process-model";
-import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "./product";
-import { projectLabel } from "./format";
-import { coverStage, projectStage, STAGE_LABEL, STAGE_SHORT, stageOpenItems } from "./stage/stage";
-import { pointStageReminder, samplingStageWording } from "./stage/stage-chain";
+import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../product";
+import { projectLabel } from "../format";
+import { coverStage, projectStage, STAGE_LABEL, STAGE_SHORT, stageOpenItems } from "../stage/stage";
+import { pointStageReminder, samplingStageWording } from "../stage/stage-chain";
 import {
   acceptanceStatement,
   buildFigures,
@@ -67,13 +67,13 @@ import {
   studyEquipmentTable,
   type DesignReviewView,
 } from "@gap/sampling";
-import type { ContentBundle } from "./content";
-import { effectiveContent } from "./custom";
-import type { Block, DocModel, DocSection } from "./document";
-import { documentSourceRefs } from "./document";
+import type { ContentBundle } from "../content";
+import { effectiveContent } from "../custom";
+import type { Block, DocModel, DocSection } from "../document";
+import { documentSourceRefs } from "../document";
 import { planDesignReview } from "./sampling-review";
-import type { EffectiveSuggestions } from "./expected-list";
-import { buildTrdSeed } from "./trd-seed";
+import type { EffectiveSuggestions } from "../expected-list";
+import { buildTrdSeed } from "../trd-seed";
 
 /**
  * The draft PPQ sampling plan as a document (the same DocModel the gap assessment and the TRD outline use, so the shared

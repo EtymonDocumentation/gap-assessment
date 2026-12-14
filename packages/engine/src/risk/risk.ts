@@ -18,7 +18,7 @@ import {
   RISK_REVIEW_TRIGGER_LABEL,
 } from "@gap/process-model";
 import { aboveThreshold, configProblems, interventionIsEmpty, isTr44, scoreIsEmpty, scoreItem, type RiskResult } from "@gap/risk";
-import type { StepDraft } from "../sampling";
+import type { StepDraft } from "../sampling/sampling";
 import { nextId as issueId } from "../shared/ids";
 
 /**
