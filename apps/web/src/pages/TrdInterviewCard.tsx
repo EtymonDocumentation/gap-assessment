@@ -1,8 +1,7 @@
-import { checkLimits, type AnswerPlace, type InterviewAnswer, type InterviewQuestion } from "@gap/engine";
+import { type AnswerPlace, checkLimits, type InterviewAnswer, type InterviewQuestion, projectValueText, sourceText, statusOf } from "@gap/engine";
 import type { Source, TrdDocument, TrdItem, TrdLimits } from "@gap/process-model";
 import { useId, useRef, useState, type Ref } from "react";
 import { href } from "../router";
-import { projectValueText, sourceText, statusOf } from "../trd-interview-lib";
 import { InterviewCardBase, UnitControl, type CardCtx, type CardDraft, type CardExitDraft, type CardKit } from "./InterviewCardBase";
 import { SourcePicker, type Where } from "./TrdSourcePicker";
 

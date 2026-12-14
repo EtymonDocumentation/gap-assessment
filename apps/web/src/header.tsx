@@ -1,9 +1,8 @@
-import { PRODUCT_NAME, STORAGE_PHRASE_BROWSER, STORAGE_PHRASE_SERVER } from "@gap/engine";
+import { GAP_STEPS, PRODUCT_NAME, STORAGE_PHRASE_BROWSER, STORAGE_PHRASE_SERVER } from "@gap/engine";
 import { useId, useState } from "react";
 import { CascadeMark } from "./brand";
 import { HelpMenu, PhoneHelp } from "./help-menu";
 import { MainNav, type NavGroup } from "./nav";
-import { GAP_STEPS } from "./next-step";
 import { href } from "./router";
 import { AccountMenu, ChangePasswordDialog, PhoneAccount, SaveProblem, SaveStatus, useIsRemote } from "./server/ServerUi";
 import { SERVER_MODE } from "./server/mode";

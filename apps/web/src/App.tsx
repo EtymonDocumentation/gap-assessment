@@ -1,14 +1,13 @@
 import { useTemplates } from "./templates-store";
-import { STORAGE_PHRASE_BROWSER, STORAGE_PHRASE_SERVER } from "@gap/engine";
+import { GAP_STEPS, STORAGE_PHRASE_BROWSER, STORAGE_PHRASE_SERVER } from "@gap/engine";
 import { useEffect, useRef } from "react";
 import { HomePage } from "./pages/HomePage";
 import { NeedsProject } from "./pages/NeedsProject";
 import { NoticeFooter, NoticeStrip } from "./components";
 import { AppHeader } from "./header";
 import type { NavGroup } from "./nav";
-import { GAP_STEPS } from "./next-step";
 import { DocChainBar } from "./DocChain";
-import { chainStageOf } from "./chain";
+import { stageOf } from "./routes";
 import { GapStepFooter, gapStepIndex } from "./steps";
 import { href, useRoute } from "./router";
 import { PAGES } from "./route-pages";
@@ -181,7 +180,7 @@ function AppShell() {
         {page}
         {pageReady && project && gapStepIndex(route.path) >= 0 && <GapStepFooter path={route.path} />}
         {/* The start steps of a TRD have their own Back and Continue buttons; a second Back / Next bar under them points away from the step the person is on. */}
-        {pageReady && project && chainStageOf(route.path) && !(route.path === "/trd" && ["1", "2", "3"].includes(route.params.get("step") ?? "")) && <DocChainBar route={route} />}
+        {pageReady && project && stageOf(route.path) && !(route.path === "/trd" && ["1", "2", "3"].includes(route.params.get("step") ?? "")) && <DocChainBar route={route} />}
       </main>
       <div className="visually-hidden" aria-live="polite">
         {status}

@@ -1,13 +1,12 @@
-import { deleteExcipientAssessment, excipientMarkers, excipientOpenItems, updateExcipientAssessment } from "@gap/engine";
+import { deleteExcipientAssessment, excipientMarkers, excipientOpenItemQuestionKey, excipientOpenItems, factCell, openItemsCount, updateExcipientAssessment } from "@gap/engine";
 import type { ExcipientAssessment } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EXCIPIENT_PATH, EXCIPIENT_TABS, EXCIPIENT_TAB_LABEL, KIND_TEXT, classText, factCell, openItemQuestionKey, useExcipientQuestions, type ExcipientTab } from "../excipient-ui";
+import { EXCIPIENT_PATH, EXCIPIENT_TABS, EXCIPIENT_TAB_LABEL, KIND_TEXT, classText, useExcipientQuestions, type ExcipientTab } from "../excipient-ui";
 import { useDocFileExport } from "../DocFileExport";
 import { PageHeader, type PagePill } from "../PageHeader";
 import { Tabs, type TabDef } from "../Tabs";
 import { landAtTop } from "../land-at-top";
 import { dateTime } from "../lib";
-import { openItemsCount } from "../open-count";
 import { href, navigate } from "../router";
 import { useStore } from "../store";
 import { AddExcipientForm } from "./ExcipientAdd";
@@ -132,7 +131,7 @@ export function ExcipientEditor({ a, initialTab, initialShow, initialQuestion, i
                 <p className="muted small">Select an entry to go to the place that holds it.</p>
                 <ul className="plain-list small">
                   {open.map((o, i) => {
-                    const q = openItemQuestionKey(o);
+                    const q = excipientOpenItemQuestionKey(o);
                     const to: Record<string, string> = q ? { tab: "questions", q } : o.rowId ? { tab: "specs", of: o.lineId } : { line: o.lineId };
                     return (
                       <li key={i}>

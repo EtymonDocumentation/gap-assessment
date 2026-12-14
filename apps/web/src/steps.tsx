@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { HelpTip } from "./HelpTip";
-import { documentDownloadedNote, GAP_STEPS, stepDone } from "./next-step";
+import { documentDownloadedNote, GAP_STEPS, stepDone } from "@gap/engine";
 import { href } from "./router";
 import { useAssessment, useStore } from "./store";
 

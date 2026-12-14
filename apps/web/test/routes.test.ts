@@ -5,7 +5,7 @@
 // rows themselves stay checked against the original logic, not only against the new table.
 import { moduleOfPath } from "@gap/process-model";
 import { describe, expect, it } from "vitest";
-import { chainStageOf } from "../src/chain";
+import { stageOf } from "../src/routes";
 import { isCurrentPath } from "../src/nav";
 import { pageTrail, type Trail } from "../src/page-trail";
 import { findRoute, moduleOf, needsProject, ROUTES } from "../src/routes";
@@ -111,7 +111,7 @@ describe("route behaviour recorded before the route table", () => {
   });
 
   it("chain stage of every row", () => {
-    for (const r of ROWS) expect(chainStageOf(r.path), r.path).toBe(r.stage);
+    for (const r of ROWS) expect(stageOf(r.path), r.path).toBe(r.stage);
   });
 
   it("menu entry lit by every row (own path, plus the entry it belongs to)", () => {

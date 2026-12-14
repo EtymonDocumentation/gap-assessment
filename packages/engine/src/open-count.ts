@@ -1,7 +1,22 @@
-import { content } from "@gap/content";
-import { excipientOpenItems, mbrOpenItems, openBlankCount, riskOpenItems, samplingOpenItems, trdOpenItemsFor, writeupsInOrder, type BlankContext, type ContentBundle, type TrdTemplateFor, type TrdTemplateSource } from "@gap/engine";
 import type { DocFileType, ExcipientAssessment, Project, TrdDocument } from "@gap/process-model";
-import { effectiveSuggestions } from "./expected-studies-store";
+import type { ContentBundle } from "./content";
+import type { EffectiveSuggestions } from "./expected-list";
+import { excipientOpenItems } from "./excipient-analysis";
+import { mbrOpenItems } from "./mbr";
+import { riskOpenItems } from "./risk";
+import { samplingOpenItems } from "./sampling-document";
+import { trdOpenItemsFor, type TrdTemplateFor, type TrdTemplateSource } from "./trd-document";
+import { openBlankCount, type BlankContext } from "./trd-writeup";
+import { writeupsInOrder } from "./trd-writeup-order";
+
+// Pure rule, kept out of the UI so it can be tested without React. The catalog and the account's expected list are handed in (RulesEnv):
+// this package sits below the content package and the web store, so it cannot read them itself.
+
+/** What the counts and the chain status need besides the project: the catalog and the expected list with the account's changes applied. */
+export interface RulesEnv {
+  content: ContentBundle;
+  suggestions: EffectiveSuggestions;
+}
 
 /**
  * The one "open items" count of a technical requirements document (EOU-14, EOU-15, EOU-25). Before, the chain strip and the page header
@@ -23,7 +38,7 @@ export interface OpenCount {
  * `template` is the template the TRD follows (trd-template-source.ts), when it follows one: every heading still to complete is then one more entry.
  * Callers get it from that file only, so the number is the same everywhere.
  */
-export function trdOpenCount(project: Project, d: TrdDocument, bundle: ContentBundle = content, template?: TrdTemplateSource): OpenCount {
+export function trdOpenCount(project: Project, d: TrdDocument, bundle: ContentBundle, template?: TrdTemplateSource): OpenCount {
   const entries = trdOpenItemsFor(project, d, template).length;
   const ctx: BlankContext = { project, doc: d, content: bundle };
   const blanks = writeupsInOrder(d).reduce((n, w) => n + openBlankCount(ctx, w), 0);
@@ -40,7 +55,7 @@ export function excipientOpenCount(project: Project, a: ExcipientAssessment): nu
 }
 
 /** What a count may need besides the project: the template a TRD follows (see trdOpenCount). */
-export interface OpenCountContext {
+export interface OpenCountContext extends RulesEnv {
   trdTemplate?: TrdTemplateFor;
 }
 
@@ -52,15 +67,15 @@ export interface OpenCountContext {
 const COUNTS: Record<Exclude<DocFileType, "gap">, (project: Project, id: string, ctx: OpenCountContext) => number> = {
   trd: (project, id, ctx) => {
     const d = project.trd.documents.find((x) => x.id === id);
-    return d ? trdOpenCount(project, d, undefined, ctx.trdTemplate?.(d)).total : 0;
+    return d ? trdOpenCount(project, d, ctx.content, ctx.trdTemplate?.(d)).total : 0;
   },
   excipient: (project, id) => {
     const a = (project.excipients?.assessments ?? []).find((x) => x.id === id);
     return a ? excipientOpenCount(project, a) : 0;
   },
-  sampling: (project, id) => {
+  sampling: (project, id, ctx) => {
     const plan = project.sampling.plans.find((x) => x.id === id);
-    return plan ? samplingOpenItems(content, project, plan, effectiveSuggestions()).length : 0;
+    return plan ? samplingOpenItems(ctx.content, project, plan, ctx.suggestions).length : 0;
   },
   mbr: (project, id, ctx) => {
     const rec = project.mbr.records.find((x) => x.id === id);
@@ -73,7 +88,7 @@ const COUNTS: Record<Exclude<DocFileType, "gap">, (project: Project, id: string,
 };
 
 /** The one open-items number of document `id` of the given kind; 0 when there is no such document. */
-export function openItemCount(project: Project, kind: keyof typeof COUNTS, id: string, ctx: OpenCountContext = {}): number {
+export function openItemCount(project: Project, kind: keyof typeof COUNTS, id: string, ctx: OpenCountContext): number {
   return COUNTS[kind](project, id, ctx);
 }
 

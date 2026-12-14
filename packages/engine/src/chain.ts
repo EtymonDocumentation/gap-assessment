@@ -1,12 +1,16 @@
-import { content } from "@gap/content";
-import { effectiveSuggestions } from "./expected-studies-store";
-import { isAnswered, plural, planDesignReview, type Assessment, type TrdTemplateFor } from "@gap/engine";
 import { designReviewLine, type DesignReviewView } from "@gap/sampling";
 import type { Project } from "@gap/process-model";
-import { interviewCounts, scopeRecorded } from "./next-step";
-import { openItemCount, openItemsCount, openItemsCountOrNone } from "./open-count";
 import { excipientAssessments } from "@gap/process-model";
-import { stageOf, type StageId } from "./routes";
+import type { Assessment } from "./compare";
+import { interviewCounts, scopeRecorded } from "./next-step";
+import { openItemCount, openItemsCount, openItemsCountOrNone, type RulesEnv } from "./open-count";
+import { planDesignReview } from "./sampling-review";
+import { isAnswered } from "./sequencer";
+import { plural } from "./shared/text";
+import type { TrdTemplateFor } from "./trd-document";
+
+// Pure rule, kept out of the UI so it can be tested without React. Which stage an address belongs to is the web route table's job
+// (routes.ts, stageOf); the catalog and the expected list come in as RulesEnv, because this package cannot read them itself.
 
 /**
  * The document chain: gap assessment, TRD, sampling plan, batch record, Process view. It is a map of how the documents lead to each
@@ -14,7 +18,7 @@ import { stageOf, type StageId } from "./routes";
  * required, and a stage that is not started says so in plain words. All status text is derived from the project, so it reads the
  * same in the browser-only build and in server mode.
  */
-export type ChainId = StageId;
+export type ChainId = "gap" | "risk" | "excipient" | "trd" | "sampling" | "mbr" | "view";
 
 /** The stages that sit beside the chain: shown in the strip, with no number and never the Back or Next document. */
 export const ALONGSIDE_STAGES: readonly ChainId[] = ["risk", "excipient"];
@@ -54,17 +58,20 @@ export interface ChainBar {
   related?: { heading: string; links: ChainLink[] };
 }
 
+/** Which stage an address belongs to (the web route table, routes.ts): given in, because this package knows no routes. */
+export type StageOf = (path: string) => ChainId | undefined;
+
+/** What the chain needs besides the project: the route table's lookup, and (for the strip's statuses) the catalog and expected list. */
+export interface ChainEnv extends RulesEnv {
+  stageOf: StageOf;
+}
+
 export interface ChainRoute {
   path: string;
   params: URLSearchParams;
 }
 
 const NAMES: Record<ChainId, string> = { gap: "Gap assessment", risk: "Risk assessment", excipient: "Excipient assessment", trd: "TRD", sampling: "Sampling plan", mbr: "Batch record", view: "Process view" };
-
-/** Which stage a route belongs to, or undefined when the route is not part of the chain (libraries, templates...). The stage is a column of the route table (routes.ts). */
-export function chainStageOf(path: string): ChainId | undefined {
-  return stageOf(path);
-}
 
 function gapStatus(project: Project, a: Assessment | null): string {
   if (!a) return "Not started";
@@ -78,20 +85,20 @@ function gapStatus(project: Project, a: Assessment | null): string {
   return plural(differences, "difference", "differences");
 }
 
-function trdStatus(project: Project, trdTemplate?: TrdTemplateFor): string {
+function trdStatus(project: Project, trdTemplate: TrdTemplateFor | undefined, env: RulesEnv): string {
   const docs = project.trd.documents;
   if (docs.length === 0) return "Not started";
   // The one TRD count (open-count.ts): entries still open plus blank fields in the descriptions, the same number the TRD page header shows.
-  const open = docs.reduce((n, d) => n + openItemCount(project, "trd", d.id, { trdTemplate }), 0);
+  const open = docs.reduce((n, d) => n + openItemCount(project, "trd", d.id, { ...env, trdTemplate }), 0);
   const name = docs.length === 1 ? docs[0]!.id : `${docs.length} TRDs`;
   return `${name}, ${openItemsCountOrNone(open)}`;
 }
 
 /** The excipient stage: the assessment ids, then the one open-items count the assessment's own pages use (open-count.ts). */
-function excipientStatus(project: Project): string {
+function excipientStatus(project: Project, env: RulesEnv): string {
   const list = excipientAssessments(project);
   if (list.length === 0) return "Not started";
-  const open = list.reduce((n, x) => n + openItemCount(project, "excipient", x.id), 0);
+  const open = list.reduce((n, x) => n + openItemCount(project, "excipient", x.id, env), 0);
   const name = list.length === 1 ? list[0]!.id : `${list.length} assessments`;
   return `${name}, ${openItemsCountOrNone(open)}`;
 }
@@ -105,14 +112,14 @@ function countStatus(ids: string[], many: string): string {
  * The sampling stage: the plan ids, plus how many design review questions are still open (unanswered or to look at again), so the
  * strip says when the team has questions to answer. A project with several plans shows the total.
  */
-function samplingStatus(project: Project): string {
+function samplingStatus(project: Project, env: RulesEnv): string {
   const base = countStatus(project.sampling.plans.map((p) => p.id), "plans");
   const total = { questions: 0, unanswered: 0, lookAgain: 0 };
   let open = 0;
   for (const plan of project.sampling.plans) {
     // The plan page's own "Open items" number, so the card and the table agree (EOU3 row 26).
-    open += openItemCount(project, "sampling", plan.id);
-    const v = planDesignReview(content, project, plan, effectiveSuggestions());
+    open += openItemCount(project, "sampling", plan.id, env);
+    const v = planDesignReview(env.content, project, plan, env.suggestions);
     total.questions += v.questions;
     total.unanswered += v.unanswered;
     total.lookAgain += v.lookAgain;
@@ -126,8 +133,8 @@ function samplingStatus(project: Project): string {
 }
 
 /** The stages shown for this account and project, in chain order, with the route's stage marked current. */
-export function chainStages(project: Project, a: Assessment | null, allowed: ChainAllowed, route?: ChainRoute, trdTemplate?: TrdTemplateFor): ChainStage[] {
-  return stageList(project, a, allowed, route, trdTemplate, true);
+export function chainStages(project: Project, a: Assessment | null, allowed: ChainAllowed, route: ChainRoute | undefined, trdTemplate: TrdTemplateFor | undefined, env: ChainEnv): ChainStage[] {
+  return stageList(project, a, allowed, route, trdTemplate, env.stageOf, env);
 }
 
 /**
@@ -135,9 +142,9 @@ export function chainStages(project: Project, a: Assessment | null, allowed: Cha
  * excipient assessment), and Back / Next never read it: they need only the names, paths and which stage is current. So the bar asks for the list
  * without statuses (status ""), and the strip, the one place the statuses are shown, is the only caller that works them out, once per render.
  */
-function stageList(project: Project, a: Assessment | null, allowed: ChainAllowed, route: ChainRoute | undefined, trdTemplate: TrdTemplateFor | undefined, withStatus: boolean): ChainStage[] {
-  const st = (f: () => string) => (withStatus ? f() : "");
-  const here = route ? chainStageOf(route.path) : undefined;
+function stageList(project: Project, a: Assessment | null, allowed: ChainAllowed, route: ChainRoute | undefined, trdTemplate: TrdTemplateFor | undefined, stageOf: StageOf, env: RulesEnv | null): ChainStage[] {
+  const st = (f: (e: RulesEnv) => string) => (env ? f(env) : "");
+  const here = route ? stageOf(route.path) : undefined;
   const records = project.mbr.records;
   // The Process view needs a batch record: the one on screen, else the first. Without any, its link goes to the batch record list.
   const mbrParam = route?.params.get("mbr");
@@ -148,10 +155,10 @@ function stageList(project: Project, a: Assessment | null, allowed: ChainAllowed
     ...(allowed.risk
       ? [{ id: "risk" as const, name: NAMES.risk, label: NAMES.risk, path: "/risk", status: st(() => countStatus(project.risk.assessments.map((r) => r.id), "assessments")) }]
       : []),
-    ...(allowed.excipient ? [{ id: "excipient" as const, name: NAMES.excipient, label: NAMES.excipient, path: "/excipient", status: st(() => excipientStatus(project)) }] : []),
-    ...(allowed.trd ? [{ id: "trd" as const, name: NAMES.trd, label: NAMES.trd, path: "/trd", status: st(() => trdStatus(project, trdTemplate)) }] : []),
+    ...(allowed.excipient ? [{ id: "excipient" as const, name: NAMES.excipient, label: NAMES.excipient, path: "/excipient", status: st((e) => excipientStatus(project, e)) }] : []),
+    ...(allowed.trd ? [{ id: "trd" as const, name: NAMES.trd, label: NAMES.trd, path: "/trd", status: st((e) => trdStatus(project, trdTemplate, e)) }] : []),
     ...(allowed.sampling
-      ? [{ id: "sampling" as const, name: NAMES.sampling, label: NAMES.sampling, path: "/sampling", status: st(() => samplingStatus(project)) }]
+      ? [{ id: "sampling" as const, name: NAMES.sampling, label: NAMES.sampling, path: "/sampling", status: st((e) => samplingStatus(project, e)) }]
       : []),
     ...(allowed.mbr
       ? [
@@ -177,10 +184,10 @@ function stageList(project: Project, a: Assessment | null, allowed: ChainAllowed
  * document, Next goes to the document already linked to it if there is one (a batch record's own plan, the batch record built
  * from a plan), otherwise to that module's list or start.
  */
-export function chainBar(project: Project, a: Assessment | null, allowed: ChainAllowed, route: ChainRoute, trdTemplate?: TrdTemplateFor): ChainBar {
+export function chainBar(project: Project, a: Assessment | null, allowed: ChainAllowed, route: ChainRoute, trdTemplate: TrdTemplateFor | undefined, env: Pick<ChainEnv, "stageOf">): ChainBar {
   // The risk assessment sits beside the chain: it is shown in the strip but is never the Back or Next document.
   // No statuses: Back / Next never show them (see stageList).
-  const stages = stageList(project, a, allowed, route, trdTemplate, false).filter((s) => !ALONGSIDE_STAGES.includes(s.id));
+  const stages = stageList(project, a, allowed, route, trdTemplate, env.stageOf, null).filter((s) => !ALONGSIDE_STAGES.includes(s.id));
   const at = stages.findIndex((s) => s.current);
   if (at < 0) return {};
   const here = stages[at]!;

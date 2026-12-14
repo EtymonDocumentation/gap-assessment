@@ -1,22 +1,9 @@
 // EOU3 job B: the interview's three non-answer states are counted apart in one plain line, TBD needs no details, and the open-item number of a TRD
 // is the same sum everywhere (entries of the Open items list plus blank fields), so what each number counts can be said in words.
-import {
-  addWriteupFromLibrary,
-  applyTrdAnswer,
-  buildDemoProject,
-  buildTrdDocument,
-  createTrd,
-  deriveTrdQuestions,
-  interviewStateLine,
-  interviewStateParts,
-  trdInterviewProgress,
-  writeupsAvailable,
-  type InterviewQuestion,
-} from "@gap/engine";
+import { addWriteupFromLibrary, applyTrdAnswer, buildDemoProject, buildTrdDocument, createTrd, deriveTrdQuestions, type InterviewQuestion, interviewStateLine, interviewStateParts, trdInterviewProgress, trdOpenCount, writeupsAvailable } from "@gap/engine";
 import { content, demos, trdInterviewWording, trdWriteups } from "@gap/content";
 import type { Project } from "@gap/process-model";
 import { describe, expect, it, vi } from "vitest";
-import { trdOpenCount } from "../src/open-count";
 
 vi.setConfig({ testTimeout: 120_000 });
 const who = { name: "Alex Example (fictional)", at: "2026-12-12T09:00:00.000Z" };
@@ -80,7 +67,7 @@ describe("the TRD's open-item number", () => {
   it("is the entries of the Open items list plus the blank fields, and the document says both parts", () => {
     const { project, trdId } = fullTrd();
     const d = project.trd.documents.find((x) => x.id === trdId)!;
-    const count = trdOpenCount(project, d);
+    const count = trdOpenCount(project, d, content);
     expect(count.total).toBe(count.entries + count.blanks);
     const doc = buildTrdDocument(project, d, { content });
     // The Word cover row gives the entries first, then the blank fields apart: the same two parts the app adds up.
@@ -92,15 +79,15 @@ describe("the TRD's open-item number", () => {
   it("an answer that fills one gap and shows another leaves the total as it was, and a document-control answer changes nothing", () => {
     const { project, trdId } = fullTrd();
     const d = () => trdIdDoc(project, trdId);
-    const before = trdOpenCount(project, d());
+    const before = trdOpenCount(project, d(), content);
     const ref = questions(project, trdId).find((q) => q.key === "doc:docRef")!;
     const after = applyTrdAnswer(project, trdId, ref, { kind: "value", value: "TRD-REF-1 (fictional)" }, who, ctx).project;
-    expect(trdOpenCount(after, trdIdDoc(after, trdId)).total).toBe(before.total);
+    expect(trdOpenCount(after, trdIdDoc(after, trdId), content).total).toBe(before.total);
     // Every answer moves entries and blanks together: entries + blanks never goes UP for a plain value answer.
     const q = questions(project, trdId).find((x) => x.essential && x.state === "open" && x.input === "choice" && x.key.startsWith("field:"))!;
     const r = applyTrdAnswer(project, trdId, q, { kind: "value", value: q.choices[0]!.value }, who, ctx);
     expect(r.error).toBeUndefined();
-    expect(trdOpenCount(r.project, trdIdDoc(r.project, trdId)).total).toBeLessThanOrEqual(before.total + 1);
+    expect(trdOpenCount(r.project, trdIdDoc(r.project, trdId), content).total).toBeLessThanOrEqual(before.total + 1);
   });
 });
 

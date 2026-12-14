@@ -1,4 +1,5 @@
-import { buildTrdData, buildTrdDocument, clearTrdTemplateChoice, projectLabel, setTrdTemplateChoice, stampDocument, TRD_FOLLOWS_HEADINGS, TRD_TO_COMPLETE_TEXT, TRD_OPTIONAL_SECTIONS, trdAllUnitIds, trdBasisText, trdHeadingsToComplete, trdTemplateChoiceText, trdTemplateDocument, type TrdOptionalSection, trdUnitModel, updateTrd } from "@gap/engine";
+import { content as shippedContent } from "@gap/content";
+import { buildTrdData, buildTrdDocument, clearTrdTemplateChoice, projectLabel, setTrdTemplateChoice, stampDocument, TRD_FOLLOWS_HEADINGS, TRD_OPTIONAL_SECTIONS, TRD_TO_COMPLETE_TEXT, trdAllUnitIds, trdBasisText, trdHeadingsToComplete, trdOpenCount, type TrdOptionalSection, trdTemplateChoiceText, trdTemplateDocument, trdUnitModel, updateTrd } from "@gap/engine";
 import { TRD_FORMAT_VERSION, type TrdApproval, type TrdDocument } from "@gap/process-model";
 import { renderHtmlPreview } from "@gap/renderers";
 import { useEffect, useMemo, useState } from "react";
@@ -13,7 +14,6 @@ import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, trdMat
 import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "./document-output";
 import { ReasonDialog } from "./ReasonDialog";
 import type { Run } from "./SamplingFlow";
-import { trdOpenCount } from "../open-count";
 import { TrdFormButton } from "./TrdUploadButton";
 
 /**
@@ -73,7 +73,7 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
   });
   // The document lists the entries of its Open items section (tbd). The other TRD pages count those plus the blank fields in the process descriptions:
   // the line under the buttons gives both numbers in words so the two never look like a disagreement (EOU3-7).
-  const openAll = useMemo(() => trdOpenCount(project, d, undefined, templateSource), [project, d, templateSource]);
+  const openAll = useMemo(() => trdOpenCount(project, d, shippedContent, templateSource), [project, d, templateSource]);
 
   // "See it in the document" (Interview card): open the preview and scroll to the section.
   const route = useRoute();

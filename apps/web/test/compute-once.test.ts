@@ -1,10 +1,9 @@
+import { chainEnv } from "../src/chain-env";
 import { content } from "@gap/content";
-import { createExcipientAssessment, renameProject } from "@gap/engine";
+import { type ChainAllowed, chainBar, chainStages, createExcipientAssessment, openItemCount, renameProject } from "@gap/engine";
 import { emptyProject } from "@gap/process-model";
 import { describe, expect, it } from "vitest";
 import { assessCached } from "../src/assess-cache";
-import { chainBar, chainStages, type ChainAllowed } from "../src/chain";
-import { openItemCount } from "../src/open-count";
 
 const all: ChainAllowed = { trd: true, sampling: true, mbr: true, risk: true, excipient: true };
 const actor = { name: "Tester", at: "2026-01-01T00:00:00.000Z" };
@@ -25,16 +24,16 @@ describe("compute once (refactor step 6)", () => {
 
   it("one openItemCount per document kind; an unknown id counts 0", () => {
     const { project, assessmentId } = createExcipientAssessment(blank(), { title: "Buffer" }, actor);
-    expect(openItemCount(project, "excipient", assessmentId)).toBeGreaterThanOrEqual(0);
-    for (const kind of ["trd", "excipient", "sampling", "mbr", "risk"] as const) expect(openItemCount(project, kind, "NOPE-999")).toBe(0);
+    expect(openItemCount(project, "excipient", assessmentId, chainEnv())).toBeGreaterThanOrEqual(0);
+    for (const kind of ["trd", "excipient", "sampling", "mbr", "risk"] as const) expect(openItemCount(project, kind, "NOPE-999", chainEnv())).toBe(0);
   });
 
   it("the chain bar needs no status lines, and its stages match the strip's apart from the status", () => {
     const p = blank();
     const a = assessCached(content, p);
     const route = { path: "/trd", params: new URLSearchParams() };
-    const strip = chainStages(p, a, all, route);
+    const strip = chainStages(p, a, all, route, undefined, chainEnv());
     expect(strip.find((s) => s.id === "trd")!.status).toBe("Not started");
-    expect(chainBar(p, a, all, route).next?.path).toBe("/sampling");
+    expect(chainBar(p, a, all, route, undefined, chainEnv()).next?.path).toBe("/sampling");
   });
 });

@@ -1,8 +1,7 @@
-import { assess, buildDemoProject, setStepsExcluded, stepGroups, type Assessment } from "@gap/engine";
+import { assess, type Assessment, buildDemoProject, documentDownloadedNote, gapDocumentDownloaded, nextStep, scopeRecorded, setStepsExcluded, stepDone, stepGroups } from "@gap/engine";
 import { content, demos, designLoadouts, failureModes, mbrLibrary, riskLoadouts, samplingSuggestions, trdWriteups } from "@gap/content";
 import { emptyProject, type DocumentExport, type Project } from "@gap/process-model";
 import { describe, expect, it } from "vitest";
-import { documentDownloadedNote, gapDocumentDownloaded, nextStep, scopeRecorded, stepDone } from "../src/next-step";
 
 const blank = () => emptyProject({ title: "Test project", actor: { name: "Tester", at: "2026-01-01T00:00:00.000Z" }, contentRefs: content.versions });
 const demo = (id: keyof typeof demos) =>

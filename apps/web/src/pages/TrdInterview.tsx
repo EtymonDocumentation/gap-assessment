@@ -1,72 +1,16 @@
 import { useTrdTemplateFor } from "../trd-template-source";
-import {
-  addCheckedSteps,
-  addTrdAddedBack,
-  applyTrdAnswer,
-  buildAreaMap,
-  buildProcessMap,
-  clearTrdHeadingText,
-  deriveTrdQuestions,
-  filterInterviewQuestions,
-  firstOpenQuestion,
-  headingMapInput,
-  headingWritingMatches,
-  mapAreasOf,
-  mapBackOnMapText,
-  mapEndOfNodeText,
-  removeTrdAddedBack,
-  setTrdHeadingText,
-  trdAnswerLandings,
-  trdFollowsChecklist,
-  trdHeadingInterview,
-  trdInterviewProgress,
-  trdLeftOutSteps,
-  trdMapInput,
-  trdStepsToAdd,
-  type AnswerPlace,
-  type HeadingGroup,
-  type HeadingWriting,
-  interviewStateLine,
-  type InterviewAnswer,
-  type InterviewQuestion,
-  type MapNode,
-  type TrdUnitInfo,
-} from "@gap/engine";
-import { interviewMapWording, trdInterviewWording } from "@gap/content";
+import { addCheckedSteps, addTrdAddedBack, type AnswerPlace, applyTrdAnswer, buildAreaMap, buildProcessMap, clearTrdHeadingText, defaultInterviewShow, deriveTrdQuestions, filterInterviewQuestions, firstOpenQuestion, type HeadingGroup, headingMapInput, type HeadingWriting, headingWritingMatches, type InterviewAnswer, interviewHash, type InterviewQuestion, interviewSequence, interviewStateLine, type InterviewView, mapAreasOf, mapBackOnMapText, mapEndOfNodeText, type MapNode, nextIndex, nextNodeWithOpen, nodeIsOpenable, nodeOfQuestion, nodeRunKeys, openItemsCount, removeTrdAddedBack, runStartIndex, sequencePosition, setTrdHeadingText, trdAnswerLandings, trdFollowsChecklist, trdHeadingInterview, trdInterviewProgress, trdIsEmpty, trdLeftOutSteps, trdMapInput, trdOpenCount, trdStepsToAdd, type TrdUnitInfo, unitFromHash, VIEWS_HELP } from "@gap/engine";
+import { content as shippedContent, interviewMapWording, trdInterviewWording } from "@gap/content";
 import { FACILITY_UNIT_LABEL, type FacilityUnit, type TrdDocument } from "@gap/process-model";
 import { InterviewMapView } from "../interview-map-view";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HelpTip } from "../HelpTip";
 import { href } from "../router";
 import { StageRow, useProjectStage } from "../stage-ui";
-import { openItemsCount, trdOpenCount } from "../open-count";
 import { useContent, useStore } from "../store";
 import { useHeadingFollow, useTrdUnits } from "../trd-heading-follow";
 import { useTrdWriteupLibrary, useTrdWriteups } from "../trd-writeups-store";
-import {
-  defaultInterviewShow,
-  interviewHash,
-  interviewSequence,
-  nextIndex,
-  nextNodeWithOpen,
-  nodeIsOpenable,
-  nodeOfQuestion,
-  nodeRunKeys,
-  readKept,
-  readLast,
-  readOne,
-  readView,
-  unitFromHash,
-  VIEWS_HELP,
-  runStartIndex,
-  sequencePosition,
-  trdIsEmpty,
-  writeKept,
-  writeLast,
-  writeOne,
-  writeView,
-  type InterviewView,
-} from "../trd-interview-lib";
+import { readKept, readLast, readOne, readView, writeKept, writeLast, writeOne, writeView } from "../trd-interview-storage";
 import { ReasonDialog } from "./ReasonDialog";
 import { AddedBackList, groupCountText, HeadingNotices, HeadingWritingCard, JumpList, NotInTemplate } from "./TrdHeadingParts";
 import { InterviewCard } from "./TrdInterviewCard";
@@ -214,7 +158,7 @@ export function TrdInterview({ d, initialShow, initialQuestion, initialView, ini
   const overall = counts(hi ? hi.overall : progress.overall);
   // The one open-items number of the TRD (open-count.ts): the same words as the chain strip, the page header and the Home card (EOU-14, EOU-15).
   const trdTemplate = useTrdTemplateFor();
-  const openCount = useMemo(() => trdOpenCount(project, d, undefined, trdTemplate(d)), [project, d, trdTemplate]);
+  const openCount = useMemo(() => trdOpenCount(project, d, shippedContent, trdTemplate(d)), [project, d, trdTemplate]);
   // Four words for the four ways a question stands, counted apart (engine interviewStateLine): the same line in every place.
   const progressText = `${interviewStateLine(overall)} (${overall.total} question${overall.total === 1 ? "" : "s"})`;
   const hiddenMore = more ? 0 : hi ? hi.overall.moreDetail.total : all.filter((q) => !q.essential).length;

@@ -1,6 +1,7 @@
+import { chainEnv } from "./chain-env";
 import { useTrdTemplateFor } from "./trd-template-source";
 import { useMemo } from "react";
-import { ALONGSIDE_STAGES, chainBar, chainStages, type ChainAllowed, type ChainLink, type ChainRoute } from "./chain";
+import { ALONGSIDE_STAGES, chainBar, chainStages, type ChainAllowed, type ChainLink, type ChainRoute } from "@gap/engine";
 import { useModuleAllowed } from "./module-access";
 import type { ModuleId } from "@gap/process-model";
 import { useEffectiveSuggestions } from "./expected-studies-store";
@@ -40,7 +41,7 @@ export function DocChainStrip({ route, heading = true }: { route?: ChainRoute; h
   const expectedList = useEffectiveSuggestions();
   // A TRD that follows a template counts its empty headings as open items (trd-template-source.ts): the strip says the TRD's one number.
   const trdTemplate = useTrdTemplateFor();
-  const stages = useMemo(() => (project ? chainStages(project, a, allowed, route, trdTemplate) : []), [project, a, allowed, route, expectedList, trdTemplate]);
+  const stages = useMemo(() => (project ? chainStages(project, a, allowed, route, trdTemplate, chainEnv()) : []), [project, a, allowed, route, expectedList, trdTemplate]);
   if (!project) return null;
   const numbered = stages.filter((s) => !ALONGSIDE_STAGES.includes(s.id));
   const at = numbered.findIndex((s) => s.current);
@@ -124,7 +125,7 @@ export function DocChainBar({ route }: { route: ChainRoute }) {
   const a = useAssessment();
   const allowed = useChainAllowed();
   const trdTemplate = useTrdTemplateFor();
-  const bar = useMemo(() => (project ? chainBar(project, a, allowed, route, trdTemplate) : {}), [project, a, allowed, route, trdTemplate]);
+  const bar = useMemo(() => (project ? chainBar(project, a, allowed, route, trdTemplate, chainEnv()) : {}), [project, a, allowed, route, trdTemplate]);
   if (!bar.back && !bar.next && !bar.nextNote && !bar.related) return null;
   return (
     <nav aria-label="Next document" className="doc-chain-bar no-print" data-testid="doc-chain-bar">

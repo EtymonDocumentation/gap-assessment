@@ -1,10 +1,9 @@
-import { TBD_DEFINITION } from "@gap/engine";
+import { documentDownloadedNote, nextStep, stepDone, TBD_DEFINITION } from "@gap/engine";
 import { useState } from "react";
 import { PageBanner } from "../art";
 import { GlossaryLink } from "../components";
 import { ProductEyebrow } from "../brand";
 import { useChainAllowed } from "../DocChain";
-import { documentDownloadedNote, nextStep, stepDone } from "../next-step";
 import { href } from "../router";
 import { useAssessment, useStore } from "../store";
 import { GapFormButton, GapUploadButton } from "./GapUploadButton";

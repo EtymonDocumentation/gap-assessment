@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { interviewHash, nextNodeWithOpen, nodeIsOpenable, nodeOfQuestion, nodeRunKeys, parseInterviewView, readOne, readView, runStartIndex, writeOne, writeView } from "../src/trd-interview-lib";
+import { interviewHash, nextNodeWithOpen, nodeIsOpenable, nodeOfQuestion, nodeRunKeys, parseInterviewView, runStartIndex } from "@gap/engine";
+import { readOne, readView, writeOne, writeView } from "../src/trd-interview-storage";
 
 // The small pure helpers of the TRD interview maps (M14 job 2): the view, the address, what a node's run holds and the choice kept in the browser.
 

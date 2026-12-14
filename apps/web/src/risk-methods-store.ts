@@ -1,6 +1,6 @@
 import type { RiskMethodSnapshot } from "@gap/process-model";
 import { createLibraryStore } from "./library-store";
-import { nextHistory, snapshotOf, type MethodHistoryEntry } from "./risk-library";
+import { nextHistory, snapshotOf, type MethodHistoryEntry } from "@gap/risk";
 import * as api from "./server/api";
 
 /**

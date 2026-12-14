@@ -1,9 +1,8 @@
-import { addExcipientLine, createExcipientAssessment } from "@gap/engine";
+import { addExcipientLine, createExcipientAssessment, excipientOpenCount, excipientOpenItemQuestionKey, factCell, factQuestionKey, openItemsCount } from "@gap/engine";
 import { content } from "@gap/content";
 import { emptyProject } from "@gap/process-model";
 import { describe, expect, it } from "vitest";
-import { classText, factCell, factQuestionKey, openItemQuestionKey, questionStatus } from "../src/excipient-ui";
-import { excipientOpenCount, openItemsCount } from "../src/open-count";
+import { classText, questionStatus } from "../src/excipient-ui";
 
 const actor = { name: "Tester", at: "2026-01-01T00:00:00.000Z" };
 
@@ -27,8 +26,8 @@ describe("excipient screens: small helpers", () => {
   it("builds the question key of a fact the way the engine does", () => {
     expect(factQuestionKey("EXL-001", "supplier", "sending")).toBe("EXL-001/fact:supplier.sending");
     expect(factQuestionKey("EXL-001", "notes")).toBe("EXL-001/fact:notes");
-    expect(openItemQuestionKey({ kind: "not_established", where: "", text: "", assessmentId: "EXA-001", lineId: "EXL-001", factKey: "origin", side: "receiving" })).toBe("EXL-001/fact:origin.receiving");
-    expect(openItemQuestionKey({ kind: "not_compared", where: "", text: "", assessmentId: "EXA-001", lineId: "EXL-001", rowId: "EXR-001" })).toBeUndefined();
+    expect(excipientOpenItemQuestionKey({ kind: "not_established", where: "", text: "", assessmentId: "EXA-001", lineId: "EXL-001", factKey: "origin", side: "receiving" })).toBe("EXL-001/fact:origin.receiving");
+    expect(excipientOpenItemQuestionKey({ kind: "not_compared", where: "", text: "", assessmentId: "EXA-001", lineId: "EXL-001", rowId: "EXR-001" })).toBeUndefined();
   });
 
   it("reads the class of a line in words, or nothing", () => {

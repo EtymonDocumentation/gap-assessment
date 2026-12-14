@@ -1,13 +1,14 @@
 import { excipientClasses, excipientWording } from "@gap/content";
 import { deriveExcipientQuestions, type ExcipientOpenItem, type ExcipientQuestion } from "@gap/engine";
-import type { ExcipientAssessment, Project } from "@gap/process-model";
+import type { ExcipientAssessment } from "@gap/process-model";
 import { useMemo } from "react";
 import type { CardStatus } from "./pages/InterviewCardBase";
 import { useStore } from "./store";
 
 /*
- * Small pure helpers of the excipient assessment screens: the tab addresses, how a question or a fact reads as an icon plus words, and
- * the link from an open item to its question. Nothing here changes the assessment.
+ * The UI side of the excipient assessment screens: the tab addresses and labels, the hook that derives the questions, how a question reads
+ * as an icon plus words, and the per-viewer storage. The rules (fact cell, question key of a fact, assessment lookup) are in @gap/engine
+ * (excipient-ui). Nothing here changes the assessment.
  */
 
 export const EXCIPIENT_PATH = "/excipient";
@@ -41,30 +42,6 @@ export function questionStatus(q: Pick<ExcipientQuestion, "state">): CardStatus 
   }
 }
 
-/** What a fact shows in a table cell or on the line page: an unknown stays visible as "TBD". */
-export function factCell(q: ExcipientQuestion | undefined): { icon: string; text: string; open: boolean } {
-  if (!q) return { icon: "–", text: "Not asked", open: false };
-  switch (q.state) {
-    case "answered":
-    case "same_as_sending":
-      return { icon: "✓", text: q.current ?? "Answered", open: false };
-    case "not_applicable":
-      return { icon: "–", text: q.reason ? `Not applicable (${q.reason})` : "Not applicable", open: false };
-    case "tbd":
-      return { icon: "◐", text: "TBD (to be decided)", open: true };
-    default:
-      return { icon: "○", text: "TBD", open: true };
-  }
-}
-
-/** The key of the question for a fact (the same as deriveExcipientQuestions makes). */
-export const factQuestionKey = (lineId: string, factKey: string, side?: string): string => `${lineId}/fact:${factKey}${side ? `.${side}` : ""}`;
-
-/** The question an open item points to, or undefined when it is not about a fact (a comparison row, a line without a document). */
-export function openItemQuestionKey(o: ExcipientOpenItem): string | undefined {
-  return o.factKey ? factQuestionKey(o.lineId, o.factKey, o.side) : undefined;
-}
-
 export const KIND_TEXT: Record<ExcipientOpenItem["kind"], string> = {
   not_established: "No value yet",
   tbd: "TBD",
@@ -80,8 +57,6 @@ export function classText(line: { classKey?: string | undefined; classLabel?: st
 
 /** "Excipient assessment" is the name in the menu, the header and the document. */
 export const EXCIPIENT_NAME = "Excipient assessment";
-
-export const assessmentOf = (project: Project, id: string | null): ExcipientAssessment | undefined => (id ? project.excipients?.assessments.find((a) => a.id === id) : undefined);
 
 // ------------------------------------------------------------------ browser storage (a per-viewer convenience)
 

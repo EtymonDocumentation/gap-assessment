@@ -1,7 +1,12 @@
-import { trdInterviewWording } from "@gap/content";
-import { deriveTrdQuestions, isAnswered, isTbdAnswer, omittedSectionIds, trdInterviewProgress, type Assessment, type ContentBundle, type QuestionInstance } from "@gap/engine";
 import type { Project } from "@gap/process-model";
+import type { Assessment } from "./compare";
+import type { ContentBundle } from "./content";
 import { openItemsCountOrNone } from "./open-count";
+import { omittedSectionIds } from "./review";
+import { isAnswered, isTbdAnswer, type QuestionInstance } from "./sequencer";
+import { deriveTrdQuestions, trdInterviewProgress, type TrdInterviewWording } from "./trd-interview";
+
+// Pure rule, kept out of the UI so it can be tested without React.
 
 /** The six gap assessment steps, in the order a new user works through them. */
 export const GAP_STEPS = [
@@ -61,15 +66,15 @@ export interface TrdNextStep {
  * The next step of a project that is about a TRD and has no gap assessment work yet: the TRD interview, with the number of essential questions still open
  * (the same count the interview shows, from trdInterviewProgress). The first TRD with open questions is the one named. undefined when no TRD has any.
  */
-export function trdNextStep(content: ContentBundle, project: Project): TrdNextStep | undefined {
+export function trdNextStep(content: ContentBundle, wording: TrdInterviewWording, project: Project): TrdNextStep | undefined {
   for (const d of project.trd.documents) {
-    const open = trdInterviewProgress(deriveTrdQuestions(project, d.id, { content, wording: trdInterviewWording })).overall.essentials.open;
+    const open = trdInterviewProgress(deriveTrdQuestions(project, d.id, { content, wording })).overall.essentials.open;
     if (open > 0) return { path: "/trd", params: { trd: d.id, tab: "interview" }, label: `Answer ${open} more question${open === 1 ? "" : "s"}` };
   }
   return undefined;
 }
 
-export interface InterviewCounts {
+export interface GapInterviewCounts {
   total: number;
   /** Questions with a real answer (not "to be decided"). */
   known: number;
@@ -83,7 +88,7 @@ export interface InterviewCounts {
  * The one count every page uses for the interview. "TBD (to be decided)" is a response but not an answer: it counts as open, so an
  * interview of nothing but unknowns never reads as complete (a GMP document must not look finished while its values are unknown).
  */
-export function interviewCounts(project: Project, instances: QuestionInstance[]): InterviewCounts {
+export function interviewCounts(project: Project, instances: QuestionInstance[]): GapInterviewCounts {
   const total = instances.length;
   const tbd = instances.filter((i) => isAnswered(project, i) && isTbdAnswer(project, i)).length;
   const answered = instances.filter((i) => isAnswered(project, i)).length;
@@ -96,7 +101,7 @@ export function interviewCounts(project: Project, instances: QuestionInstance[])
  * Open items tab and the document list (a.openItems), so the interview, Home, the chain strip and the document all give ONE count for what is
  * still to fill, instead of "38 still open" here and "42 open items" there (EOU-14, EOU-15, EOU-25).
  */
-export function interviewCountsText(c: InterviewCounts, openItems: number): string {
+export function interviewCountsText(c: GapInterviewCounts, openItems: number): string {
   return `${c.known} of ${c.total} answered, ${openItemsCountOrNone(openItems)}${c.tbd > 0 ? ` (${c.tbd} to be decided)` : ""}`;
 }
 

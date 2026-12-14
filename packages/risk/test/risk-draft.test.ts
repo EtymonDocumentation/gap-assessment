@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { configToDraft, draftToConfig, emptyDraft, lookupCombos } from "../src/risk-draft";
+import { configToDraft, draftToConfig, emptyDraft, lookupCombos } from "../src/index";
 
 describe("risk method draft", () => {
   it("an empty draft is never turned into a config: no default values", () => {

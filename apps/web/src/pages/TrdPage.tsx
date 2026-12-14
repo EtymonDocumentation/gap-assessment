@@ -1,12 +1,12 @@
+import { content as shippedContent } from "@gap/content";
 import { useTrdTemplateFor } from "../trd-template-source";
-import { createTrd, trdOverrides, type TrdStart } from "@gap/engine";
+import { createTrd, parseInterviewView, trdOpenCount, trdOverrides, type TrdStart } from "@gap/engine";
 import { parseTrdSeed, type TrdSeed } from "@gap/process-model";
 import { useState } from "react";
 import { StartArt } from "../art";
 import { Empty } from "../components";
 import { PageHeader } from "../PageHeader";
 import { dateTime } from "../lib";
-import { trdOpenCount } from "../open-count";
 import { href, navigate } from "../router";
 import { useStore } from "../store";
 import { openTrdStart } from "../trd-start";
@@ -14,7 +14,6 @@ import { useTrdWriteupLibrary } from "../trd-writeups-store";
 import { TrdStartPath } from "./TrdStartPath";
 import { TRD_SCOPE_TEXT, TRD_TABS, TrdEditor, type TrdTab } from "./TrdEditor";
 import type { InterviewShow } from "./TrdInterview";
-import { parseInterviewView } from "../trd-interview-lib";
 import { TrdFormButton, TrdUploadButton } from "./TrdUploadButton";
 import { useProjectSeed } from "./TrdUpdate";
 
@@ -163,7 +162,7 @@ function List({ missing, preselect }: { missing?: string | undefined; preselect:
                     <td className="small">{ORIGIN_TEXT[d.origin.kind]}</td>
                     <td className="num">{d.steps.length}</td>
                     <td className="num">{trdOverrides(d).filter((o) => o.overridesProject).length}</td>
-                    <td className="num">{trdOpenCount(project, d, undefined, trdTemplate(d)).total}</td>
+                    <td className="num">{trdOpenCount(project, d, shippedContent, trdTemplate(d)).total}</td>
                     <td className="small">{dateTime(d.updatedAt)}</td>
                   </tr>
                 ))}

@@ -1,9 +1,8 @@
-import { isOverdue, localDate, openReviewItems, TBD_DEFINITION, tbdItems, tbdSummary, tbdSummaryText } from "@gap/engine";
+import { excipientOpenCount, isOverdue, localDate, openItemsCount, openReviewItems, TBD_DEFINITION, tbdItems, tbdSummary, tbdSummaryText } from "@gap/engine";
 import { excipientAssessments } from "@gap/process-model";
 import { useMemo } from "react";
 import { Empty } from "../components";
 import { EXCIPIENT_PATH } from "../excipient-ui";
-import { excipientOpenCount, openItemsCount } from "../open-count";
 import { useModuleAllowed } from "../module-access";
 import { PageHeader } from "../PageHeader";
 import { href } from "../router";

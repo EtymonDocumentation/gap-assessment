@@ -1,8 +1,8 @@
-import { applyTrdAnswer, createTrd, deriveTrdQuestions, trdOpenItems } from "@gap/engine";
+import { applyTrdAnswer, createTrd, defaultInterviewShow, deriveTrdQuestions, nextIndex, openItemQuestionKey, placeInterviewTab, sequencePosition, trdIsEmpty, trdOpenItems } from "@gap/engine";
 import { content, trdInterviewWording, trdWriteups } from "@gap/content";
 import { emptyProject } from "@gap/process-model";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defaultInterviewShow, nextIndex, openItemQuestionKey, placeInterviewTab, readKept, readLast, sequencePosition, trdIsEmpty, writeKept, writeLast } from "../src/trd-interview-lib";
+import { readKept, readLast, writeKept, writeLast } from "../src/trd-interview-storage";
 
 const who = { name: "Tester (fictional)", at: "2026-11-05T09:00:00.000Z" };
 const blank = () => {

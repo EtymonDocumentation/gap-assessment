@@ -1,6 +1,6 @@
 import { useTrdTemplateFor } from "../trd-template-source";
-import { NO_VALUE_YET, deleteTrd, excipientsAssessedInTrd, excipientsAssessedText, deriveTrdQuestions, headingTextKey, trdOpenItemsFor, trdOverrides, updateTrd, type TrdOpenItem } from "@gap/engine";
-import { trdInterviewWording } from "@gap/content";
+import { deleteTrd, deriveTrdQuestions, excipientsAssessedInTrd, excipientsAssessedText, headingTextKey, type InterviewView, NO_VALUE_YET, type OpenCount, openItemQuestionKey, openItemsCount, placeInterviewTab, trdIsEmpty, trdOpenCount, type TrdOpenItem, trdOpenItemsFor, trdOverrides, updateTrd } from "@gap/engine";
+import { content as shippedContent, trdInterviewWording } from "@gap/content";
 import type { TrdDocument } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "../components";
@@ -12,12 +12,9 @@ import { countOf, dateTime } from "../lib";
 import { href, navigate } from "../router";
 import { StageRow } from "../stage-ui";
 import { useContent, useStore } from "../store";
-import { openItemsCount, trdOpenCount, type OpenCount } from "../open-count";
-import { openItemQuestionKey, placeInterviewTab, trdIsEmpty } from "../trd-interview-lib";
 import type { Run } from "./SamplingFlow";
 import { FieldRow } from "./TrdFieldRow";
 import { TrdInterview, type InterviewShow } from "./TrdInterview";
-import type { InterviewView } from "../trd-interview-lib";
 import { TrdOutput } from "./TrdOutput";
 import { TrdSteps } from "./TrdSteps";
 import { TrdUpdate, useProjectDifferences } from "./TrdUpdate";
@@ -111,7 +108,7 @@ export function TrdEditor({ d, initialTab, initialShow, initialQuestion, initial
   const projectForCount = useStore((s) => s.project)!;
   const open = useMemo(() => trdOpenItemsFor(projectForCount, d, templateSource), [projectForCount, d, templateSource]);
   // The one count (open-count.ts): the entries of the list plus the blank fields in the descriptions. The tab, the pill and the Open items tab say the same number.
-  const count = useMemo(() => trdOpenCount(projectForCount, d, undefined, templateSource), [projectForCount, d, templateSource]);
+  const count = useMemo(() => trdOpenCount(projectForCount, d, shippedContent, templateSource), [projectForCount, d, templateSource]);
   // Keep the address in step with the tab so a reload or a copied link opens the same tab. replaceState fires no hashchange, so the
   // page is not re-rendered or reset by it.
   const select = (t: TrdTab) => {

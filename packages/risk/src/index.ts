@@ -4,3 +4,5 @@ export * from "./bands";
 export * from "./score";
 export * from "./config";
 export * from "./tr44";
+export * from "./risk-draft";
+export * from "./risk-library";

@@ -1,9 +1,11 @@
-import { effectiveField, type InterviewQuestion, type TrdOpenItem } from "@gap/engine";
 import type { TrdDocument, TrdField } from "@gap/process-model";
+import type { InterviewQuestion } from "./trd-interview";
+import { effectiveField, type TrdOpenItem } from "./trd";
 
 /*
- * Small pure helpers of the TRD interview screens: where the tab sits, which filter opens, the one-question-at-a-time sequence and the
- * two per-viewer conveniences kept in the browser (the Keep marks and the last question looked at). Nothing here touches the TRD.
+ * Small pure helpers of the TRD interview screens: where the tab sits, which filter opens, the one-question-at-a-time sequence, the map
+ * views and the addresses. Pure rule, kept out of the UI so it can be tested without React. Nothing here touches the TRD. The per-viewer
+ * conveniences kept in the browser (Keep marks, last question, remembered view) are in the web app's trd-interview-storage.ts.
  */
 
 /** A field that holds something a person or a source said. A "TBD" or empty pulled field is not a value. */
@@ -128,48 +130,6 @@ export function projectValueText(d: TrdDocument, q: InterviewQuestion): string |
   return v.overridden ? v.pulledText : undefined;
 }
 
-// ------------------------------------------------------------------ browser storage (a per-viewer convenience)
-
-const KEPT = "gap-trd-interview-kept";
-const LAST = "gap-trd-interview-last";
-const where = (projectId: string, trdId: string) => `${projectId}:${trdId}`;
-
-function read(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-function write(key: string, value: string): void {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // Storage is blocked or full: the page works without it. A Keep mark is only a tally, never a loss.
-  }
-}
-
-/** The questions whose project value the person has looked at and kept, for this TRD in this project. Empty when storage is unavailable. */
-export function readKept(projectId: string, trdId: string): Set<string> {
-  try {
-    const raw = JSON.parse(read(`${KEPT}:${where(projectId, trdId)}`) ?? "[]") as unknown;
-    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : []);
-  } catch {
-    return new Set();
-  }
-}
-export function writeKept(projectId: string, trdId: string, kept: ReadonlySet<string>): void {
-  write(`${KEPT}:${where(projectId, trdId)}`, JSON.stringify([...kept]));
-}
-
-/** The key of the question last looked at, so "Continue where you left off" can return to it. */
-export function readLast(projectId: string, trdId: string): string | undefined {
-  return read(`${LAST}:${where(projectId, trdId)}`) ?? undefined;
-}
-export function writeLast(projectId: string, trdId: string, key: string): void {
-  write(`${LAST}:${where(projectId, trdId)}`, key);
-}
-
 // ------------------------------------------------------------------ the maps (M14): view, remembered choice, address, node-limited run
 
 export type InterviewView = "list" | "process" | "areas";
@@ -178,25 +138,6 @@ export const INTERVIEW_VIEWS: readonly InterviewView[] = ["list", "process", "ar
 /** The view named in an address or in storage; anything else is "no view named" (undefined), never a guess. */
 export function parseInterviewView(v: string | null | undefined): InterviewView | undefined {
   return INTERVIEW_VIEWS.find((x) => x === v);
-}
-
-const VIEW = "gap-trd-interview-view";
-const ONE = "gap-trd-interview-one";
-
-/** The view this person last chose for this TRD, if the browser kept it. */
-export function readView(projectId: string, trdId: string): InterviewView | undefined {
-  return parseInterviewView(read(`${VIEW}:${where(projectId, trdId)}`));
-}
-export function writeView(projectId: string, trdId: string, view: InterviewView): void {
-  write(`${VIEW}:${where(projectId, trdId)}`, view);
-}
-
-/** True when the person last left the list on "one question at a time". False when the browser kept nothing. */
-export function readOne(projectId: string, trdId: string): boolean {
-  return read(`${ONE}:${where(projectId, trdId)}`) === "1";
-}
-export function writeOne(projectId: string, trdId: string, one: boolean): void {
-  write(`${ONE}:${where(projectId, trdId)}`, one ? "1" : "0");
 }
 
 /**
@@ -252,18 +193,7 @@ export function nextNodeWithOpen<T extends NodeLike>(nodes: readonly T[], curren
 /** A node can be opened into a run when it has questions in view; a left-out step or an empty one is only a tile. */
 export const nodeIsOpenable = (n: NodeLike): boolean => n.status !== "left_out" && n.questionKeys.length > 0;
 
-// ------------------------------------------------------------------ the gap interview map (M14 job 3)
-
-const GAP_VIEW = "gap-interview-view";
-
-/** The map view ("process" or "areas") this person last opened in the gap interview of this project; the list is never stored (it is the default). */
-export function readGapView(projectId: string): "process" | "areas" | undefined {
-  const v = parseInterviewView(read(`${GAP_VIEW}:${projectId}`));
-  return v === "process" || v === "areas" ? v : undefined;
-}
-export function writeGapView(projectId: string, view: "process" | "areas"): void {
-  write(`${GAP_VIEW}:${projectId}`, view);
-}
+// ------------------------------------------------------------------ the gap interview map (M14 job 3): the unit of a question side
 
 /** The unit an area view follows for a question side: a sending question belongs to the sending unit, a receiving one to the receiving unit, a shared one keeps the unit already shown. */
 export function unitOfSide(side: "source" | "target" | "shared" | undefined, current: "su" | "ru"): "su" | "ru" {

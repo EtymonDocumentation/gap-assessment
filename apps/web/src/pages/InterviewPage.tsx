@@ -1,44 +1,5 @@
 import { interviewMapWording } from "@gap/content";
-import {
-  buildAreaMap,
-  buildProcessMap,
-  firstOpenQuestion,
-  gapMapInput,
-  mapAreasOf,
-  mapBackOnMapText,
-  mapCountsText,
-  mapEndOfNodeText,
-  sectionMapCounts,
-  type MapNode,
-  answeringFrom,
-  applyAnswer,
-  autoCiteAnswer,
-  clearableRefs,
-  clearInstances,
-  confirmSection,
-  isCustomQuestion,
-  formatQuestionSide,
-  locationText,
-  undoCitations,
-  type CitedRef,
-  isAnswered,
-  isTbdAnswer,
-  instanceRefs,
-  nextInstance,
-  progress,
-  savedDay,
-  savedSetOf,
-  sourceShort,
-  questionLabel,
-  setEntrySequence,
-  setResponder,
-  STAGE_QUESTION_ID,
-  visibleInstances,
-  type AnswerInput,
-  type InstanceSide,
-  type QuestionInstance,
-  type SectionProgress,
-} from "@gap/engine";
+import { answeringFrom, type AnswerInput, applyAnswer, autoCiteAnswer, buildAreaMap, buildProcessMap, type CitedRef, clearableRefs, clearInstances, confirmSection, firstOpenQuestion, formatQuestionSide, gapMapInput, instanceRefs, type InstanceSide, interviewCounts, interviewCountsText, isAnswered, isCustomQuestion, isTbdAnswer, locationText, mapAreasOf, mapBackOnMapText, mapCountsText, mapEndOfNodeText, type MapNode, nextInstance, nextNodeWithOpen, nodeIsOpenable, progress, type QuestionInstance, questionLabel, runStartIndex, savedDay, savedSetOf, sectionMapCounts, type SectionProgress, setEntrySequence, setResponder, sourceShort, STAGE_QUESTION_ID, undoCitations, unitOfSide, VIEWS_HELP, visibleInstances } from "@gap/engine";
 import { FACILITY_UNIT_LABEL, getEntry, type DocRef, type FacilityUnit, type Project, type Source } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArtFigure, closeupArt, sectionArt } from "../art";
@@ -47,13 +8,12 @@ import { CategoryChip, Modal, ProvisionalFlag, ResponderForm, SeverityBadge } fr
 import { SIDE_SHORT, sideDescription, type UnitSide } from "../lib";
 import { href, navigate } from "../router";
 import { useAssessment, useContent, useStageWording, useStore } from "../store";
-import { interviewCounts, interviewCountsText } from "../next-step";
 import { AnsweringBar, type CiteNotice } from "./AnsweringBar";
 import { GapUploadButton } from "./GapUploadButton";
 import { TailorButton } from "./TailorDialog";
 import { HelpTip } from "../HelpTip";
 import { InterviewMapView } from "../interview-map-view";
-import { nextNodeWithOpen, nodeIsOpenable, readGapView, runStartIndex, unitOfSide, VIEWS_HELP, writeGapView } from "../trd-interview-lib";
+import { readGapView, writeGapView } from "../trd-interview-storage";
 import { ApplyAnswersDialog, SaveAnswersDialog } from "./SavedAnswersDialogs";
 import { StageRow } from "../stage-ui";
 import { QuestionInput, formTouched, initialForm, initialTbd, sameForm, toAnswer, toTbdAnswer, type FormState, type TbdMeta } from "./question-inputs";

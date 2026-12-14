@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { readGapView, unitFromHash, unitOfSide, writeGapView } from "../src/trd-interview-lib";
+import { unitFromHash, unitOfSide } from "@gap/engine";
+import { readGapView, writeGapView } from "../src/trd-interview-storage";
 
 // The small helpers of the gap interview map (M14 job 3): the view kept per project in the browser, and the unit an area view follows.
 

@@ -1,12 +1,12 @@
+import { trdInterviewWording } from "@gap/content";
+import { chainEnv } from "../chain-env";
 import { useTrdTemplateFor } from "../trd-template-source";
-import { exportedProjectMessage, localDate, openItemsText, PRODUCT_NAME, PRODUCT_SUBTITLE, renameProject, tbdItems, tbdSummary } from "@gap/engine";
+import { chainStages, exportedProjectMessage, interviewCounts, interviewCountsText, localDate, nextStep, openItemsText, PRODUCT_NAME, PRODUCT_SUBTITLE, renameProject, scopePassed, tbdItems, tbdSummary, thenStep, trdNextStep } from "@gap/engine";
 import { useMemo, useState, type ReactNode } from "react";
-import { thenStep, chainStages } from "../chain";
 import { useEffectiveSuggestions } from "../expected-studies-store";
 import { useChainAllowed } from "../DocChain";
 import { GlossaryLink, InlineRename, Modal } from "../components";
 import { download, projectFileStem, today } from "../lib";
-import { interviewCounts, interviewCountsText, nextStep, scopePassed, trdNextStep } from "../next-step";
 import { href } from "../router";
 import { CloseProjectButton, ProjectListCard, useIsRemote } from "../server/ServerUi";
 import { SERVER_MODE } from "../server/mode";
@@ -67,13 +67,13 @@ export function HomePage() {
   const differences = a?.gaps.filter((g) => g.category !== "equivalent").length ?? 0;
   const next = project && a ? nextStep(project, a) : null;
   // A project that is about a TRD (a TRD exists, nothing of the gap assessment has been done) is sent to the TRD questions, not to the gap assessment scope.
-  const trdNext = useMemo(() => (project && a && !scopePassed(project, a) ? trdNextStep(eff, project) : undefined), [eff, project, a]);
+  const trdNext = useMemo(() => (project && a && !scopePassed(project, a) ? trdNextStep(eff, trdInterviewWording, project) : undefined), [eff, project, a]);
   // The one big button depends on the state (ease-of-use pass 2, rows 4 and 5), in this order: an open stage review, overdue TBD values, the
   // interview (the open items of a fresh project), open items still listed, the next document that is not finished, then the gap register.
   const reviewOpen = useOpenReviewCount();
   const follow = project && next?.path === "/register" ? thenStep(project, allowed) : null;
   const followStart = follow && follow.path !== "/mbr/view" ? follow : null;
-  const trdUnfinished = useMemo(() => (project && a && next?.path === "/register" ? trdNextStep(eff, project) : undefined), [eff, project, a, next?.path]);
+  const trdUnfinished = useMemo(() => (project && a && next?.path === "/register" ? trdNextStep(eff, trdInterviewWording, project) : undefined), [eff, project, a, next?.path]);
   const openN = a?.openItems.length ?? 0;
   const primary: { label: string; to: string } | null =
     !project || !a || !next
@@ -100,7 +100,7 @@ export function HomePage() {
   // The state line of each card is the one the chain strip shows on the document pages, so Home and the pages never disagree.
   const expectedList = useEffectiveSuggestions();
   const trdTemplate = useTrdTemplateFor();
-  const stages = useMemo(() => (project ? chainStages(project, a, allowed, undefined, trdTemplate) : []), [project, a, allowed, expectedList, trdTemplate]);
+  const stages = useMemo(() => (project ? chainStages(project, a, allowed, undefined, trdTemplate, chainEnv()) : []), [project, a, allowed, expectedList, trdTemplate]);
   const statusOf = (id: DocCardSpec["id"]) => stages.find((s) => s.id === id)?.status;
   const cards: DocCardSpec[] = [
     { id: "gap", name: "Gap assessment", purpose: CARD_PURPOSE.gap, path: "/gap" },

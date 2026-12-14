@@ -1,12 +1,10 @@
 import type { RiskConfig } from "@gap/process-model";
-import { describeMethod, METHOD_LABEL } from "@gap/risk";
+import { configToDraft, contentKey, describeMethod, type Draft, draftToConfig, emptyDraft, METHOD_LABEL } from "@gap/risk";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../PageHeader";
 import { Empty, Modal } from "../components";
 import { dateTime } from "../lib";
 import { href } from "../router";
-import { configToDraft, draftToConfig, emptyDraft, type Draft } from "../risk-draft";
-import { contentKey } from "../risk-library";
 import { newMethodId, useRiskMethods, type StoredMethod } from "../risk-methods-store";
 import { SERVER_MODE } from "../server/mode";
 import { DraftFields, DraftProblems, StarterPicker } from "./RiskMethod";

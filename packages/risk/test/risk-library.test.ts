@@ -1,6 +1,6 @@
 import type { RiskConfig, RiskMethodSnapshot } from "@gap/process-model";
 import { describe, expect, it } from "vitest";
-import { configFromEntry, contentKey, libraryStatus, nextHistory, snapshotOf } from "../src/risk-library";
+import { configFromEntry, contentKey, libraryStatus, nextHistory, snapshotOf } from "../src/index";
 
 const scale = (max = 5) => ({ min: 1, max, levels: [] });
 const fmea = (over: Partial<Extract<RiskConfig, { method: "fmea" }>> = {}): RiskConfig => ({ method: "fmea", severity: scale(), occurrence: scale(), detection: scale(), bands: [], ...over });
