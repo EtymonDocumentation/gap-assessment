@@ -14,7 +14,7 @@ import { useSync } from "../../server/sync";
 import { StageCheckNotice, StageReviewNotice, StageRow, useOpenReviewCount } from "../../stage-ui";
 import { HomeVersion } from "../../version-ui";
 import { ImportSection } from "./ImportSection";
-import { GapFormButton, GapUploadButton } from "../GapUploadButton";
+import { GapFormButton, GapUploadButton } from "../gap/GapUploadButton";
 import { SamplingFormButton, SamplingUploadButton } from "../sampling/SamplingUploadButton";
 import { StartChoices } from "./StartChoices";
 import { TrdFormButton, TrdUploadButton } from "../trd/TrdUploadButton";

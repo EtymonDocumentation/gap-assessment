@@ -1,11 +1,11 @@
 import { documentDownloadedNote, nextStep, stepDone, TBD_DEFINITION } from "@gap/engine";
 import { useState } from "react";
-import { PageBanner } from "../art";
-import { GlossaryLink } from "../components";
-import { ProductEyebrow } from "../brand";
-import { useChainAllowed } from "../DocChain";
-import { href } from "../router";
-import { useAssessment, useStore } from "../store";
+import { PageBanner } from "../../art";
+import { GlossaryLink } from "../../components";
+import { ProductEyebrow } from "../../brand";
+import { useChainAllowed } from "../../DocChain";
+import { href } from "../../router";
+import { useAssessment, useStore } from "../../store";
 import { GapFormButton, GapUploadButton } from "./GapUploadButton";
 
 const HIDE_KEY = "gap-getting-started-hidden";

@@ -1,13 +1,13 @@
 import { excipientOpenCount, isOverdue, localDate, openItemsCount, openReviewItems, TBD_DEFINITION, tbdItems, tbdSummary, tbdSummaryText } from "@gap/engine";
 import { excipientAssessments } from "@gap/process-model";
 import { useMemo } from "react";
-import { Empty } from "../components";
-import { EXCIPIENT_PATH } from "../excipient-ui";
-import { useModuleAllowed } from "../module-access";
-import { PageHeader } from "../PageHeader";
-import { href } from "../router";
-import { useAssessment, useContent, useStore } from "../store";
-import { DOC_NAME, stageName, useRealProject } from "../version-ui";
+import { Empty } from "../../components";
+import { EXCIPIENT_PATH } from "../../excipient-ui";
+import { useModuleAllowed } from "../../module-access";
+import { PageHeader } from "../../PageHeader";
+import { href } from "../../router";
+import { useAssessment, useContent, useStore } from "../../store";
+import { DOC_NAME, stageName, useRealProject } from "../../version-ui";
 
 /**
  * Every value recorded as TBD (to be decided), with its best guess, owner, due date and note. A TBD is a commitment to find

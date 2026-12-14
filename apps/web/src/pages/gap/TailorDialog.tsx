@@ -1,7 +1,7 @@
 import { excludeTopic, includeTopic, isTopicExcluded, topicEntryCount, topicsOfUo } from "@gap/engine";
 import { useRef, useState } from "react";
-import { Modal } from "../components";
-import { useContent, useStore } from "../store";
+import { Modal } from "../../components";
+import { useContent, useStore } from "../../store";
 
 /**
  * "Tailor this section": switch topics of a unit-operation section off when the process does not have them.

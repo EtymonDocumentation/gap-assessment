@@ -11,7 +11,7 @@ import {
 } from "@gap/engine";
 import { fullRef, getEntry, type Entry, type EntryValue, type Project, type Quantity, type Range } from "@gap/process-model";
 import { useId } from "react";
-import { content } from "../store";
+import { content } from "../../store";
 
 /** Raw, editable form values (strings), converted to typed values on submit. */
 export interface Scalar {

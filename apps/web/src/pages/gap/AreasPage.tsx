@@ -2,10 +2,10 @@ import { interviewMapExample, interviewMapWording } from "@gap/content";
 import { confirmFacilityExampleArea, addFacilityArea, facilityStepKeys, removeFacilityArea, setFacilityAreaSteps, updateFacilityArea, useFacilityExample as copyFacilityExample } from "@gap/engine";
 import { FACILITY_GRADES, FACILITY_GRADE_LABEL, FACILITY_UNITS, FACILITY_UNIT_LABEL, facilityAreas, type FacilityArea, type FacilityGrade, type FacilityUnit, type Project } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { HelpTip } from "../HelpTip";
-import { PageHeader } from "../PageHeader";
-import { href, navigate } from "../router";
-import { useContent, useStore } from "../store";
+import { HelpTip } from "../../HelpTip";
+import { PageHeader } from "../../PageHeader";
+import { href, navigate } from "../../router";
+import { useContent, useStore } from "../../store";
 
 /*
  * "Your areas" (M14 job 3): the one place where the rooms of a unit are named, graded, nested and given their steps. It is a plain page, not a

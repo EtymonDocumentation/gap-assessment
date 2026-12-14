@@ -1,10 +1,10 @@
 import { formatQuestionSide, questionLabel, setGapOverlay, sidesOf, type Gap } from "@gap/engine";
 import { useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { CategoryChip, Empty, ProvisionalFlag, RegulatoryFlag, SeverityBadge } from "../components";
-import { href } from "../router";
-import { useAssessment, useContent, useStageWording, useStore } from "../store";
-import { GapRiskLinks } from "./risk/RiskLinks";
+import { PageHeader } from "../../PageHeader";
+import { CategoryChip, Empty, ProvisionalFlag, RegulatoryFlag, SeverityBadge } from "../../components";
+import { href } from "../../router";
+import { useAssessment, useContent, useStageWording, useStore } from "../../store";
+import { GapRiskLinks } from "../risk/RiskLinks";
 
 /** SU and RU side by side, per section, with a comparison marker on each row and a note per gap. */
 export function ComparePage() {

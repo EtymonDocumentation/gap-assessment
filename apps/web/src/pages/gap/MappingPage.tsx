@@ -1,14 +1,14 @@
 import { buildDocument, stampDocument } from "@gap/engine";
 import type { HeadingMapping, OutlineHeading, TemplateMapping } from "@gap/docx";
 import { useEffect, useMemo, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Empty } from "../components";
-import { CopyToOther } from "./shared/CopyToOther";
-import { useDocx } from "../docx-loader";
-import { href } from "../router";
-import { useAssessment, useContent, useStore } from "../store";
-import { useVersionStamp } from "../version-ui";
-import { useTemplates, type StoredTemplate } from "../templates-store";
+import { PageHeader } from "../../PageHeader";
+import { Empty } from "../../components";
+import { CopyToOther } from "../shared/CopyToOther";
+import { useDocx } from "../../docx-loader";
+import { href } from "../../router";
+import { useAssessment, useContent, useStore } from "../../store";
+import { useVersionStamp } from "../../version-ui";
+import { useTemplates, type StoredTemplate } from "../../templates-store";
 
 /** One row per heading, no content assigned yet: the customer's own text stays as it is. */
 function blankMapping(outline: OutlineHeading[]): TemplateMapping {

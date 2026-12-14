@@ -1,10 +1,10 @@
 import { countedItems, reviewProgress, setReviewItemReviewed } from "@gap/engine";
 import type { ReviewItem, StageReview } from "@gap/process-model";
 import { useId, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { href } from "../router";
-import { READ_ONLY_MESSAGE, useStore } from "../store";
-import { dayOf, DOC_GO, DOC_NAME, REVIEW_DOCS, SaveVersionButton, stageName, useRealProject, useUnsaved } from "../version-ui";
+import { PageHeader } from "../../PageHeader";
+import { href } from "../../router";
+import { READ_ONLY_MESSAGE, useStore } from "../../store";
+import { dayOf, DOC_GO, DOC_NAME, REVIEW_DOCS, SaveVersionButton, stageName, useRealProject, useUnsaved } from "../../version-ui";
 
 /** "Clinical to PPQ", or "The project stage was set to Clinical" for the first time. */
 const changeText = (r: StageReview) => (r.fromStage ? `${stageName(r.fromStage)} to ${stageName(r.toStage)}` : `Stage set to ${stageName(r.toStage)}`);

@@ -13,11 +13,11 @@ import {
 } from "@gap/engine";
 import type { GapStatus, Severity } from "@gap/process-model";
 import { useMemo, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { CategoryChip, Empty, ProvisionalFlag, SeverityBadge } from "../components";
-import { countOf, download, projectFileStem, SEVERITY_TEXT, today } from "../lib";
-import { href } from "../router";
-import { useAssessment, useContent, useStageWording, useStore } from "../store";
+import { PageHeader } from "../../PageHeader";
+import { CategoryChip, Empty, ProvisionalFlag, SeverityBadge } from "../../components";
+import { countOf, download, projectFileStem, SEVERITY_TEXT, today } from "../../lib";
+import { href } from "../../router";
+import { useAssessment, useContent, useStageWording, useStore } from "../../store";
 
 const STATUS_TEXT: Record<GapStatus, string> = { open: "Open", in_progress: "In progress", closed: "Closed", accepted_no_action: "Accepted, no action" };
 

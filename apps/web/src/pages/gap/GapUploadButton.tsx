@@ -1,13 +1,13 @@
 import { gapImportSynonyms } from "@gap/content";
 import { buildBlankGapFormSpec, buildGapFormSpec, gapSessionFromData, gapSessionFromForm, gapSessionFromOther, GapImportError } from "@gap/engine";
 import { useRef, useState } from "react";
-import { buildAiGapExample } from "../ai-example";
-import { loadDocx } from "../docx-loader";
-import { holdGapImport } from "../gap-import-store";
-import { readUploadFile } from "../import-file";
-import { download } from "../lib";
-import { navigate } from "../router";
-import { content, useStore } from "../store";
+import { buildAiGapExample } from "../../ai-example";
+import { loadDocx } from "../../docx-loader";
+import { holdGapImport } from "../../gap-import-store";
+import { readUploadFile } from "../../import-file";
+import { download } from "../../lib";
+import { navigate } from "../../router";
+import { content, useStore } from "../../store";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 

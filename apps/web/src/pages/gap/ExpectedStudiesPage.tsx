@@ -3,11 +3,11 @@ import { addExpectedVersion, currentExpectedVersion, expectedKeysInForce, remove
 import { UNIT_OP_FINISHED_PRODUCT, UNIT_OP_NONE } from "@gap/process-model";
 import { TYPE_LABEL } from "@gap/sampling";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Modal } from "../components";
-import { useExpectedStudies } from "../expected-studies-store";
-import { dateTime } from "../lib";
-import { useContent } from "../store";
+import { PageHeader } from "../../PageHeader";
+import { Modal } from "../../components";
+import { useExpectedStudies } from "../../expected-studies-store";
+import { dateTime } from "../../lib";
+import { useContent } from "../../store";
 
 /**
  * The account's "Expected studies" list: which catalog entries the sampling design review (check D2) expects a plan to cover when the

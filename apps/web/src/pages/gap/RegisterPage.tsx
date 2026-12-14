@@ -1,11 +1,11 @@
 import { activityLabel, CATEGORIES, gapsToCsv, SEVERITY_RANK, setGapOverlay, type Category, type ContentBundle, type Gap } from "@gap/engine";
 import { verificationState, type GapStatus, type Severity } from "@gap/process-model";
 import { useEffect, useMemo, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { CategoryChip, Empty, ProvisionalFlag, RegulatoryFlag, SeverityBadge } from "../components";
-import { categoryShort, countOf, download, projectFileStem, SEVERITY_TEXT, today } from "../lib";
-import { href } from "../router";
-import { useAssessment, useContent, useStageWording, useStore } from "../store";
+import { PageHeader } from "../../PageHeader";
+import { CategoryChip, Empty, ProvisionalFlag, RegulatoryFlag, SeverityBadge } from "../../components";
+import { categoryShort, countOf, download, projectFileStem, SEVERITY_TEXT, today } from "../../lib";
+import { href } from "../../router";
+import { useAssessment, useContent, useStageWording, useStore } from "../../store";
 
 type SortKey = "id" | "severity" | "category" | "section" | "status";
 

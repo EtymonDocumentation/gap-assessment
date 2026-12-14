@@ -1,18 +1,18 @@
-import { DocPreview } from "../DocPreview";
+import { DocPreview } from "../../DocPreview";
 import { buildDocument, buildGapData, documentFingerprint, omittedSectionIds, openItemsText, recordExport, stampDocument, verificationSummary } from "@gap/engine";
 import type { DocumentExport, TemplateRecord } from "@gap/process-model";
 import { DOCUMENT_CSS, renderHtmlPreview } from "@gap/renderers";
 import { useMemo, useState } from "react";
-import { HelpTip } from "../HelpTip";
-import { useDocFileExport } from "../DocFileExport";
-import { PageHeader } from "../PageHeader";
-import { documentFileStem, sideText } from "../lib";
-import { href } from "../router";
-import { useAssessment, useContent, useStageWording, useStore } from "../store";
-import { useVersionStamp } from "../version-ui";
-import { BUILTIN_RECORD, ExportHistory, useWordChoice, useWordExport, WORD_BUILDING_LABEL, WORD_EXPORT_HELP, WordPanelView } from "./shared/document-panels";
-import { downloadDocument, useDownloadFlow } from "./shared/document-output";
-import { DocumentSectionsBlock, ProcessStepsBlock, useScopeSummary } from "./shared/ScopeEditor";
+import { HelpTip } from "../../HelpTip";
+import { useDocFileExport } from "../../DocFileExport";
+import { PageHeader } from "../../PageHeader";
+import { documentFileStem, sideText } from "../../lib";
+import { href } from "../../router";
+import { useAssessment, useContent, useStageWording, useStore } from "../../store";
+import { useVersionStamp } from "../../version-ui";
+import { BUILTIN_RECORD, ExportHistory, useWordChoice, useWordExport, WORD_BUILDING_LABEL, WORD_EXPORT_HELP, WordPanelView } from "../shared/document-panels";
+import { downloadDocument, useDownloadFlow } from "../shared/document-output";
+import { DocumentSectionsBlock, ProcessStepsBlock, useScopeSummary } from "../shared/ScopeEditor";
 
 /** Live preview of the generated document, with the scope panel, downloads (Markdown, HTML, Word) and the export history. */
 export function DocumentPage() {

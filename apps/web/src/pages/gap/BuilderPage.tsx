@@ -28,11 +28,11 @@ import {
 } from "@gap/engine";
 import { addSource, CUSTOM_ITEM_KINDS, type Actor, type CustomItemKind } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArtFigure, sectionArt } from "../art";
-import { PageHeader } from "../PageHeader";
-import { CategoryChip, Empty, Modal, ResponderForm, VerificationBadge, VerifierFields } from "../components";
-import { useRoute } from "../router";
-import { useAssessment, useContent, useStageWording, useStore } from "../store";
+import { ArtFigure, sectionArt } from "../../art";
+import { PageHeader } from "../../PageHeader";
+import { CategoryChip, Empty, Modal, ResponderForm, VerificationBadge, VerifierFields } from "../../components";
+import { useRoute } from "../../router";
+import { useAssessment, useContent, useStageWording, useStore } from "../../store";
 import { QuestionInput, initialForm, toAnswer, type FormState } from "./question-inputs";
 
 type SideKey = "source" | "target" | "shared";

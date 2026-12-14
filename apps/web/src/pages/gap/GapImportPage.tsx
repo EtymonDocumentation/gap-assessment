@@ -1,4 +1,4 @@
-import { PracticeProjectDelete } from "./project/NewProjectDialog";
+import { PracticeProjectDelete } from "../project/NewProjectDialog";
 import { gapImportSynonyms } from "@gap/content";
 import {
   aiGapRowFields,
@@ -22,18 +22,18 @@ import {
   type GapSide,
 } from "@gap/engine";
 import { Fragment, useMemo, useRef, useState } from "react";
-import { Empty } from "../components";
-import { PageHeader } from "../PageHeader";
-import { EXAMPLE_GAP_FILE, EXAMPLE_GAP_URL } from "../ai-example";
-import { holdGapImport, useHeldGapImport } from "../gap-import-store";
-import { href, navigate } from "../router";
-import * as api from "../server/api";
-import { SERVER_MODE } from "../server/mode";
-import { useIsRemote } from "../server/ServerUi";
-import { actorOf, useContent, useStore } from "../store";
+import { Empty } from "../../components";
+import { PageHeader } from "../../PageHeader";
+import { EXAMPLE_GAP_FILE, EXAMPLE_GAP_URL } from "../../ai-example";
+import { holdGapImport, useHeldGapImport } from "../../gap-import-store";
+import { href, navigate } from "../../router";
+import * as api from "../../server/api";
+import { SERVER_MODE } from "../../server/mode";
+import { useIsRemote } from "../../server/ServerUi";
+import { actorOf, useContent, useStore } from "../../store";
 import { GapFormButton, GapUploadButton } from "./GapUploadButton";
-import { ImportDocPane } from "./shared/ImportDocPane";
-import { AiTag } from "./trd/TrdImportFields";
+import { ImportDocPane } from "../shared/ImportDocPane";
+import { AiTag } from "../trd/TrdImportFields";
 
 /**
  * The review screen of "Upload a gap assessment" (levels 1 to 3). One compact ROW per question: the question, the sending-unit answer,

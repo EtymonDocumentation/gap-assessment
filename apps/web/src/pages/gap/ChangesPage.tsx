@@ -1,10 +1,10 @@
 import { changeLogOptions, changeLogToCsv, changeLogView } from "@gap/engine";
 import { useMemo, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Empty } from "../components";
-import { download, projectFileStem, today } from "../lib";
-import { href } from "../router";
-import { useContent, useStore } from "../store";
+import { PageHeader } from "../../PageHeader";
+import { Empty } from "../../components";
+import { download, projectFileStem, today } from "../../lib";
+import { href } from "../../router";
+import { useContent, useStore } from "../../store";
 
 /** Every change made to the project, newest first, with who made it and the value before and after. */
 export function ChangesPage() {

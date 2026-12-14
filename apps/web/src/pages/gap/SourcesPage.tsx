@@ -8,12 +8,12 @@ import {
 } from "@gap/engine";
 import { addSource, removeSource, TRD_SOURCE_DOC_TYPES, updateSource, type SourceType } from "@gap/process-model";
 import { Fragment, useMemo, useRef, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Empty, Modal } from "../components";
-import { href } from "../router";
-import { ProjectFilesSection, SourceFiles, useIsRemote } from "../server/ServerUi";
-import { SERVER_MODE } from "../server/mode";
-import { useContent, useStore } from "../store";
+import { PageHeader } from "../../PageHeader";
+import { Empty, Modal } from "../../components";
+import { href } from "../../router";
+import { ProjectFilesSection, SourceFiles, useIsRemote } from "../../server/ServerUi";
+import { SERVER_MODE } from "../../server/mode";
+import { useContent, useStore } from "../../store";
 import { LinkValuesDialog } from "./LinkValuesDialog";
 
 type Dialog = { kind: "add" } | { kind: "link"; row: SourceRow } | { kind: "edit"; row: SourceRow } | { kind: "remove"; row: SourceRow } | null;

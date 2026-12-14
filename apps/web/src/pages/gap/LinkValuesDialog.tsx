@@ -1,8 +1,8 @@
 import { citeEntries, filterLinkCandidates, linkCandidates, locationText, sourceShort, type LinkFilter } from "@gap/engine";
 import type { Source } from "@gap/process-model";
 import { useMemo, useState } from "react";
-import { Modal } from "../components";
-import { useContent, useStore } from "../store";
+import { Modal } from "../../components";
+import { useContent, useStore } from "../../store";
 
 /**
  * "Link values…" on a document of the Sources page: cite that document for many entries at once.

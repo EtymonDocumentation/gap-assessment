@@ -1,7 +1,7 @@
 import { answeringFrom, answeringFromText, clearAnsweringFrom, setAnsweringFrom, sourceShort } from "@gap/engine";
 import { addSource, type AnsweringFrom } from "@gap/process-model";
 import { useId, useRef, useState } from "react";
-import { useStore } from "../store";
+import { useStore } from "../../store";
 
 /** What the last automatic citation did, shown with an Undo until the next answer is saved. */
 export interface CiteNotice {
