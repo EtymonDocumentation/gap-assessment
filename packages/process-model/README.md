@@ -11,7 +11,7 @@ published; the package is prepared so that publishing later is one command (see 
 
 | Area | Files | What it gives you |
 | --- | --- | --- |
-| Types and project schema | `types.ts`, `schema.ts` | `Project`, `Entry`, `Source`, `UnitOperation`, the zod schemas, `parseProject()` with migrations, `SCHEMA_VERSION` |
+| Types and project schema | `types/`, `schema/` | `Project`, `Entry`, `Source`, `UnitOperation`, the zod schemas, `parseProject()` with migrations, `SCHEMA_VERSION` |
 | Entries | `entries.ts`, `paths.ts` | `resolveEntry()` (follows "same as SU", labels a TBD best guess provisional), references (`parseRef`, `getEntry`), fingerprints, verification |
 | Sources | `sources.ts` | add, attach, detach and update sources of a value |
 | Units | `units.ts` | quantities, ranges and unit conversion |

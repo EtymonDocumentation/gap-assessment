@@ -70,7 +70,8 @@ const KNOWN_CYCLES: string[][] = [
   [
     "packages/process-model/src/excipient.ts",
     "packages/process-model/src/facility.ts",
-    "packages/process-model/src/types.ts",
+    "packages/process-model/src/types/index.ts",
+    "packages/process-model/src/types/project.ts",
   ],
 ];
 
