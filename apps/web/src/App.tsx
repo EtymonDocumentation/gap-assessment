@@ -1,46 +1,8 @@
 import { useTemplates } from "./templates-store";
 import { STORAGE_PHRASE_BROWSER, STORAGE_PHRASE_SERVER } from "@gap/engine";
 import { useEffect, useRef } from "react";
-import { AboutPage } from "./pages/AboutPage";
-import { ScopePage } from "./pages/ScopePage";
-import { ComparePage } from "./pages/ComparePage";
-import { DocumentPage } from "./pages/DocumentPage";
-import { GlossaryPage } from "./pages/GlossaryPage";
-import { GuidancePage } from "./pages/GuidancePage";
-import { GapPage } from "./pages/GapPage";
 import { HomePage } from "./pages/HomePage";
 import { NeedsProject } from "./pages/NeedsProject";
-import { AreasPage } from "./pages/AreasPage";
-import { InterviewPage } from "./pages/InterviewPage";
-import { BuilderPage } from "./pages/BuilderPage";
-import { ChangesPage } from "./pages/ChangesPage";
-import { RegisterPage } from "./pages/RegisterPage";
-import { SourcesPage } from "./pages/SourcesPage";
-import { TbdPage } from "./pages/TbdPage";
-import { VersionsPage } from "./pages/VersionsPage";
-import { StageReviewPage } from "./pages/StageReviewPage";
-import { VersionComparePage } from "./pages/VersionComparePage";
-import { MyFilesPage } from "./pages/MyFilesPage";
-import { RiskMethodsPage } from "./pages/RiskMethodsPage";
-import { RiskPage } from "./pages/RiskPage";
-import { SamplingPage } from "./pages/SamplingPage";
-import { ExpectedStudiesPage } from "./pages/ExpectedStudiesPage";
-import { SamplingSubsectionsPage } from "./pages/SamplingSubsectionsPage";
-import { SamplingTablesPage } from "./pages/SamplingTablesPage";
-import { MbrLibraryPage } from "./pages/MbrLibraryPage";
-import { SavedAnswersPage } from "./pages/SavedAnswersPage";
-import { TrdLibraryPage } from "./pages/TrdLibraryPage";
-import { MbrPage } from "./pages/MbrPage";
-import { MbrProcessViewPage } from "./pages/MbrProcessView";
-import { TrdImportPage } from "./pages/TrdImportPage";
-import { GapImportPage } from "./pages/GapImportPage";
-import { SamplingImportPage } from "./pages/SamplingImportPage";
-import { TrdPage } from "./pages/TrdPage";
-import { TrdSeedPage } from "./pages/TrdSeedPage";
-import { MappingPage } from "./pages/MappingPage";
-import { TrdMatchPage } from "./pages/TrdMatchPage";
-import { TemplatesPage } from "./pages/TemplatesPage";
-import { ValidationPage } from "./pages/ValidationPage";
 import { NoticeFooter, NoticeStrip } from "./components";
 import { AppHeader } from "./header";
 import type { NavGroup } from "./nav";
@@ -49,14 +11,14 @@ import { DocChainBar } from "./DocChain";
 import { chainStageOf } from "./chain";
 import { GapStepFooter, gapStepIndex } from "./steps";
 import { href, useRoute } from "./router";
+import { PAGES } from "./route-pages";
+import { findRoute, moduleOf, needsProject } from "./routes";
 import { TourHost } from "./tour";
 import { ConflictDialog, ServerGate, useIsRemote } from "./server/ServerUi";
 import { SERVER_MODE } from "./server/mode";
 import { useSession } from "./server/session-store";
 import { useModuleAllowed } from "./module-access";
-import { moduleInfo, moduleOfPath, type ModuleId } from "@gap/process-model";
-import { ExcipientLibraryPage } from "./pages/ExcipientLibraryPage";
-import { ExcipientPage } from "./pages/ExcipientPage";
+import { moduleInfo, type ModuleId } from "@gap/process-model";
 import { useStore } from "./store";
 import { VersionBanner } from "./version-ui";
 
@@ -80,9 +42,6 @@ function ModuleNotIncluded({ id }: { id: ModuleId }) {
     </section>
   );
 }
-
-/** A template's "Match your headings" page for the TRD. It works without an open project (it then lists the whole TRD write-up library). */
-const TRD_MATCH_PATH = /^\/templates\/([^/]+)\/trd-match$/;
 
 /** In server mode the app opens behind the sign-in page; the static build (GitHub Pages) has no sign-in and no network calls. */
 export function App() {
@@ -140,11 +99,8 @@ function AppShell() {
     if (Date.now() - statusAt.current > 1500) useStore.setState({ status: "" });
   }, [route.path]);
 
-  // The template library belongs to the browser, not to a project, so it opens without one. So does the guidance library,
-  // which is reference material and has nothing to do with the open project.
-  const needsProject = route.path !== "/" && route.path !== "/gap" && route.path !== "/gap/import" && route.path !== "/templates" && route.path !== "/guidance" && route.path !== "/saved-answers" && route.path !== "/sampling/tables" && route.path !== "/sampling/subsections" && route.path !== "/sampling/expected" && route.path !== "/risk/methods" && route.path !== "/mbr/library" && route.path !== "/excipient/library" && route.path !== "/trd/writeups" && route.path !== "/myfiles" && route.path !== "/about" && route.path !== "/glossary" && !TRD_MATCH_PATH.test(route.path);
-  const mappingId = /^\/templates\/([^/]+)\/mapping$/.exec(route.path)?.[1];
-  const trdMatchId = TRD_MATCH_PATH.exec(route.path)?.[1];
+  // Which pages open without a project (the template library, the guidance library, the module libraries, Home, About) is a column of the route table.
+  const needsAProject = needsProject(route.path);
   // Documents run in chain order (gap assessment, TRD, sampling plan, batch record), each with a line saying what it is for. They are all
   // optional: the order is a suggestion about which document feeds the next, never a rule. Risk and the TBD list sit alongside the chain.
   // Version history and the Change log are not here either (EOU-36): they belong to the open project, not to the library, so they are reached from the
@@ -188,57 +144,21 @@ function AppShell() {
       ],
     },
   ];
-  const moduleOf = moduleOfPath(route.path)?.id;
+  const module = moduleOf(route.path);
   const allowedByModule: Partial<Record<ModuleId, boolean>> = { sampling: samplingAllowed, risk: riskAllowed, trd: trdAllowed, mbr: mbrAllowed, excipient: excipientAllowed };
-  const notIncluded: React.ReactNode = moduleOf && allowedByModule[moduleOf] === false ? <ModuleNotIncluded id={moduleOf} /> : null;
+  const notIncluded: React.ReactNode = module && allowedByModule[module] === false ? <ModuleNotIncluded id={module} /> : null;
   let page: React.ReactNode;
   if (!pageReady) page = <p className="muted">Loading…</p>;
   // A project page with no project open used to show Home with a one-line notice, which looked as if the menu click had done nothing. The box
   // names the page that was asked for and offers the ways to open a project right there.
   // A module this account does not include is said first, with or without a project (the box below would only offer to open one for a page that cannot open).
   else if (notIncluded) page = notIncluded;
-  else if (needsProject && !project) page = <NeedsProject path={route.path} />;
-  else if (route.path === "/gap") page = <GapPage />;
-  else if (route.path === "/gap/import") page = <GapImportPage />;
-  else if (route.path === "/about") page = <AboutPage />;
-  else if (route.path === "/glossary") page = <GlossaryPage params={route.params} />;
-  else if (SERVER_MODE && route.path === "/myfiles") page = <MyFilesPage params={route.params} />;
-  else if (route.path === "/scope") page = <ScopePage />;
-  else if (route.path === "/interview") page = <InterviewPage params={route.params} />;
-  else if (route.path === "/interview/areas") page = <AreasPage params={route.params} />;
-  else if (route.path === "/compare") page = <ComparePage />;
-  else if (route.path === "/register") page = <RegisterPage />;
-  else if (route.path === "/validation") page = <ValidationPage />;
-  else if (route.path === "/document") page = <DocumentPage />;
-  else if (route.path === "/trd-seed") page = <TrdSeedPage />;
-  else if (route.path === "/sampling/tables") page = samplingAllowed ? <SamplingTablesPage /> : <ModuleNotIncluded id="sampling" />;
-  else if (route.path === "/sampling/subsections") page = samplingAllowed ? <SamplingSubsectionsPage /> : <ModuleNotIncluded id="sampling" />;
-  else if (route.path === "/sampling/expected") page = samplingAllowed ? <ExpectedStudiesPage /> : <ModuleNotIncluded id="sampling" />;
-  else if (route.path === "/sampling/import") page = samplingAllowed ? <SamplingImportPage /> : <ModuleNotIncluded id="sampling" />;
-  else if (route.path === "/sampling") page = samplingAllowed ? <SamplingPage params={route.params} /> : <ModuleNotIncluded id="sampling" />;
-  else if (route.path === "/risk/methods") page = riskAllowed ? <RiskMethodsPage /> : <ModuleNotIncluded id="risk" />;
-  else if (route.path === "/risk") page = riskAllowed ? <RiskPage params={route.params} /> : <ModuleNotIncluded id="risk" />;
-  else if (route.path === "/excipient/library") page = excipientAllowed ? <ExcipientLibraryPage /> : <ModuleNotIncluded id="excipient" />;
-  else if (route.path === "/excipient") page = excipientAllowed ? <ExcipientPage params={route.params} /> : <ModuleNotIncluded id="excipient" />;
-  else if (route.path === "/trd/writeups") page = trdAllowed ? <TrdLibraryPage /> : <ModuleNotIncluded id="trd" />;
-  else if (route.path === "/trd/import") page = trdAllowed ? <TrdImportPage /> : <ModuleNotIncluded id="trd" />;
-  else if (route.path === "/trd") page = trdAllowed ? <TrdPage params={route.params} /> : <ModuleNotIncluded id="trd" />;
-  else if (route.path === "/mbr/library") page = mbrAllowed ? <MbrLibraryPage /> : <ModuleNotIncluded id="mbr" />;
-  else if (route.path === "/mbr/view") page = mbrAllowed ? <MbrProcessViewPage params={route.params} /> : <ModuleNotIncluded id="mbr" />;
-  else if (route.path === "/mbr") page = mbrAllowed ? <MbrPage params={route.params} /> : <ModuleNotIncluded id="mbr" />;
-  else if (route.path === "/builder" || route.path === "/model") page = <BuilderPage />;
-  else if (route.path === "/sources") page = <SourcesPage />;
-  else if (route.path === "/tbd") page = <TbdPage />;
-  else if (route.path === "/changes") page = <ChangesPage />;
-  else if (route.path === "/versions/compare") page = <VersionComparePage params={route.params} />;
-  else if (route.path === "/versions") page = <VersionsPage />;
-  else if (route.path === "/stage-review") page = <StageReviewPage />;
-  else if (route.path === "/templates") page = <TemplatesPage />;
-  else if (route.path === "/guidance") page = <GuidancePage />;
-  else if (route.path === "/saved-answers") page = <SavedAnswersPage />;
-  else if (mappingId) page = <MappingPage id={decodeURIComponent(mappingId)} />;
-  else if (trdMatchId) page = trdAllowed ? <TrdMatchPage id={decodeURIComponent(trdMatchId)} params={route.params} /> : <ModuleNotIncluded id="trd" />;
-  else page = <HomePage />;
+  else if (needsAProject && !project) page = <NeedsProject path={route.path} />;
+  // Every other address: the row of the route table names the page; an address with no row shows Home.
+  else {
+    const match = findRoute(route.path);
+    page = match ? PAGES[match.page]({ params: route.params, id: match.id }) : <HomePage />;
+  }
 
   return (
     <>

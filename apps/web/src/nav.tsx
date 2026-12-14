@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { href } from "./router";
+import { litMenuEntry } from "./routes";
 import { PHONE_WIDTH, useNarrow } from "./viewport";
 
 export interface NavItem {
@@ -29,17 +30,7 @@ export interface NavGroup {
  * address, a template's mapping page, each module's library page), as the flat menu did.
  */
 export function isCurrentPath(itemPath: string, routePath: string): boolean {
-  if (routePath === itemPath) return true;
-  if (itemPath === "/builder") return routePath === "/model";
-  if (itemPath === "/templates") return /^\/templates\/[^/]+\/(mapping|trd-match)$/.test(routePath);
-  if (itemPath === "/sampling") return routePath === "/sampling/tables" || routePath === "/sampling/subsections" || routePath === "/sampling/expected" || routePath === "/sampling/import";
-  if (itemPath === "/risk") return routePath === "/risk/methods";
-  if (itemPath === "/excipient") return routePath === "/excipient/library";
-  if (itemPath === "/mbr") return routePath === "/mbr/library" || routePath === "/mbr/view";
-  if (itemPath === "/trd") return routePath === "/trd/writeups" || routePath === "/trd/import";
-  // The stage review is reached from the version history, and the comparison of two versions belongs to it as well.
-  if (itemPath === "/versions") return routePath === "/stage-review" || routePath === "/versions/compare";
-  return false;
+  return routePath === itemPath || litMenuEntry(routePath) === itemPath;
 }
 
 /** An entry is current when its own page, one of the pages it covers, or one of its sub-entries is on screen. */

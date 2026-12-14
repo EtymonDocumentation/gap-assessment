@@ -1,0 +1,100 @@
+import type { ReactNode } from "react";
+import { AboutPage } from "./pages/AboutPage";
+import { AreasPage } from "./pages/AreasPage";
+import { BuilderPage } from "./pages/BuilderPage";
+import { ChangesPage } from "./pages/ChangesPage";
+import { ComparePage } from "./pages/ComparePage";
+import { DocumentPage } from "./pages/DocumentPage";
+import { ExcipientLibraryPage } from "./pages/ExcipientLibraryPage";
+import { ExcipientPage } from "./pages/ExcipientPage";
+import { ExpectedStudiesPage } from "./pages/ExpectedStudiesPage";
+import { GapImportPage } from "./pages/GapImportPage";
+import { GapPage } from "./pages/GapPage";
+import { GlossaryPage } from "./pages/GlossaryPage";
+import { GuidancePage } from "./pages/GuidancePage";
+import { HomePage } from "./pages/HomePage";
+import { InterviewPage } from "./pages/InterviewPage";
+import { MappingPage } from "./pages/MappingPage";
+import { MbrLibraryPage } from "./pages/MbrLibraryPage";
+import { MbrPage } from "./pages/MbrPage";
+import { MbrProcessViewPage } from "./pages/MbrProcessView";
+import { MyFilesPage } from "./pages/MyFilesPage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { RiskMethodsPage } from "./pages/RiskMethodsPage";
+import { RiskPage } from "./pages/RiskPage";
+import { SamplingImportPage } from "./pages/SamplingImportPage";
+import { SamplingPage } from "./pages/SamplingPage";
+import { SamplingSubsectionsPage } from "./pages/SamplingSubsectionsPage";
+import { SamplingTablesPage } from "./pages/SamplingTablesPage";
+import { SavedAnswersPage } from "./pages/SavedAnswersPage";
+import { ScopePage } from "./pages/ScopePage";
+import { SourcesPage } from "./pages/SourcesPage";
+import { StageReviewPage } from "./pages/StageReviewPage";
+import { TbdPage } from "./pages/TbdPage";
+import { TemplatesPage } from "./pages/TemplatesPage";
+import { TrdImportPage } from "./pages/TrdImportPage";
+import { TrdLibraryPage } from "./pages/TrdLibraryPage";
+import { TrdMatchPage } from "./pages/TrdMatchPage";
+import { TrdPage } from "./pages/TrdPage";
+import { TrdSeedPage } from "./pages/TrdSeedPage";
+import { ValidationPage } from "./pages/ValidationPage";
+import { VersionComparePage } from "./pages/VersionComparePage";
+import { VersionsPage } from "./pages/VersionsPage";
+import type { PageKey } from "./routes";
+import { SERVER_MODE } from "./server/mode";
+
+/** What a page is given: the address's query (`?plan=...`) and, for an address with an id in it, that id still URL-encoded. */
+export interface PageArgs {
+  params: URLSearchParams;
+  id?: string;
+}
+
+/**
+ * How each row of the route table (routes.ts) is shown. The type has one entry per page key of the table, so a row without a renderer
+ * (or a renderer without a row) does not compile. The "not included" box, the sign-in and the "needs an open project" box are the
+ * app's job (App.tsx), not the page's.
+ */
+export const PAGES: Record<PageKey, (a: PageArgs) => ReactNode> = {
+  HomePage: () => <HomePage />,
+  GapPage: () => <GapPage />,
+  GapImportPage: () => <GapImportPage />,
+  AboutPage: () => <AboutPage />,
+  GlossaryPage: ({ params }) => <GlossaryPage params={params} />,
+  // Only the server build has a My files page (the static build has no account and no files); there the address shows Home like any other.
+  MyFilesPage: ({ params }) => (SERVER_MODE ? <MyFilesPage params={params} /> : <HomePage />),
+  ScopePage: () => <ScopePage />,
+  InterviewPage: ({ params }) => <InterviewPage params={params} />,
+  AreasPage: ({ params }) => <AreasPage params={params} />,
+  ComparePage: () => <ComparePage />,
+  RegisterPage: () => <RegisterPage />,
+  ValidationPage: () => <ValidationPage />,
+  DocumentPage: () => <DocumentPage />,
+  TrdSeedPage: () => <TrdSeedPage />,
+  SamplingTablesPage: () => <SamplingTablesPage />,
+  SamplingSubsectionsPage: () => <SamplingSubsectionsPage />,
+  ExpectedStudiesPage: () => <ExpectedStudiesPage />,
+  SamplingImportPage: () => <SamplingImportPage />,
+  SamplingPage: ({ params }) => <SamplingPage params={params} />,
+  RiskMethodsPage: () => <RiskMethodsPage />,
+  RiskPage: ({ params }) => <RiskPage params={params} />,
+  ExcipientLibraryPage: () => <ExcipientLibraryPage />,
+  ExcipientPage: ({ params }) => <ExcipientPage params={params} />,
+  TrdLibraryPage: () => <TrdLibraryPage />,
+  TrdImportPage: () => <TrdImportPage />,
+  TrdPage: ({ params }) => <TrdPage params={params} />,
+  MbrLibraryPage: () => <MbrLibraryPage />,
+  MbrProcessViewPage: ({ params }) => <MbrProcessViewPage params={params} />,
+  MbrPage: ({ params }) => <MbrPage params={params} />,
+  BuilderPage: () => <BuilderPage />,
+  SourcesPage: () => <SourcesPage />,
+  TbdPage: () => <TbdPage />,
+  ChangesPage: () => <ChangesPage />,
+  VersionComparePage: ({ params }) => <VersionComparePage params={params} />,
+  VersionsPage: () => <VersionsPage />,
+  StageReviewPage: () => <StageReviewPage />,
+  TemplatesPage: () => <TemplatesPage />,
+  GuidancePage: () => <GuidancePage />,
+  SavedAnswersPage: () => <SavedAnswersPage />,
+  MappingPage: ({ id }) => <MappingPage id={decodeURIComponent(id ?? "")} />,
+  TrdMatchPage: ({ id, params }) => <TrdMatchPage id={decodeURIComponent(id ?? "")} params={params} />,
+};

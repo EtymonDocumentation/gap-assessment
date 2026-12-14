@@ -6,6 +6,7 @@ import type { Project } from "@gap/process-model";
 import { interviewCounts, scopeRecorded } from "./next-step";
 import { excipientOpenCount, openItemsCount, openItemsCountOrNone, trdOpenCount } from "./open-count";
 import { excipientAssessments } from "@gap/process-model";
+import { stageOf, type StageId } from "./routes";
 
 /**
  * The document chain: gap assessment, TRD, sampling plan, batch record, Process view. It is a map of how the documents lead to each
@@ -13,7 +14,7 @@ import { excipientAssessments } from "@gap/process-model";
  * required, and a stage that is not started says so in plain words. All status text is derived from the project, so it reads the
  * same in the browser-only build and in server mode.
  */
-export type ChainId = "gap" | "risk" | "excipient" | "trd" | "sampling" | "mbr" | "view";
+export type ChainId = StageId;
 
 /** The stages that sit beside the chain: shown in the strip, with no number and never the Back or Next document. */
 export const ALONGSIDE_STAGES: readonly ChainId[] = ["risk", "excipient"];
@@ -59,19 +60,10 @@ export interface ChainRoute {
 }
 
 const NAMES: Record<ChainId, string> = { gap: "Gap assessment", risk: "Risk assessment", excipient: "Excipient assessment", trd: "TRD", sampling: "Sampling plan", mbr: "Batch record", view: "Process view" };
-const GAP_PATHS = ["/scope", "/interview", "/compare", "/register", "/validation", "/document"];
 
-/** Which stage a route belongs to, or undefined when the route is not part of the chain (libraries, templates...). */
+/** Which stage a route belongs to, or undefined when the route is not part of the chain (libraries, templates...). The stage is a column of the route table (routes.ts). */
 export function chainStageOf(path: string): ChainId | undefined {
-  if (GAP_PATHS.includes(path)) return "gap";
-  // The risk assessment sits beside the chain: its page shows the strip, but it has no number and no Back / Next (see chainBar).
-  if (path === "/risk") return "risk";
-  if (path === "/excipient") return "excipient";
-  if (path === "/trd") return "trd";
-  if (path === "/sampling") return "sampling";
-  if (path === "/mbr") return "mbr";
-  if (path === "/mbr/view") return "view";
-  return undefined;
+  return stageOf(path);
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
