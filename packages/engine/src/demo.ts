@@ -10,8 +10,8 @@ import { addItemFromGap, addItemFromSuggestion, gapSeeds, suggestFailureModes } 
 import { answerReview, setStudyEquipment, acceptSuggestion, addAgencyRequest, addBatch, addFigureItem, addPoint, addStep, addSubsection, applyDesignLoadout, createPlan, projectScopeSteps, setParties, setPointFlow, setReadiness, setTimeZero, updatePlan, updatePlanDesign, updatePoint, updateStep, type PointPatch } from "./sampling";
 import { suggestPoints, type SamplingSuggestions } from "./sampling-seed";
 import { planDesignReview } from "./sampling-review";
-import { addMbrStep, addParamRow, addPlanPointToSection, addTarget, createMbr, setParam, splitMbr, stepRefToken, updateMbrStep, updateSplit } from "./mbr";
-import { addExcipientsUsed, mbrExcipientOffers } from "./mbr-excipients";
+import { addMbrStep, addParamRow, addPlanPointToSection, addTarget, createMbr, setParam, splitMbr, stepRefToken, updateMbrStep, updateSplit } from "./mbr/mbr";
+import { addExcipientsUsed, mbrExcipientOffers } from "./mbr/mbr-excipients";
 import { addExcipientLine, addSpecRow, createExcipientAssessment, setExcipientFact, updateExcipientLine, updateSpecRow, type ExcipientFactAnswer } from "./excipient/excipient";
 import { startRiskItemFromExcipient } from "./excipient/excipient-links";
 import { createTrd, setControl, setLimits, setOverride, setTrdTemplateChoice, updateTrd, updateTrdStep } from "./trd";

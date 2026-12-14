@@ -1,5 +1,5 @@
 import { printableUnit, type MbrParamRow, MbrTrdRef, MbrTimeLimit, SeedStatus, TrdDocument, TrdItem, TrdRange, TrdStep } from "@gap/process-model";
-import { effectiveField } from "./trd";
+import { effectiveField } from "../trd";
 
 /*
  * Values of the master batch record: how a TRD value is read for a batch-record row, and the report-only comparison of an MBR value with

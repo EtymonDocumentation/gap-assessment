@@ -1,7 +1,7 @@
 import type { MbrRecord, Project } from "@gap/process-model";
 import { sampleIdsTakenAt } from "./mbr";
-import { ppqOnlyLeftOut, leftOutSentence } from "./stage/stage-chain";
-import { projectStage, type ProgramStage } from "./stage/stage";
+import { ppqOnlyLeftOut, leftOutSentence } from "../stage/stage-chain";
+import { projectStage, type ProgramStage } from "../stage/stage";
 
 /*
  * Which batch-record items are PPQ-only, and which of them the project stage leaves out (job L2).

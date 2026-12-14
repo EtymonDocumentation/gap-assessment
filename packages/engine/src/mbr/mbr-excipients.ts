@@ -10,10 +10,10 @@ import {
   type MbrRecord,
   type Project,
 } from "@gap/process-model";
-import { excipientFactResolved } from "./excipient/excipient-analysis";
-import { locationText, sourceShort } from "./labels";
+import { excipientFactResolved } from "../excipient/excipient-analysis";
+import { locationText, sourceShort } from "../labels";
 import { MbrError } from "./mbr";
-import { nextId as issueId } from "./shared/ids";
+import { nextId as issueId } from "../shared/ids";
 
 /*
  * The optional "Excipients used" table of a batch record (M13 job 4C, MBR format 1.3.0, project schema 1.32.0).

@@ -1,7 +1,7 @@
 import type { MbrRecord, MbrSampleRow, MbrStep, MbrTimeLimit, Project, SamplingPlan } from "@gap/process-model";
 import { designReviewView, parseQuantity, sampleMethodView, samplingMethodReminders, sterileFilterIndex, toLitres, volumeMlOf, type ReviewExpectedStudy, type SampleMethodView } from "@gap/sampling";
 import { REVIEW_RESPONSE_LABEL } from "@gap/process-model";
-import { projectStage } from "./stage/stage";
+import { projectStage } from "../stage/stage";
 import { holdEntryInfo, numberSteps, planPointsNotInRecord, sampleMomentKey, sampleNotices, splitIndex } from "./mbr";
 
 /*

@@ -24,7 +24,7 @@ import {
 import { evaluate } from "./conditions";
 import type { ContentBundle } from "./content";
 import { formatResolved } from "./format";
-import { resolveTrdValue } from "./mbr-values";
+import { resolveTrdValue } from "./mbr/mbr-values";
 import { effectiveField } from "./trd";
 import { projectStage, resolveStageMarkers, type ProgramStage } from "./stage/stage";
 import { planMove } from "./trd-writeup-order";

@@ -2,7 +2,7 @@ import type { DocFileType, ExcipientAssessment, Project, TrdDocument } from "@ga
 import type { ContentBundle } from "./content";
 import type { EffectiveSuggestions } from "./expected-list";
 import { excipientOpenItems } from "./excipient/excipient-analysis";
-import { mbrOpenItems } from "./mbr";
+import { mbrOpenItems } from "./mbr/mbr";
 import { riskOpenItems } from "./risk/risk";
 import { samplingOpenItems } from "./sampling-document";
 import { trdOpenItemsFor, type TrdTemplateFor, type TrdTemplateSource } from "./trd-document";
