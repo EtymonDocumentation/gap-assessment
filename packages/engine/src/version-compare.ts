@@ -1,5 +1,5 @@
 import { EXCIPIENT_FACTS, EXCIPIENT_SIDE_LABEL, FACILITY_GRADE_LABEL, FACILITY_UNITS, FACILITY_UNIT_LABEL, allEntries, facilityAreas, excipientAssessments, excipientFactPath, resolveEntry, stableStringify, type ExcipientAssessment, COMPARE_DOCS, COMPARE_DOC_NAME, type CompareDoc, type Project, type TrdDocument, type TrdField, type TrdRange } from "@gap/process-model";
-import { excipientTbdText } from "./excipient-analysis";
+import { excipientTbdText } from "./excipient/excipient-analysis";
 import type { ContentBundle } from "./content";
 import { cell } from "./shared/csv-cell";
 import { entryDisplay, entryLabel } from "./labels";

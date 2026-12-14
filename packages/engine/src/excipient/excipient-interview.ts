@@ -2,7 +2,7 @@ import { BUFFER_STEP_PLACES, excipientAssessments, resolveEntry, type Actor, typ
 import { ExcipientError, excipientAssessmentOf, excipientLineOf, setExcipientFact, updateExcipientLine } from "./excipient";
 import { applicableFacts, type ApplicableFact } from "./excipient-analysis";
 import { excipientClassOf, type ExcipientClasses, type ExcipientLookAtTopic, type ExcipientWording } from "./excipient-content";
-import { adaptText, projectStage, resolveStageMarkers, sourceValidated } from "./stage/stage";
+import { adaptText, projectStage, resolveStageMarkers, sourceValidated } from "../stage/stage";
 
 /*
  * The excipient interview: plain questions that fill the SAME excipient facts the forms fill. Nothing here is stored. The question

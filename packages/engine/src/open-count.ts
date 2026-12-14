@@ -1,7 +1,7 @@
 import type { DocFileType, ExcipientAssessment, Project, TrdDocument } from "@gap/process-model";
 import type { ContentBundle } from "./content";
 import type { EffectiveSuggestions } from "./expected-list";
-import { excipientOpenItems } from "./excipient-analysis";
+import { excipientOpenItems } from "./excipient/excipient-analysis";
 import { mbrOpenItems } from "./mbr";
 import { riskOpenItems } from "./risk";
 import { samplingOpenItems } from "./sampling-document";

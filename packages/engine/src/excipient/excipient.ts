@@ -22,8 +22,8 @@ import {
   type SourceLocation,
   type TbdInfo,
 } from "@gap/process-model";
-import { isIsoDate } from "./interview";
-import { nextId as issueId } from "./shared/ids";
+import { isIsoDate } from "../interview";
+import { nextId as issueId } from "../shared/ids";
 
 /**
  * Edits of the excipient assessments in a project. Every edit returns a new project and adds one change-log event with the old value

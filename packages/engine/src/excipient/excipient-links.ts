@@ -1,8 +1,8 @@
 import type { Actor, ExcipientAssessment, ExcipientLine, FailureModeSuggestion, FailureModeSuggestions, Project, RiskAssessment, TrdDocument } from "@gap/process-model";
 import { excipientAssessments } from "@gap/process-model";
 import { ExcipientError, excipientAssessmentOf, excipientLineOf, updateExcipientLine } from "./excipient";
-import { addItem } from "./risk";
-import { setBlankValue } from "./trd-writeup";
+import { addItem } from "../risk";
+import { setBlankValue } from "../trd-writeup";
 
 /**
  * What an excipient line is linked to in the other modules (spec section 7). Every link is stored on the excipient line only, so the TRD,

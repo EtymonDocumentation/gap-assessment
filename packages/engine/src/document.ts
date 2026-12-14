@@ -16,7 +16,7 @@ import { sourceRegisterRows } from "./source-register";
 import { changeLogActionCounts } from "./changelog";
 import { effectiveStaged } from "./custom";
 import { omittedSectionIds, optionalSectionTitle, EXCIPIENT_SECTION_ID } from "./review";
-import { excipientGapBlocks } from "./excipient-gap-section";
+import { excipientGapBlocks } from "./excipient/excipient-gap-section";
 import { coverStage, STAGE_NOT_ESTABLISHED, stageBasis, stagedFor, stageOpenItems, stageWording } from "./stage/stage";
 
 export * from "./document-types";

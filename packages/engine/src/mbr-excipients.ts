@@ -10,7 +10,7 @@ import {
   type MbrRecord,
   type Project,
 } from "@gap/process-model";
-import { excipientFactResolved } from "./excipient-analysis";
+import { excipientFactResolved } from "./excipient/excipient-analysis";
 import { locationText, sourceShort } from "./labels";
 import { MbrError } from "./mbr";
 import { nextId as issueId } from "./shared/ids";

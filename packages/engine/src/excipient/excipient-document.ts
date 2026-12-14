@@ -14,18 +14,18 @@ import {
   type ExcipientSpecSide,
   type Project,
 } from "@gap/process-model";
-import type { ContentBundle } from "./content";
-import type { Block, DocModel, DocSection } from "./document";
+import type { ContentBundle } from "../content";
+import type { Block, DocModel, DocSection } from "../document";
 import { SPEC_RESULT_LABEL, compareSpecRow, excipientFactResolved, excipientMarkers, excipientOpenItems, excipientRegulatory, excipientTbdText } from "./excipient-analysis";
 import { excipientClassOf, type ExcipientClasses, type ExcipientWording } from "./excipient-content";
 import { deriveExcipientQuestions, excipientMarkerExplanation, type ExcipientQuestion } from "./excipient-interview";
 import { assessmentTrdReferences, trdLinkText } from "./excipient-links";
-import { projectLabel } from "./format";
-import { sourceShort } from "./labels";
-import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "./product";
-import { STAGE_LABEL, coverStage, projectStage } from "./stage/stage";
-import { buildTrdSeed } from "./trd-seed";
-import { plural } from "./shared/text";
+import { projectLabel } from "../format";
+import { sourceShort } from "../labels";
+import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../product";
+import { STAGE_LABEL, coverStage, projectStage } from "../stage/stage";
+import { buildTrdSeed } from "../trd-seed";
+import { plural } from "../shared/text";
 
 /**
  * The excipient assessment as a document (the same DocModel the other outputs use, so the shared HTML, Markdown and Word renderers draw it).

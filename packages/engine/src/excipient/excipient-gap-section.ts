@@ -1,7 +1,7 @@
 import { EXCIPIENT_REGULATORY_SENTENCE, excipientAssessments, type Project } from "@gap/process-model";
-import type { Block } from "./document-types";
+import type { Block } from "../document-types";
 import { excipientMarkers, excipientOpenItems, excipientRegulatory } from "./excipient-analysis";
-import { plural } from "./shared/text";
+import { plural } from "../shared/text";
 
 
 /**
