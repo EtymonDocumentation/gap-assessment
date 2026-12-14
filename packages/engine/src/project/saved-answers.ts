@@ -10,14 +10,14 @@ import {
   SAVED_SET_FORMAT,
   SAVED_SET_FORMAT_VERSION,
 } from "@gap/process-model";
-import { fieldLabel, parameterFields, type ContentBundle } from "./gap/content";
-import type { Question } from "./gap/content-schema";
-import { formatQuestionSide, formatValue, questionLabel } from "./gap/format";
-import { stampApplied } from "./import/import-shared";
-import { applyAnswerWritten, AnswerError, normalizeParamField, normalizeValue, type AnswerInput } from "./gap/interview";
-import { instanceRefs, visibleInstances, type QuestionInstance } from "./gap/sequencer";
-import { isProjectStageQuestion, PROJECT_STAGE_UPLOAD_NOTE } from "./stage/stage";
-import { valuesEqual } from "./gap/values";
+import { fieldLabel, parameterFields, type ContentBundle } from "../gap/content";
+import type { Question } from "../gap/content-schema";
+import { formatQuestionSide, formatValue, questionLabel } from "../gap/format";
+import { stampApplied } from "../import/import-shared";
+import { applyAnswerWritten, AnswerError, normalizeParamField, normalizeValue, type AnswerInput } from "../gap/interview";
+import { instanceRefs, visibleInstances, type QuestionInstance } from "../gap/sequencer";
+import { isProjectStageQuestion, PROJECT_STAGE_UPLOAD_NOTE } from "../stage/stage";
+import { valuesEqual } from "../gap/values";
 
 /*
  * Saved answer sets (see process-model/saved-answers.ts for what a set holds and why). This file turns a project's answers into a set,

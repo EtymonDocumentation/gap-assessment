@@ -4,7 +4,7 @@ import { applyAnswer } from "../gap/interview";
 import type { QuestionInstance } from "../gap/sequencer";
 import { PROGRAM_STAGES, projectStage, STAGE_ADAPTS, STAGE_BINDS, STAGE_QUESTION_ID, STAGE_SHORT, type ProgramStage } from "./stage";
 import { markReplaced, planStageReview, replacedRecord } from "./stage-review";
-import { historyOf, nextVersionNumber, REASON_MAX, REASON_MIN, saveBeforeChange, saveStageChangeVersion, versionLabelOf } from "../version-history";
+import { historyOf, nextVersionNumber, REASON_MAX, REASON_MIN, saveBeforeChange, saveStageChangeVersion, versionLabelOf } from "../project/version-history";
 
 /** What a change of the project stage did, for the summary shown after it. */
 export interface ProjectStageChange {

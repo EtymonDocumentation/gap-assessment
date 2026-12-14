@@ -11,7 +11,7 @@ import type { Assessment, Gap } from "./compare";
 import { fieldLabel, type ContentBundle } from "./content";
 import type { Question, Section } from "./content-schema";
 import { stagedFor } from "../stage/stage";
-import { NO_VALUE_YET } from "../product";
+import { NO_VALUE_YET } from "../project/product";
 import { CUSTOM_KIND_LABELS, isCustomQuestion, isCustomSection, recordedEntries } from "./custom";
 import { citationNames, displaySourceNames, displaySources, entryLocation, sourceWithLocation } from "./labels";
 import { cellVerification, type CellVerification } from "./verification";

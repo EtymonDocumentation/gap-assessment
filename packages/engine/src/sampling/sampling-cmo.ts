@@ -4,7 +4,7 @@ import type { ContentBundle } from "../gap/content";
 import { effectiveContent } from "../gap/custom";
 import { projectStage } from "../stage/stage";
 import type { Block, DocModel, DocSection } from "../gap/document";
-import { TBD_MARKER } from "../product";
+import { TBD_MARKER } from "../project/product";
 import { documentFingerprint } from "../gap/review";
 import { buildSamplingPlanDocument, samplingOpenItems, SAMPLING_BANNER, studyEquipmentBlocks, type SamplingDocumentOptions } from "./sampling-document";
 import type { SamplingSuggestions } from "./sampling-seed";

@@ -3,7 +3,7 @@ import type { Block, DocModel, DocSection, Run } from "../gap/document";
 import { effectiveField, trdLimitChecks, trdOpenItems, trdOverrides, type TrdOpenItem } from "./trd";
 import { rangeText, setPointText } from "./trd-check";
 import { TRD_BANNER } from "./trd-outline";
-import { NO_VALUE_YET, PRODUCT_NAME, TBD_MARKER } from "../product";
+import { NO_VALUE_YET, PRODUCT_NAME, TBD_MARKER } from "../project/product";
 import { projectLabel } from "../gap/format";
 import { coverStage, projectStage, STAGE_LABEL, stageOpenItems, type ProgramStage } from "../stage/stage";
 import { trdRangeIntro } from "../stage/stage-chain";

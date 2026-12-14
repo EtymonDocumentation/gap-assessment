@@ -9,7 +9,7 @@ import {
   PRODUCT_SUBTITLE,
   STORAGE_PHRASE_BROWSER,
   STORAGE_PHRASE_SERVER,
-} from "../../../packages/engine/src/product";
+} from "../../../packages/engine/src/project/product";
 
 export { NOTICE_DOCUMENT, NOTICE_FOOTER, NOTICE_STRIP, NOTICE_STRIP_PHONE, PRODUCT_NAME, PRODUCT_SUBTITLE, STORAGE_PHRASE_BROWSER, STORAGE_PHRASE_SERVER };
 

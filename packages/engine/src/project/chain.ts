@@ -1,13 +1,13 @@
 import { designReviewLine, type DesignReviewView } from "@gap/sampling";
 import type { Project } from "@gap/process-model";
 import { excipientAssessments } from "@gap/process-model";
-import type { Assessment } from "./gap/compare";
+import type { Assessment } from "../gap/compare";
 import { interviewCounts, scopeRecorded } from "./next-step";
 import { openItemCount, openItemsCount, openItemsCountOrNone, type RulesEnv } from "./open-count";
-import { planDesignReview } from "./sampling/sampling-review";
-import { isAnswered } from "./gap/sequencer";
-import { plural } from "./shared/text";
-import type { TrdTemplateFor } from "./trd/trd-document";
+import { planDesignReview } from "../sampling/sampling-review";
+import { isAnswered } from "../gap/sequencer";
+import { plural } from "../shared/text";
+import type { TrdTemplateFor } from "../trd/trd-document";
 
 // Pure rule, kept out of the UI so it can be tested without React. Which stage an address belongs to is the web route table's job
 // (routes.ts, stageOf); the catalog and the expected list come in as RulesEnv, because this package cannot read them itself.

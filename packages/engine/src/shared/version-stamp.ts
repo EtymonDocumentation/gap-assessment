@@ -1,7 +1,7 @@
 import type { Project } from "@gap/process-model";
 import type { DocModel, VersionStamp } from "../gap/document-types";
 import { STAGE_SHORT, type ProgramStage } from "../stage/stage";
-import { hasUnsavedChanges, lastVersion } from "../version-history";
+import { hasUnsavedChanges, lastVersion } from "../project/version-history";
 
 /**
  * Which version a document was made from, in the words every output repeats (cover row, page header line, template tags, document

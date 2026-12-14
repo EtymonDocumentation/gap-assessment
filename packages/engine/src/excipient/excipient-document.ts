@@ -22,7 +22,7 @@ import { deriveExcipientQuestions, excipientMarkerExplanation, type ExcipientQue
 import { assessmentTrdReferences, trdLinkText } from "./excipient-links";
 import { projectLabel } from "../gap/format";
 import { sourceShort } from "../gap/labels";
-import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../product";
+import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../project/product";
 import { STAGE_LABEL, coverStage, projectStage } from "../stage/stage";
 import { buildTrdSeed } from "../trd/trd-seed";
 import { plural } from "../shared/text";

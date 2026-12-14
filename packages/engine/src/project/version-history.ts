@@ -1,4 +1,4 @@
-import { projectStage } from "./stage/stage";
+import { projectStage } from "../stage/stage";
 import {
   newId,
   parseProject,

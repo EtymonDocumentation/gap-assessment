@@ -18,7 +18,7 @@ import {
   type SamplingType,
   type CustomSubsection,
 } from "@gap/process-model";
-import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../product";
+import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../project/product";
 import { projectLabel } from "../gap/format";
 import { coverStage, projectStage, STAGE_LABEL, STAGE_SHORT, stageOpenItems } from "../stage/stage";
 import { pointStageReminder, samplingStageWording } from "../stage/stage-chain";
@@ -72,7 +72,7 @@ import { effectiveContent } from "../gap/custom";
 import type { Block, DocModel, DocSection } from "../gap/document";
 import { documentSourceRefs } from "../gap/document";
 import { planDesignReview } from "./sampling-review";
-import type { EffectiveSuggestions } from "../expected-list";
+import type { EffectiveSuggestions } from "../project/expected-list";
 import { buildTrdSeed } from "../trd/trd-seed";
 
 /**

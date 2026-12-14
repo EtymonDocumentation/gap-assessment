@@ -5,7 +5,7 @@ import type { Block, DocModel, DocSection } from "../gap/document";
 import { methodDocumentLines } from "@gap/sampling";
 import { effectiveField } from "../trd/trd";
 import { TRD_BANNER } from "../trd/trd-outline";
-import { PRODUCT_NAME, TBD_MARKER } from "../product";
+import { PRODUCT_NAME, TBD_MARKER } from "../project/product";
 import { projectLabel } from "../gap/format";
 import { coverStage, projectStage, stageOpenItems } from "../stage/stage";
 import { holdEntryInfo, mbrOpenItems, numberSteps, renderStepText, sampleIdsTakenAt, splitIndex, stepNumberText, type HoldEntryInfo, type MbrPart } from "./mbr";

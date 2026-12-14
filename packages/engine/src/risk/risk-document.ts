@@ -6,7 +6,7 @@ import type { Block, DocModel, DocSection } from "../gap/document";
 import { documentSourceRefs } from "../gap/document";
 import { evaluateItem, hasResidual, linkedConfidence, riskOpenItems, thresholdReading, type RiskOpenItem } from "./risk";
 import { buildTrdSeed } from "../trd/trd-seed";
-import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../product";
+import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../project/product";
 import { projectLabel } from "../gap/format";
 import { coverStage, projectStage, STAGE_LABEL, stageOpenItems } from "../stage/stage";
 import { riskStageLine } from "../stage/stage-chain";

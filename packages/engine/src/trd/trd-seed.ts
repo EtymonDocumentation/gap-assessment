@@ -24,7 +24,7 @@ import {
   type TrdSeed,
 } from "@gap/process-model";
 import { assess, type Assessment } from "../gap/compare";
-import { PRODUCT_NAME } from "../product";
+import { PRODUCT_NAME } from "../project/product";
 import { fieldLabel, type ContentBundle } from "../gap/content";
 import type { Question } from "../gap/content-schema";
 import { effectiveContent } from "../gap/custom";

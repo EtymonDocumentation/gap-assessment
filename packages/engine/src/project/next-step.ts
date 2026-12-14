@@ -1,10 +1,10 @@
 import type { Project } from "@gap/process-model";
-import type { Assessment } from "./gap/compare";
-import type { ContentBundle } from "./gap/content";
+import type { Assessment } from "../gap/compare";
+import type { ContentBundle } from "../gap/content";
 import { openItemsCountOrNone } from "./open-count";
-import { omittedSectionIds } from "./gap/review";
-import { isAnswered, isTbdAnswer, type QuestionInstance } from "./gap/sequencer";
-import { deriveTrdQuestions, trdInterviewProgress, type TrdInterviewWording } from "./trd/trd-interview";
+import { omittedSectionIds } from "../gap/review";
+import { isAnswered, isTbdAnswer, type QuestionInstance } from "../gap/sequencer";
+import { deriveTrdQuestions, trdInterviewProgress, type TrdInterviewWording } from "../trd/trd-interview";
 
 // Pure rule, kept out of the UI so it can be tested without React.
 

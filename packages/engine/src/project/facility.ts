@@ -13,9 +13,9 @@ import {
   type FacilityUnit,
   type Project,
 } from "@gap/process-model";
-import type { ContentBundle } from "./gap/content";
-import type { ExampleLayout } from "./gap/interview-map-content";
-import { nextId as issueId } from "./shared/ids";
+import type { ContentBundle } from "../gap/content";
+import type { ExampleLayout } from "../gap/interview-map-content";
+import { nextId as issueId } from "../shared/ids";
 
 /**
  * Edits of the facility areas (M14, schema 1.33.0). The areas only help a person find questions by room: they write nothing into the TRD,
