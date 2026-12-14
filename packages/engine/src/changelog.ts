@@ -1,6 +1,6 @@
 import { parseRef, type ChangeEvent, type EntryValue, type Project } from "@gap/process-model";
 import { formatValue, STATUS_TEXT } from "./format";
-import { cell } from "./csv";
+import { cell } from "./shared/csv-cell";
 import type { ContentBundle } from "./content";
 import { effectiveStaged } from "./custom";
 import { displaySideTags, entryLabel, locationText, sideName } from "./labels";

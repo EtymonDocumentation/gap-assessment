@@ -4,7 +4,7 @@ import { effectiveStaged } from "./custom";
 import { activityStageNote, stageWording } from "./stage";
 import { fieldLabel, findRule, type ContentBundle } from "./content";
 import type { Category, Question } from "./content-schema";
-import { cell } from "./csv";
+import { cell } from "./shared/csv-cell";
 import { formatResolved, questionLabel, STATUS_TEXT } from "./format";
 import { isPresenceQuestion } from "./sequencer";
 

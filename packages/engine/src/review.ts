@@ -1,7 +1,7 @@
 import { exportFamilyOf, isExportFormat, isFamily, stableStringify, type DocumentExport, type ExportFamily, type Project, type TemplateRecord } from "@gap/process-model";
-import type { DocModel } from "./document";
+import type { DocModel } from "./document-types";
 import type { UnplacedChoice } from "./unplaced";
-import { workingCopyStamp } from "./version-stamp";
+import { workingCopyStamp } from "./shared/version-stamp";
 
 /**
  * Optional document sections and the export record.

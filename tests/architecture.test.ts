@@ -73,16 +73,6 @@ const KNOWN_CYCLES: string[][] = [
     "packages/engine/src/stage.ts",
   ],
   [
-    "packages/engine/src/csv.ts",
-    "packages/engine/src/validation.ts",
-  ],
-  [
-    "packages/engine/src/document.ts",
-    "packages/engine/src/excipient-gap-section.ts",
-    "packages/engine/src/review.ts",
-    "packages/engine/src/version-stamp.ts",
-  ],
-  [
     "packages/engine/src/mbr-values.ts",
     "packages/engine/src/trd-heading-match.ts",
     "packages/engine/src/trd-heading-plan.ts",

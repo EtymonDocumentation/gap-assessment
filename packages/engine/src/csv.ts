@@ -6,13 +6,9 @@ import { citationNames } from "./labels";
 import { PROVISIONAL_LABEL } from "./validation";
 import { cellVerification } from "./verification";
 
-export function cell(v: string): string {
-  // Neutralize spreadsheet formula injection and quote every cell.
-  // Neutralise spreadsheet formulas; a bare negative number such as "-20" stays a number.
-  const safe = /^[=+\-@\t\r]/.test(v) && !/^-\d+(\.\d+)?$/.test(v) ? `'${v}` : v;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
+/** Moved to shared/csv-cell.ts so validation.ts can use it without importing this file (breaks the csv <-> validation cycle). */
+export { cell } from "./shared/csv-cell";
+import { cell } from "./shared/csv-cell";
 export const CSV_COLUMNS = [
   "ID",
   "Section",
