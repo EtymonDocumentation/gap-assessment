@@ -1,11 +1,11 @@
-import { useEffectiveSuggestions } from "../expected-studies-store";
+import { useEffectiveSuggestions } from "../../expected-studies-store";
 import { branchStatusAt, buildProcessView, expectedStudies, CLOCK_STATUS_TEXT, clockLabel, clockStatusAt, describeMoment, type ProcessView, type Severity, type ViewClock, type ViewEquipment, type ViewSample } from "@gap/engine";
 import { SAMPLE_ACCESS, type MbrRecord, type SampleAccess } from "@gap/process-model";
 import { useMemo, useState } from "react";
-import { href } from "../router";
-import { useStore } from "../store";
+import { href } from "../../router";
+import { useStore } from "../../store";
 import { MbrFrame } from "./MbrFrame";
-import { countOf } from "../lib";
+import { countOf } from "../../lib";
 
 /*
  * The Process view of one batch record: the equipment train, a moments slider, the clocks against their limits, the samples at their

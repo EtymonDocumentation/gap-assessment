@@ -1,8 +1,8 @@
 import { addSection, projectScopeSteps } from "@gap/engine";
 import type { MbrRecord, SamplingPlan, TrdDocument } from "@gap/process-model";
-import { countOf } from "../lib";
-import { useContent, useStore } from "../store";
-import type { Run } from "./SamplingFlow";
+import { countOf } from "../../lib";
+import { useContent, useStore } from "../../store";
+import type { Run } from "../SamplingFlow";
 
 /*
  * Ease-of-use pass (EOU-27): a record started from a technical requirements document or a sampling plan opened with "0 sections" and

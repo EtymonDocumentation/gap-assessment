@@ -2,12 +2,12 @@ import { mbrLibrary } from "@gap/content";
 import { editChangesBlock, editLibraryBlock, newLibraryBlock, type LibraryEdit } from "@gap/engine";
 import { MBR_TRD_COLLECTIONS, type MbrLibraryBlock, type MbrLibraryParam, type MbrLibraryTimeLimit } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Empty, GlossaryLink, Modal } from "../components";
-import { countOf, dateTime } from "../lib";
-import { useMbrBlocks, useMbrLibrary } from "../mbr-blocks-store";
-import { SERVER_MODE } from "../server/mode";
-import { actorOf, useContent, useStore } from "../store";
+import { PageHeader } from "../../PageHeader";
+import { Empty, GlossaryLink, Modal } from "../../components";
+import { countOf, dateTime } from "../../lib";
+import { useMbrBlocks, useMbrLibrary } from "../../mbr-blocks-store";
+import { SERVER_MODE } from "../../server/mode";
+import { actorOf, useContent, useStore } from "../../store";
 
 /**
  * The step-blocks library of the master batch record: the blocks a record is built from. The shipped blocks are never changed; an edit

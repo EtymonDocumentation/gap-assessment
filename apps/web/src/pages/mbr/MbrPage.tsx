@@ -1,15 +1,15 @@
-import { useTrdTemplateFor } from "../trd-template-source";
+import { useTrdTemplateFor } from "../../trd-template-source";
 import { createMbr, mbrOpenItems, projectScopeSteps, proposeBlocks, type BlockProposal } from "@gap/engine";
 import { useMemo, useRef, useState } from "react";
-import { StartArt } from "../art";
-import { Empty } from "../components";
-import { dateTime } from "../lib";
-import { useMbrLibrary } from "../mbr-blocks-store";
-import { PageHeader } from "../PageHeader";
-import { href, navigate } from "../router";
-import { useContent, useStore } from "../store";
+import { StartArt } from "../../art";
+import { Empty } from "../../components";
+import { dateTime } from "../../lib";
+import { useMbrLibrary } from "../../mbr-blocks-store";
+import { PageHeader } from "../../PageHeader";
+import { href, navigate } from "../../router";
+import { useContent, useStore } from "../../store";
 import { MbrEditor } from "./MbrEditor";
-import { TrdUploadButton } from "./TrdUploadButton";
+import { TrdUploadButton } from "../TrdUploadButton";
 import { mbrPurpose, mbrScopeText } from "./mbr-text";
 
 /** The batch record list and the "New batch record" form (no `mbr` parameter), or the editor of one record. */

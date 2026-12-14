@@ -35,9 +35,9 @@ import {
 } from "@gap/engine";
 import { MBR_CHOICE_LABEL, POINT_AFTER_PPQ_LABEL, mbrChoiceText, type MbrBlock, type MbrChoice, type MbrLibraryBlock, type MbrParamRow, type MbrRecord, type MbrSection, type MbrTimeLimit, type MbrTrdRef, type Project } from "@gap/process-model";
 import { Fragment, useId, useRef, useState } from "react";
-import { useStore } from "../store";
-import type { Run } from "./SamplingFlow";
-import { countOf } from "../lib";
+import { useStore } from "../../store";
+import type { Run } from "../SamplingFlow";
+import { countOf } from "../../lib";
 
 /*
  * One block of a master batch record: its steps, parameter rows, time limits, sample rows and the places left for the CMO.

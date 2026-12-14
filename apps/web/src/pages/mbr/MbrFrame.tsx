@@ -1,14 +1,14 @@
-import { useTrdTemplateFor } from "../trd-template-source";
+import { useTrdTemplateFor } from "../../trd-template-source";
 import { mbrOpenItems } from "@gap/engine";
 import type { MbrRecord } from "@gap/process-model";
 import { useMemo, type ReactNode } from "react";
-import { dateTime } from "../lib";
-import { useMbrLibrary } from "../mbr-blocks-store";
-import { useDocFileExport } from "../DocFileExport";
-import { downloadWhenReady, PageHeader, type PageAbout, type PagePill } from "../PageHeader";
-import { navigate } from "../router";
-import { useStore } from "../store";
-import { Tabs, type TabDef } from "../Tabs";
+import { dateTime } from "../../lib";
+import { useMbrLibrary } from "../../mbr-blocks-store";
+import { useDocFileExport } from "../../DocFileExport";
+import { downloadWhenReady, PageHeader, type PageAbout, type PagePill } from "../../PageHeader";
+import { navigate } from "../../router";
+import { useStore } from "../../store";
+import { Tabs, type TabDef } from "../../Tabs";
 import { mbrPurpose, mbrScopeText } from "./mbr-text";
 
 export type MbrTab = "edit" | "view" | "word";

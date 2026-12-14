@@ -1,4 +1,4 @@
-import { useTrdTemplateFor } from "../trd-template-source";
+import { useTrdTemplateFor } from "../../trd-template-source";
 import {
   addBlockForRequirement,
   addBlockFromLibrary,
@@ -34,18 +34,18 @@ import {
 } from "@gap/engine";
 import type { MbrRecord, MbrSection, SamplingPlan } from "@gap/process-model";
 import { Fragment, useMemo, useRef, useState } from "react";
-import { HelpTip } from "../HelpTip";
-import { Modal } from "../components";
-import { countOf, dateTime } from "../lib";
-import { href, navigate } from "../router";
-import { useStore } from "../store";
-import { useMbrLibrary } from "../mbr-blocks-store";
+import { HelpTip } from "../../HelpTip";
+import { Modal } from "../../components";
+import { countOf, dateTime } from "../../lib";
+import { href, navigate } from "../../router";
+import { useStore } from "../../store";
+import { useMbrLibrary } from "../../mbr-blocks-store";
 import { BlockCard, type BlockEnv } from "./MbrBlocks";
 import { EmptySections } from "./MbrEmpty";
 import { MbrFrame } from "./MbrFrame";
 import { MbrExcipients } from "./MbrExcipients";
 import { MbrOutput } from "./MbrOutput";
-import type { Run } from "./SamplingFlow";
+import type { Run } from "../SamplingFlow";
 
 /** One batch record: details, sections with their blocks, what is still open, and the output. */
 export function MbrEditor({ rec, tab = "edit" }: { rec: MbrRecord; tab?: "edit" | "word" }) {

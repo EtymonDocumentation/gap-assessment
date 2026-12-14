@@ -16,12 +16,12 @@ import {
 } from "@gap/engine";
 import type { MbrExcipientUsed, MbrRecord } from "@gap/process-model";
 import { useMemo, useRef, useState } from "react";
-import { HelpTip } from "../HelpTip";
-import { Modal } from "../components";
-import { EXCIPIENT_PATH } from "../excipient-ui";
-import { href } from "../router";
-import { useStore } from "../store";
-import { ReasonDialog } from "./shared/ReasonDialog";
+import { HelpTip } from "../../HelpTip";
+import { Modal } from "../../components";
+import { EXCIPIENT_PATH } from "../../excipient-ui";
+import { href } from "../../router";
+import { useStore } from "../../store";
+import { ReasonDialog } from "../shared/ReasonDialog";
 
 type Dialog = { kind: "add" } | { kind: "update"; row: MbrExcipientUsed; notice: MbrExcipientNotice } | { kind: "remove"; row: MbrExcipientUsed } | { kind: "table" } | null;
 

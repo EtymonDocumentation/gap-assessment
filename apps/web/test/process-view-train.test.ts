@@ -11,7 +11,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { content, demos, designLoadouts, failureModes, mbrLibrary, riskLoadouts, samplingSuggestions, trdWriteups } from "../../../content/index";
-import { Train } from "../src/pages/MbrProcessView";
+import { Train } from "../src/pages/mbr/MbrProcessView";
 
 vi.setConfig({ testTimeout: 60000 });
 
