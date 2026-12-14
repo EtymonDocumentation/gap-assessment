@@ -2,10 +2,10 @@ import type { Catalog } from "@gap/process-model";
 import { buildBlankFormSpec, formControls, partId, type ImportField, type ImportSession, type UploadRead, type ViewBlock, type ViewCell } from "./trd-import";
 import type { ColumnKind, TrdSynonyms } from "./trd-synonyms";
 import { readValue, type ReadValue } from "./trd-value";
-import { clip, containsSeq, headerKindsOf, important, norm, sameSeq, tableGrid, toks, type GridCell } from "../import-shared";
+import { clip, containsSeq, headerKindsOf, important, norm, sameSeq, tableGrid, toks, type GridCell } from "../import/import-shared";
 
 // Shared with the sampling plan upload; re-exported so existing imports keep working.
-export { tableGrid } from "../import-shared";
+export { tableGrid } from "../import/import-shared";
 
 /**
  * Upload a finished TRD, level 3 (job I2): ANY OTHER WORD OR PDF. The file is already split into headings, paragraphs and tables

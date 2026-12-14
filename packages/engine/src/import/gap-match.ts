@@ -1,10 +1,10 @@
-import type { ContentBundle } from "./gap/content";
-import type { Question } from "./gap/content-schema";
-import { questionLabel } from "./gap/format";
+import type { ContentBundle } from "../gap/content";
+import type { Question } from "../gap/content-schema";
+import { questionLabel } from "../gap/format";
 import { emptyGapField, gapInputText, ensureGapRow, gapFieldOf, GAP_SIDE_LABEL, newGapSession, parseGapAnswer, sortGapRows, type GapImportSession, type GapSide } from "./gap-import";
 import type { GapColumnKind, GapImportSynonyms } from "./gap-synonyms";
 import { cellKey, clip, containsSeq, headerKindsOf, important, linkCells, norm, sameSeq, SCANNED_PDF_MESSAGE, tableGrid, toks, type GridCell, type UploadRead, type ViewBlock } from "./import-shared";
-import { readValue } from "./trd/trd-value";
+import { readValue } from "../trd/trd-value";
 
 /**
  * Level 3 of the gap assessment upload: a gap assessment written by somebody else (Word or PDF, any layout). FIXED RULES only, no AI:

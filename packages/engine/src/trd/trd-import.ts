@@ -20,11 +20,11 @@ import { createTrd, effectiveField, nextTrdDocumentId, nextTrdStepId } from "./t
 import { rangeText, setPointText } from "./trd-check";
 import { trdVisibleTables, TRD_TABLE_COLUMNS, type TrdVariant, type TrdVisibleTable } from "./trd-document";
 import type { TrdLibraryWriteup } from "@gap/process-model";
-import { importSummaryText, norm, type Confidence, type ImportCounts, type UploadRead, type ViewBlock, type ViewCell, type WordTable } from "../import-shared";
+import { importSummaryText, norm, type Confidence, type ImportCounts, type UploadRead, type ViewBlock, type ViewCell, type WordTable } from "../import/import-shared";
 
 // The reader's types and the upload rules are shared with the other upload features (the sampling plan); re-exported so imports of this module keep working.
-export { CONFIDENCE_LABEL, classifyUpload, importSummaryText, SCANNED_PDF_MESSAGE, UPLOAD_MAX_BYTES } from "../import-shared";
-export type { Confidence, ImportCounts, UploadKind, UploadRead, ViewBlock, ViewCell, WordTable } from "../import-shared";
+export { CONFIDENCE_LABEL, classifyUpload, importSummaryText, SCANNED_PDF_MESSAGE, UPLOAD_MAX_BYTES } from "../import/import-shared";
+export type { Confidence, ImportCounts, UploadKind, UploadRead, ViewBlock, ViewCell, WordTable } from "../import/import-shared";
 
 /**
  * Upload a finished TRD (job I1: levels 1 and 2).

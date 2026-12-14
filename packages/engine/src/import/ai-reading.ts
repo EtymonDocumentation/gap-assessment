@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ViewBlock } from "./import-shared";
-import type { ImportField, ImportSession } from "./trd/trd-import";
+import type { ImportField, ImportSession } from "../trd/trd-import";
 
 /**
  * The PRE-RECORDED "AI reading" of the example finished TRD (job AI1). No AI runs: a fixed list of suggestions was written in advance

@@ -12,17 +12,17 @@ import {
   type Quantity,
   type Range,
 } from "@gap/process-model";
-import { fieldLabel, optionsFor, parameterFields, sameAsSourceAllowed, type ContentBundle } from "./gap/content";
-import type { ParameterField, Question, Section } from "./gap/content-schema";
-import type { DocModel } from "./gap/document";
-import { formatQuestionSide, formatValue, questionLabel } from "./gap/format";
+import { fieldLabel, optionsFor, parameterFields, sameAsSourceAllowed, type ContentBundle } from "../gap/content";
+import type { ParameterField, Question, Section } from "../gap/content-schema";
+import type { DocModel } from "../gap/document";
+import { formatQuestionSide, formatValue, questionLabel } from "../gap/format";
 import type { GapImportSynonyms } from "./gap-synonyms";
 import { cellKey, filledControl, linkCells, majorVersion, norm, sameSeq, containsSeq, stampApplied, toks, type Confidence, type ImportCounts, type UploadRead, type ViewBlock, type WordTable } from "./import-shared";
-import { applyAnswerWritten, AnswerError, normalizeParamField, normalizeValue, type AnswerInput, type FieldAnswer } from "./gap/interview";
-import { documentFingerprint } from "./gap/review";
-import { instanceRefs, treeOrder, visibleInstances, type QuestionInstance } from "./gap/sequencer";
-import { isProjectStageQuestion, PROJECT_STAGE_UPLOAD_NOTE } from "./stage/stage";
-import { readValue } from "./trd/trd-value";
+import { applyAnswerWritten, AnswerError, normalizeParamField, normalizeValue, type AnswerInput, type FieldAnswer } from "../gap/interview";
+import { documentFingerprint } from "../gap/review";
+import { instanceRefs, treeOrder, visibleInstances, type QuestionInstance } from "../gap/sequencer";
+import { isProjectStageQuestion, PROJECT_STAGE_UPLOAD_NOTE } from "../stage/stage";
+import { readValue } from "../trd/trd-value";
 
 /**
  * Upload a finished GAP ASSESSMENT (job I4). The same three levels as the TRD and sampling plan uploads, on the same shared reader and

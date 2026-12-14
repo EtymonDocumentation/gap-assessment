@@ -1,5 +1,5 @@
 import { TYPE_LABEL } from "@gap/sampling";
-import { cellKey, clip, containsSeq, headerKindsOf, important, linkCells, norm, sameSeq, SCANNED_PDF_MESSAGE, tableGrid, toks, type GridCell, type UploadRead, type ViewBlock } from "../import-shared";
+import { cellKey, clip, containsSeq, headerKindsOf, important, linkCells, norm, sameSeq, SCANNED_PDF_MESSAGE, tableGrid, toks, type GridCell, type UploadRead, type ViewBlock } from "../import/import-shared";
 import {
   checkSamplingValue,
   emptyField,

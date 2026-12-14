@@ -1,4 +1,4 @@
-import { containsSeq, sameSeq, toks } from "../import-shared";
+import { containsSeq, sameSeq, toks } from "../import/import-shared";
 import { TRD_FRONT_UNIT, type TrdUnitInfo } from "./trd-units";
 
 /*

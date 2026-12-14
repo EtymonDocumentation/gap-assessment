@@ -13,7 +13,7 @@ import {
 import { fieldLabel, parameterFields, type ContentBundle } from "./gap/content";
 import type { Question } from "./gap/content-schema";
 import { formatQuestionSide, formatValue, questionLabel } from "./gap/format";
-import { stampApplied } from "./import-shared";
+import { stampApplied } from "./import/import-shared";
 import { applyAnswerWritten, AnswerError, normalizeParamField, normalizeValue, type AnswerInput } from "./gap/interview";
 import { instanceRefs, visibleInstances, type QuestionInstance } from "./gap/sequencer";
 import { isProjectStageQuestion, PROJECT_STAGE_UPLOAD_NOTE } from "./stage/stage";

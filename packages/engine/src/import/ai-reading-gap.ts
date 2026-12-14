@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { AI_EVIDENCE_PREFIX, aiCountText, locateQuote } from "./ai-reading";
-import type { ContentBundle } from "./gap/content";
-import type { Question } from "./gap/content-schema";
+import type { ContentBundle } from "../gap/content";
+import type { Question } from "../gap/content-schema";
 import { emptyGapField, ensureGapRow, GAP_SIDE_LABEL, sortGapRows, checkGapValue, type GapField, type GapImportSession, type GapRow, type GapSide } from "./gap-import";
 import type { GapImportSynonyms } from "./gap-synonyms";
 import { linkCells } from "./import-shared";
