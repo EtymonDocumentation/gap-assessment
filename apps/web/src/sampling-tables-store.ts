@@ -1,10 +1,9 @@
 import type { CompanyTableSnapshot } from "@gap/process-model";
 import { validateCompanyTable } from "@gap/sampling";
-import { createStore, del, set, values } from "idb-keyval";
-import { create } from "zustand";
+import { createLibraryStore } from "./library-store";
 import * as api from "./server/api";
 import { SERVER_MODE } from "./server/mode";
-import { afterSessionEnds, remoteStorage } from "./server/session-store";
+import { remoteStorage } from "./server/session-store";
 import { moduleAllowedNow } from "./module-access";
 
 /**
@@ -26,20 +25,7 @@ export interface StoredTable extends CompanyTableSnapshot {
   history: TableHistoryEntry[];
 }
 
-const db = createStore("gap-sampling-tables", "tables");
-const onServer = () => SERVER_MODE && remoteStorage();
-
-interface State {
-  items: StoredTable[];
-  ready: boolean;
-  error: string | null;
-  load(): Promise<void>;
-  /** Adds a table (new id when the id is empty or taken) or replaces one, keeping the old content in its history. */
-  save(table: CompanyTableSnapshot, action?: "created" | "edited" | "imported"): Promise<StoredTable>;
-  remove(id: string): Promise<void>;
-  /** Adds the given tables that are not in the library yet (the demo does this). Never overwrites, never raises an error to the page. */
-  ensure(tables: CompanyTableSnapshot[]): Promise<void>;
-}
+type SaveAction = "created" | "edited" | "imported";
 
 const sorted = (items: StoredTable[]) => [...items].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
 
@@ -61,72 +47,39 @@ export function snapshotOf(t: CompanyTableSnapshot): CompanyTableSnapshot {
 /** A table can be picked for a point only when it has no problems. The editor lets problems be saved so work is not lost. */
 export const tableProblems = (t: CompanyTableSnapshot): string[] => validateCompanyTable(snapshotOf(t));
 
-export const useSamplingTables = /* @__PURE__ */ create<State>((setState, getState) => ({
-  items: [],
-  ready: false,
-  error: null,
+interface Extra {
+  /** Adds the given tables that are not in the library yet (the demo does this). Never overwrites, never raises an error to the page. */
+  ensure(tables: CompanyTableSnapshot[]): Promise<void>;
+}
 
-  async load() {
-    if (getState().ready) return;
-    try {
-      const items = onServer() ? ((await api.listSamplingTables()) as StoredTable[]) : await values<StoredTable>(db);
-      setState({ items: sorted(items), ready: true, error: null });
-    } catch (e) {
-      setState({ ready: true, error: `The sampling tables could not be read ${onServer() ? "from the server" : "from this browser"}: ${(e as Error).message}` });
-    }
+// Adds a table (new id when the id is empty or taken) or replaces one, keeping the old content in its history.
+export const useSamplingTables = createLibraryStore<StoredTable, CompanyTableSnapshot, Extra, SaveAction>(
+  {
+    idb: { db: "gap-sampling-tables", store: "tables" },
+    api: { list: api.listSamplingTables, put: api.putSamplingTable, create: api.createSamplingTable, remove: api.deleteSamplingTable },
+    words: { item: "table", items: "sampling tables" },
+    saveEnding: ". Export it as a file to keep it.",
+    sort: sorted,
+    prepare: (table, cur, { now, how = "edited" }) => {
+      const history: TableHistoryEntry[] = cur
+        ? [...cur.history, { at: now, action: how === "created" ? "edited" : how, before: snapshotOf(cur) }]
+        : [{ at: now, action: how === "edited" ? "created" : how }];
+      return { ...snapshotOf(table), createdAt: cur?.createdAt ?? now, updatedAt: now, history };
+    },
   },
-
-  async save(table, action = "edited") {
-    const now = new Date().toISOString();
-    const cur = getState().items.find((x) => x.id === table.id);
-    const history: TableHistoryEntry[] = cur ? [...cur.history, { at: now, action: action === "created" ? "edited" : action, before: snapshotOf(cur) }] : [{ at: now, action: action === "edited" ? "created" : action }];
-    const next: StoredTable = { ...snapshotOf(table), createdAt: cur?.createdAt ?? now, updatedAt: now, history };
-    try {
-      let saved = next;
-      if (onServer()) {
-        // The server refuses the save when the table was changed since this browser read it (CR-10): `updatedAt` is the stamp it compares.
-        if (cur) await api.putSamplingTable(next.id, next, cur.updatedAt);
-        else saved = { ...next, id: (await api.createSamplingTable(next)).id };
-      } else await set(next.id, next, db);
-      setState({ items: sorted([...getState().items.filter((x) => x.id !== cur?.id && x.id !== saved.id), saved]), error: null });
-      return saved;
-    } catch (e) {
-      if (api.isConflict(e)) {
-        // Show the newer version that is on the server; the person's change is not applied.
-        setState({ ready: false });
+  (_set, getState) => ({
+    async ensure(tables) {
+      // On the server the library needs the sampling module; without it there is nothing to add to.
+      if (SERVER_MODE && !(remoteStorage() && moduleAllowedNow("sampling"))) return;
+      try {
         await getState().load();
-        setState({ error: "This table was changed on another computer, so your change was not saved. The list now shows the newer version. Make your change again if you still want it." });
-        throw e;
+        for (const t of tables) if (!getState().items.some((x) => x.id === t.id)) await getState().save(t, "created");
+      } catch {
+        /* the library stays as it was; the Sampling tables page shows any storage problem */
       }
-      setState({ error: `The table could not be saved ${onServer() ? "on the server" : "in this browser"}: ${(e as Error).message}. Export it as a file to keep it.` });
-      throw e;
-    }
-  },
-
-  async ensure(tables) {
-    // On the server the library needs the sampling module; without it there is nothing to add to.
-    if (SERVER_MODE && !(remoteStorage() && moduleAllowedNow("sampling"))) return;
-    try {
-      await getState().load();
-      for (const t of tables) if (!getState().items.some((x) => x.id === t.id)) await getState().save(t, "created");
-    } catch {
-      /* the library stays as it was; the Sampling tables page shows any storage problem */
-    }
-  },
-
-  async remove(id) {
-    try {
-      if (onServer()) await api.deleteSamplingTable(id);
-      else await del(id, db);
-      setState({ items: getState().items.filter((x) => x.id !== id), error: null });
-    } catch (e) {
-      setState({ error: `The table could not be removed: ${(e as Error).message}` });
-      throw e;
-    }
-  },
-}));
-
-if (SERVER_MODE) afterSessionEnds(() => useSamplingTables.setState({ items: [], ready: false, error: null }));
+    },
+  }),
+);
 
 // ------------------------------------------------------------------ file export / import (.gap-sampling-table.json)
 

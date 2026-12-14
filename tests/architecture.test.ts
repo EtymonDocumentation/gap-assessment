@@ -50,6 +50,7 @@ const KNOWN_CYCLES: string[][] = [
     "apps/server/src/routes/excipient-library.ts",
     "apps/server/src/routes/expected-studies.ts",
     "apps/server/src/routes/files.ts",
+    "apps/server/src/routes/library.ts",
     "apps/server/src/routes/mbr-blocks.ts",
     "apps/server/src/routes/myfiles.ts",
     "apps/server/src/routes/projects.ts",

@@ -1,10 +1,10 @@
 import { excipientLibraryRecordSchema, type ExcipientLibraryRecord } from "@gap/process-model";
 import { createStore, del, set, values } from "idb-keyval";
 import { useEffect } from "react";
-import { create } from "zustand";
+import { createLibraryStore } from "./library-store";
 import * as api from "./server/api";
 import { SERVER_MODE } from "./server/mode";
-import { afterSessionEnds, remoteStorage } from "./server/session-store";
+import { remoteStorage } from "./server/session-store";
 
 /**
  * The account's saved excipients (the excipient library). Like the other libraries it is not part of a project: static build = this
@@ -27,70 +27,46 @@ export interface RemovedRecord {
   at: string;
 }
 
-interface State {
-  items: ExcipientLibraryRecord[];
+interface Extra {
   removed: RemovedRecord[];
-  ready: boolean;
-  error: string | null;
-  load(): Promise<void>;
-  save(item: ExcipientLibraryRecord): Promise<void>;
   /** Removes the record; the reason is kept. */
   remove(item: ExcipientLibraryRecord, reason: string): Promise<void>;
 }
 
-const byName = (a: ExcipientLibraryRecord, b: ExcipientLibraryRecord) => a.name.localeCompare(b.name);
-
-export const useExcipientLibrary = /* @__PURE__ */ create<State>((setState, getState) => ({
-  items: [],
-  removed: [],
-  ready: false,
-  error: null,
-
-  async load() {
-    if (getState().ready) return;
-    try {
-      const raw = onServer() ? await api.listExcipientLibrary() : await values<unknown>(db);
-      // A record that does not read back (an older or damaged copy) is left out of the list rather than stopping the page.
-      const items = raw.flatMap((r) => {
-        const ok = excipientLibraryRecordSchema.safeParse(r);
-        return ok.success ? [ok.data] : [];
-      });
-      const removed = onServer() ? [] : (await values<RemovedRecord>(logDb)).sort((a, b) => b.at.localeCompare(a.at));
-      setState({ items: items.sort(byName), removed, ready: true, error: null });
-    } catch (e) {
-      setState({ ready: true, error: `The saved excipients could not be read ${onServer() ? "from the server" : "from this browser"}: ${(e as Error).message}` });
-    }
+export const useExcipientLibrary = createLibraryStore<ExcipientLibraryRecord, ExcipientLibraryRecord, Extra>(
+  {
+    idb: { db: "gap-excipient-library", store: "records" },
+    api: { list: api.listExcipientLibrary, put: api.putExcipientRecord },
+    words: { item: "saved excipient", items: "saved excipients" },
+    // A record that does not read back (an older or damaged copy) is left out of the list rather than stopping the page.
+    read: (r) => {
+      const ok = excipientLibraryRecordSchema.safeParse(r);
+      return ok.success ? ok.data : null;
+    },
+    sort: (items) => [...items].sort((a, b) => a.name.localeCompare(b.name)),
+    loadExtra: async (onServer) => ({ removed: onServer ? [] : (await values<RemovedRecord>(logDb)).sort((a, b) => b.at.localeCompare(a.at)) }),
+    resetExtra: { removed: [] },
   },
+  (setState, getState) => ({
+    removed: [],
 
-  async save(item) {
-    try {
-      if (onServer()) await api.putExcipientRecord(item.id, item);
-      else await set(item.id, item, db);
-      setState({ items: [...getState().items.filter((x) => x.id !== item.id), item].sort(byName), error: null });
-    } catch (e) {
-      setState({ error: `The saved excipient could not be saved ${onServer() ? "on the server" : "in this browser"}: ${(e as Error).message}` });
-      throw e;
-    }
-  },
-
-  async remove(item, reason) {
-    try {
-      if (onServer()) await api.deleteExcipientRecord(item.id, reason);
-      else {
-        const entry: RemovedRecord = { id: item.id, name: item.name, version: item.version, reason, at: new Date().toISOString() };
-        await set(`${entry.at}|${item.id}`, entry, logDb);
-        await del(item.id, db);
-        setState({ removed: [entry, ...getState().removed] });
+    async remove(item, reason) {
+      try {
+        if (onServer()) await api.deleteExcipientRecord(item.id, reason);
+        else {
+          const entry: RemovedRecord = { id: item.id, name: item.name, version: item.version, reason, at: new Date().toISOString() };
+          await set(`${entry.at}|${item.id}`, entry, logDb);
+          await del(item.id, db);
+          setState({ removed: [entry, ...getState().removed] });
+        }
+        setState({ items: getState().items.filter((x) => x.id !== item.id), error: null });
+      } catch (e) {
+        setState({ error: `The saved excipient could not be removed: ${(e as Error).message}` });
+        throw e;
       }
-      setState({ items: getState().items.filter((x) => x.id !== item.id), error: null });
-    } catch (e) {
-      setState({ error: `The saved excipient could not be removed: ${(e as Error).message}` });
-      throw e;
-    }
-  },
-}));
-
-if (SERVER_MODE) afterSessionEnds(() => useExcipientLibrary.setState({ items: [], removed: [], ready: false, error: null }));
+    },
+  }),
+);
 
 /** The saved excipients, loaded when a page first asks. */
 export function useExcipientRecords(): { items: ExcipientLibraryRecord[]; ready: boolean } {

@@ -1,14 +1,7 @@
-/// <reference types="node" />
-import { randomUUID } from "node:crypto";
-import { join } from "node:path";
 import { companyTableSnapshotSchema } from "@gap/process-model";
 import { z } from "zod";
-import { HttpError, sendJson, sendNoContent, type Ctx, type Route } from "../http";
-import { MAX_LIBRARY_BODY_BYTES, MAX_LIBRARY_ITEMS, requireRoomForItem } from "../limits";
-import { isId } from "../names";
-import { assertNotChanged, baseUpdatedAtSchema, idParam, notFound, parseBody, requireModule, userPath } from "./util";
-
-type Stored = Record<string, unknown> & { id: string };
+import type { Route } from "../http";
+import { uuidLibraryRoutes } from "./library";
 
 // A table is the shared company-table shape plus the library's own bookkeeping (when it was made, and its edit history). Unknown
 // extra fields are kept as given so a newer web app does not lose data on an older server.
@@ -23,87 +16,16 @@ const tableSchema = companyTableSnapshotSchema
     history: z.array(z.record(z.string(), z.unknown())).max(2000).optional(),
   })
   .passthrough();
-// `baseUpdatedAt` is only read when a table is replaced (PUT): see assertNotChanged.
-const bodySchema = z.object({ table: tableSchema, baseUpdatedAt: baseUpdatedAtSchema });
 
-export const samplingTableRoutes: Route[] = [
-  {
-    method: "GET",
-    path: "/api/sampling-tables",
-    auth: true,
-    storage: true,
-    async handler(ctx) {
-      requireModule(ctx, "sampling");
-      const { store } = ctx.app;
-      const folder = userPath(ctx, "sampling-tables");
-      const tables: Stored[] = [];
-      for (const name of await store.list(folder)) {
-        if (!name.endsWith(".json") || !isId(name.slice(0, -5))) continue;
-        const t = await store.readJson<Stored | null>(join(folder, name), null).catch(() => null);
-        if (t) tables.push(t);
-      }
-      sendJson(ctx.res, 200, { tables });
-    },
-  },
-
-  {
-    method: "POST",
-    path: "/api/sampling-tables",
-    auth: true,
-    storage: true,
-    async handler(ctx) {
-      requireModule(ctx, "sampling");
-      const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
-      const { store } = ctx.app;
-      const id = await store.withLock(`sampling-tables:${ctx.user.id}`, async () => {
-        await requireRoomForItem(ctx, "sampling-tables", null, MAX_LIBRARY_ITEMS, "sampling tables");
-        // Keep the id the browser used when it is a valid, unused one; otherwise hand out a new one.
-        const wanted = body.table.id;
-        const chosen = isId(wanted) && !(await store.exists(userPath(ctx, "sampling-tables", `${wanted}.json`))) ? wanted : randomUUID();
-        await store.writeJson(userPath(ctx, "sampling-tables", `${chosen}.json`), { ...body.table, id: chosen });
-        return chosen;
-      });
-      await store.audit("sampling-table-create", { userId: ctx.user.id, tableId: id, ip: ctx.ip });
-      sendJson(ctx.res, 201, { id });
-    },
-  },
-
-  {
-    method: "PUT",
-    path: "/api/sampling-tables/:id",
-    auth: true,
-    storage: true,
-    async handler(ctx) {
-      requireModule(ctx, "sampling");
-      const id = idParam(ctx);
-      const body = parseBody(bodySchema, await ctx.json(MAX_LIBRARY_BODY_BYTES));
-      const { store } = ctx.app;
-      const saved = await store.update<Stored | null>(userPath(ctx, "sampling-tables", `${id}.json`), null, (current) => {
-        if (!current) throw notFound("sampling table");
-        assertNotChanged(current, body.baseUpdatedAt, "sampling table");
-        return { ...body.table, id };
-      });
-      await store.audit("sampling-table-update", { userId: ctx.user.id, tableId: id, ip: ctx.ip });
-      sendJson(ctx.res, 200, { table: saved });
-    },
-  },
-
-  {
-    method: "DELETE",
-    path: "/api/sampling-tables/:id",
-    auth: true,
-    storage: true,
-    async handler(ctx) {
-      requireModule(ctx, "sampling");
-      const id = idParam(ctx);
-      const { store } = ctx.app;
-      await store.withLock(`sampling-tables:${ctx.user.id}`, async () => {
-        const file = userPath(ctx, "sampling-tables", `${id}.json`);
-        if (!(await store.exists(file))) throw notFound("sampling table");
-        await store.toTrash(ctx.user.id, "sampling-tables", file, `${id}.json`);
-      });
-      await store.audit("sampling-table-delete", { userId: ctx.user.id, tableId: id, ip: ctx.ip });
-      sendNoContent(ctx.res);
-    },
-  },
-];
+export const samplingTableRoutes: Route[] = uuidLibraryRoutes({
+  module: "sampling",
+  folder: "sampling-tables",
+  path: "/api/sampling-tables",
+  collectionKey: "tables",
+  itemKey: "table",
+  noun: "sampling table",
+  limitNoun: "sampling tables",
+  auditName: "sampling-table",
+  auditIdKey: "tableId",
+  schema: tableSchema,
+});
