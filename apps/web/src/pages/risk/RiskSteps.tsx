@@ -2,7 +2,7 @@ import { addRiskStep, catalogInsertIndex, copyRiskStepsFromScope, moveRiskStep, 
 import type { RiskAssessment } from "@gap/process-model";
 import { useState } from "react";
 import { useContent, useStore } from "../../store";
-import type { Run } from "../SamplingFlow";
+import type { Run } from "../sampling/SamplingFlow";
 import { countOf } from "../../lib";
 
 /*

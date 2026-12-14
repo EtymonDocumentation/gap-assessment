@@ -2,14 +2,14 @@ import { buildCmoInstructionsDocument, buildSamplingBomDocument, buildSamplingDa
 import { SAMPLING_PLAN_FORMAT_VERSION, type DocumentExport, type SamplingPlan } from "@gap/process-model";
 import { renderHtmlPreview } from "@gap/renderers";
 import { FIGURE_STYLE_LABEL, FIGURE_STYLES, SAMPLING_STATS_VERSION, type FigureStyle } from "@gap/sampling";
-import { useEffectiveSuggestions } from "../expected-studies-store";
+import { useEffectiveSuggestions } from "../../expected-studies-store";
 import { useMemo, useState } from "react";
-import { APP_VERSION, documentFileStem } from "../lib";
-import { useContent, useStore } from "../store";
-import { useVersionStamp } from "../version-ui";
+import { APP_VERSION, documentFileStem } from "../../lib";
+import { useContent, useStore } from "../../store";
+import { useVersionStamp } from "../../version-ui";
 import { SamplingBomView } from "./SamplingBomView";
-import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, useWordChoice, WordPanel } from "./shared/document-panels";
-import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "./shared/document-output";
+import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, useWordChoice, WordPanel } from "../shared/document-panels";
+import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "../shared/document-output";
 
 /**
  * The sampling plan as a Word or HTML protocol draft, with a preview. Same rules as the other documents: the banner is in every

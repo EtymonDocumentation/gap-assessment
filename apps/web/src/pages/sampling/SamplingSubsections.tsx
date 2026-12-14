@@ -18,9 +18,9 @@ import {
   typeSectionKey,
 } from "@gap/sampling";
 import { useEffect, useMemo, useState } from "react";
-import { Empty } from "../components";
-import { itemOf, newLibraryId, useSubsectionLibrary } from "../subsections-library-store";
-import { useContent, useStore } from "../store";
+import { Empty } from "../../components";
+import { itemOf, newLibraryId, useSubsectionLibrary } from "../../subsections-library-store";
+import { useContent, useStore } from "../../store";
 
 type Run = (fn: Parameters<ReturnType<typeof useStore.getState>["update"]>[0], status: string) => boolean;
 

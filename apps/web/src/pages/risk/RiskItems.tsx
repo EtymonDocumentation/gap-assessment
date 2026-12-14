@@ -18,7 +18,7 @@ import { useContent, useStore } from "../../store";
 import { RiskItemForm } from "./RiskItemForm";
 import { ScoreBadge } from "./RiskScore";
 import { RiskSteps } from "./RiskSteps";
-import type { Run } from "../SamplingFlow";
+import type { Run } from "../sampling/SamplingFlow";
 import { countOf } from "../../lib";
 
 /*

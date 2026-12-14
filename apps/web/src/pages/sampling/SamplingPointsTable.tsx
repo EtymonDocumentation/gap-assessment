@@ -11,10 +11,10 @@ const typeOption = (t: SamplingType): string => {
   return TYPE_LABEL[t].includes(code) ? TYPE_LABEL[t] : `${code} ${TYPE_LABEL[t]}`;
 };
 import { useMemo } from "react";
-import { useProjectStage } from "../stage-ui";
-import { PointRiskLinks } from "./risk/RiskLinks";
+import { useProjectStage } from "../../stage-ui";
+import { PointRiskLinks } from "../risk/RiskLinks";
 import { movePoint, removePointRequest, targetOf, type OpenAdd, type Run } from "./SamplingFlow";
-import { useConfirmRemove } from "../components";
+import { useConfirmRemove } from "../../components";
 
 /*
  * The points table under the sampling diagram.

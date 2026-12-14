@@ -1,7 +1,7 @@
 import type { SamplingPlan } from "@gap/process-model";
 import { buildFigures, figureCaption, FIGURE_STYLE_LABEL, type FigureStyle } from "@gap/sampling";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useProjectStage } from "../stage-ui";
+import { useProjectStage } from "../../stage-ui";
 
 /*
  * The PPQ flow figure on the sampling page: the same drawing the Word and HTML exports use (one pure function in @gap/sampling),

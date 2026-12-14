@@ -1,7 +1,7 @@
 import { addFigureItem, figureTextSuggestions, holdSuggestions, removeFigureItem, setTimeZero, updateFigureItem, updateStep } from "@gap/engine";
 import type { PlanHold, PlanStep, PlanSubProcess, PlanTimeTarget, SamplingPlan } from "@gap/process-model";
 import { useId, useMemo, useState } from "react";
-import { useContent, useStore } from "../store";
+import { useContent, useStore } from "../../store";
 import type { Run } from "./SamplingFlow";
 
 /*

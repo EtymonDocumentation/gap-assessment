@@ -2,14 +2,14 @@ import { samplingImportSynonyms, samplingSuggestions } from "@gap/content";
 import { buildBlankSamplingFormSpec, buildSamplingFormSpec, samplingSessionFromData, samplingSessionFromForm, samplingSessionFromOther, SamplingImportError, stepNamesFor, unitOpLabels } from "@gap/engine";
 import type { SamplingPlan } from "@gap/process-model";
 import { useRef, useState } from "react";
-import { buildAiSamplingExample } from "../ai-example";
-import { loadDocx } from "../docx-loader";
-import { readUploadFile } from "../import-file";
-import { download } from "../lib";
-import { navigate } from "../router";
-import { content, useStore } from "../store";
-import { holdSamplingImport } from "../sampling-import-store";
-import { useProjectFirst } from "./project/NewProjectDialog";
+import { buildAiSamplingExample } from "../../ai-example";
+import { loadDocx } from "../../docx-loader";
+import { readUploadFile } from "../../import-file";
+import { download } from "../../lib";
+import { navigate } from "../../router";
+import { content, useStore } from "../../store";
+import { holdSamplingImport } from "../../sampling-import-store";
+import { useProjectFirst } from "../project/NewProjectDialog";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 

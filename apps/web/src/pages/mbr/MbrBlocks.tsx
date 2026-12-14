@@ -36,7 +36,7 @@ import {
 import { MBR_CHOICE_LABEL, POINT_AFTER_PPQ_LABEL, mbrChoiceText, type MbrBlock, type MbrChoice, type MbrLibraryBlock, type MbrParamRow, type MbrRecord, type MbrSection, type MbrTimeLimit, type MbrTrdRef, type Project } from "@gap/process-model";
 import { Fragment, useId, useRef, useState } from "react";
 import { useStore } from "../../store";
-import type { Run } from "../SamplingFlow";
+import type { Run } from "../sampling/SamplingFlow";
 import { countOf } from "../../lib";
 
 /*

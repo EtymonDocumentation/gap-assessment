@@ -9,12 +9,12 @@ import {
 } from "@gap/engine";
 import { REVIEW_RESPONSES, REVIEW_RESPONSE_LABEL, type ReviewResponse, type SamplingPlan, type StudyEquipment, type StudyEquipmentItem } from "@gap/process-model";
 import { designReviewLine, type ReviewItem } from "@gap/sampling";
-import { useEffectiveSuggestions } from "../expected-studies-store";
+import { useEffectiveSuggestions } from "../../expected-studies-store";
 import { useId, useMemo, useState } from "react";
-import { useConfirmRemove } from "../components";
-import { dateTime } from "../lib";
-import { href } from "../router";
-import { useContent, useStore } from "../store";
+import { useConfirmRemove } from "../../components";
+import { dateTime } from "../../lib";
+import { href } from "../../router";
+import { useContent, useStore } from "../../store";
 import type { Run } from "./SamplingFlow";
 
 /**

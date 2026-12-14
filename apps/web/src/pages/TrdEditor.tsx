@@ -12,7 +12,7 @@ import { countOf, dateTime } from "../lib";
 import { href, navigate } from "../router";
 import { StageRow } from "../stage-ui";
 import { useContent, useStore } from "../store";
-import type { Run } from "./SamplingFlow";
+import type { Run } from "./sampling/SamplingFlow";
 import { FieldRow } from "./TrdFieldRow";
 import { TrdInterview, type InterviewShow } from "./TrdInterview";
 import { TrdOutput } from "./TrdOutput";

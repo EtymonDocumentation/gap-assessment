@@ -72,10 +72,10 @@ import {
 } from "@gap/sampling";
 import { designLoadouts } from "@gap/content";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { Modal } from "../components";
+import { Modal } from "../../components";
 import { MethodSection } from "./SamplingMethod";
-import { snapshotOf, tableProblems, useSamplingTables } from "../sampling-tables-store";
-import { useContent, useStore } from "../store";
+import { snapshotOf, tableProblems, useSamplingTables } from "../../sampling-tables-store";
+import { useContent, useStore } from "../../store";
 
 /** A number box that keeps what is typed ("0.", "") and reports a number, or undefined when the text is empty or not a number. */
 export function NumField({

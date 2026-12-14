@@ -19,13 +19,13 @@ import { UNIT_OP_CUSTOM_STEP, UNIT_OP_FINISHED_PRODUCT, UNIT_OP_NONE, type Sampl
 import { TYPE_LABEL, planTotals } from "@gap/sampling";
 import { samplingSuggestions } from "@gap/content";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { StartArt } from "../art";
-import { Empty, Modal, useConfirmRemove } from "../components";
-import { useDocFileExport } from "../DocFileExport";
-import { downloadWhenReady, focusWhenReady, PageHeader, type PagePill } from "../PageHeader";
-import { countOf, dateTime } from "../lib";
-import { href, navigate } from "../router";
-import { useContent, useStore } from "../store";
+import { StartArt } from "../../art";
+import { Empty, Modal, useConfirmRemove } from "../../components";
+import { useDocFileExport } from "../../DocFileExport";
+import { downloadWhenReady, focusWhenReady, PageHeader, type PagePill } from "../../PageHeader";
+import { countOf, dateTime } from "../../lib";
+import { href, navigate } from "../../router";
+import { useContent, useStore } from "../../store";
 import { AddSampleDialog, type AddRequest } from "./SamplingAdd";
 import { FlowDiagram, removePointRequest, type OpenAdd, type Run } from "./SamplingFlow";
 import { PointsTable } from "./SamplingPointsTable";
@@ -40,9 +40,9 @@ import { AgencyCard, Interview, PartiesCard, PointCard, type ViewBy } from "./Sa
 import { SubsectionsEditor } from "./SamplingSubsections";
 import { SamplingContents } from "./SamplingContents";
 import { DesignReviewLine, SamplingReview } from "./SamplingReview";
-import { useEffectiveSuggestions } from "../expected-studies-store";
-import { HelpTip } from "../HelpTip";
-import { useLandAtTop } from "../land-at-top";
+import { useEffectiveSuggestions } from "../../expected-studies-store";
+import { HelpTip } from "../../HelpTip";
+import { useLandAtTop } from "../../land-at-top";
 import { PlanSourceNote } from "./SamplingSource";
 import { SamplingFormButton, SamplingUploadButton } from "./SamplingUploadButton";
 

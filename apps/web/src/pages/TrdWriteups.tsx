@@ -37,7 +37,7 @@ import { RowsEditor } from "../rows-editor";
 import { href } from "../router";
 import { useContent, useStore } from "../store";
 import { useTrdWriteupLibrary } from "../trd-writeups-store";
-import type { Run } from "./SamplingFlow";
+import type { Run } from "./sampling/SamplingFlow";
 
 /*
  * Step 3 of a TRD: the process descriptions. One card per write-up (a description per process step, in the TRD's step order, and the

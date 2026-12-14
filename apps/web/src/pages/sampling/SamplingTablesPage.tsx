@@ -1,11 +1,11 @@
 import type { CompanyTableSnapshot } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Empty, Modal } from "../components";
-import { dateTime, download, slug } from "../lib";
-import { href } from "../router";
-import { newTableId, parseTableFile, tableFileJson, tableProblems, useSamplingTables, type StoredTable } from "../sampling-tables-store";
-import { SERVER_MODE } from "../server/mode";
+import { PageHeader } from "../../PageHeader";
+import { Empty, Modal } from "../../components";
+import { dateTime, download, slug } from "../../lib";
+import { href } from "../../router";
+import { newTableId, parseTableFile, tableFileJson, tableProblems, useSamplingTables, type StoredTable } from "../../sampling-tables-store";
+import { SERVER_MODE } from "../../server/mode";
 
 interface RowText {
   lotMin: string;

@@ -2,7 +2,7 @@ import { addPoint, updatePoint } from "@gap/engine";
 import { FLOW_POSITIONS, SAMPLING_TYPES, UNIT_OP_FINISHED_PRODUCT, UNIT_OP_NONE, type FlowPosition, type SamplingPlan, type SamplingType } from "@gap/process-model";
 import { NOT_ON_DIAGRAM, POSITION_NOT_SET, SLOT_LABEL, TYPE_HELP, TYPE_LABEL, WIZARD_FIELDS, unitOpForStep, wizardPatch, type WizardField, type WizardValues } from "@gap/sampling";
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "../components";
+import { Modal } from "../../components";
 import { useStepChoices } from "./SamplingPointDialog";
 import type { Run } from "./SamplingFlow";
 

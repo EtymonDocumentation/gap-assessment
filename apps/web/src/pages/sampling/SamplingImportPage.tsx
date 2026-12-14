@@ -1,4 +1,4 @@
-import { PracticeProjectDelete } from "./project/NewProjectDialog";
+import { PracticeProjectDelete } from "../project/NewProjectDialog";
 import { samplingImportSynonyms } from "@gap/content";
 import {
   aiRowFields,
@@ -33,17 +33,17 @@ import {
 import { SAMPLING_TYPES } from "@gap/process-model";
 import { TYPE_LABEL } from "@gap/sampling";
 import { Fragment, useMemo, useRef, useState } from "react";
-import { EXAMPLE_SAMPLING_FILE, EXAMPLE_SAMPLING_URL } from "../ai-example";
-import { Empty } from "../components";
-import { PageHeader } from "../PageHeader";
-import { holdSamplingImport, useHeldSamplingImport } from "../sampling-import-store";
-import { href, navigate } from "../router";
-import * as api from "../server/api";
-import { SERVER_MODE } from "../server/mode";
-import { StageChangeButton, useProjectStage } from "../stage-ui";
-import { useContent, useStore } from "../store";
-import { ImportDocPane } from "./shared/ImportDocPane";
-import { AiTag } from "./TrdImportFields";
+import { EXAMPLE_SAMPLING_FILE, EXAMPLE_SAMPLING_URL } from "../../ai-example";
+import { Empty } from "../../components";
+import { PageHeader } from "../../PageHeader";
+import { holdSamplingImport, useHeldSamplingImport } from "../../sampling-import-store";
+import { href, navigate } from "../../router";
+import * as api from "../../server/api";
+import { SERVER_MODE } from "../../server/mode";
+import { StageChangeButton, useProjectStage } from "../../stage-ui";
+import { useContent, useStore } from "../../store";
+import { ImportDocPane } from "../shared/ImportDocPane";
+import { AiTag } from "../TrdImportFields";
 import { SamplingFormButton, SamplingUploadButton } from "./SamplingUploadButton";
 
 /**

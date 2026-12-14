@@ -15,7 +15,7 @@ import { StageCheckNotice, StageReviewNotice, StageRow, useOpenReviewCount } fro
 import { HomeVersion } from "../../version-ui";
 import { ImportSection } from "./ImportSection";
 import { GapFormButton, GapUploadButton } from "../GapUploadButton";
-import { SamplingFormButton, SamplingUploadButton } from "../SamplingUploadButton";
+import { SamplingFormButton, SamplingUploadButton } from "../sampling/SamplingUploadButton";
 import { StartChoices } from "./StartChoices";
 import { TrdFormButton, TrdUploadButton } from "../TrdUploadButton";
 import { content, useAssessment, useContent, useStageWording, useStore } from "../../store";

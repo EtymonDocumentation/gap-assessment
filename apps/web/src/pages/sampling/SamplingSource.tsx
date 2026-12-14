@@ -1,6 +1,6 @@
 import { projectScopeSteps } from "@gap/engine";
-import { href } from "../router";
-import { useContent, useStore } from "../store";
+import { href } from "../../router";
+import { useContent, useStore } from "../../store";
 
 /*
  * Ease-of-use pass (EOU-20): the goal "a sampling plan from the TRD" had no visible path. The plan does not store which TRD it came from

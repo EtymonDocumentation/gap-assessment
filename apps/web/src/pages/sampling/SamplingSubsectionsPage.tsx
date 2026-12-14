@@ -1,10 +1,10 @@
 import { type SubsectionLibraryItem } from "@gap/process-model";
 import { isPlacement, parseSubsectionText, placementLabel, subsectionText } from "@gap/sampling";
 import { useEffect, useRef, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Empty, Modal } from "../components";
-import { dateTime } from "../lib";
-import { itemOf, newLibraryId, useSubsectionLibrary, type StoredSubsection } from "../subsections-library-store";
+import { PageHeader } from "../../PageHeader";
+import { Empty, Modal } from "../../components";
+import { dateTime } from "../../lib";
+import { itemOf, newLibraryId, useSubsectionLibrary, type StoredSubsection } from "../../subsections-library-store";
 import { PlacementPicker, TEXT_FORMAT_HELP, TokenHelp } from "./SamplingSubsections";
 
 /**

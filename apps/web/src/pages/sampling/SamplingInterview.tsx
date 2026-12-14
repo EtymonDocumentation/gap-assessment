@@ -1,4 +1,4 @@
-import { PointRiskLinks } from "./risk/RiskLinks";
+import { PointRiskLinks } from "../risk/RiskLinks";
 import { acceptSuggestion, addAgencyRequest, removeAgencyRequest, setParties, updateAgencyRequest, updatePlan, updatePoint, type PointSuggestion } from "@gap/engine";
 import {
   AGENCY_REQUEST_KINDS,
@@ -19,8 +19,8 @@ import {
 } from "@gap/process-model";
 import { AGENCY_KIND_LABEL, AGENCY_STATUS_LABEL, RESPONSIBLE_LABEL, STATUS_TEXT, TYPE_HELP, TYPE_LABEL, agencyCoverage, checkPoint, placementText, stepOf, typeText, type PointGroup } from "@gap/sampling";
 import { useMemo, useRef, useState } from "react";
-import { Empty, useConfirmRemove } from "../components";
-import { useStore } from "../store";
+import { Empty, useConfirmRemove } from "../../components";
+import { useStore } from "../../store";
 import { removePointRequest, type OpenAdd } from "./SamplingFlow";
 import { PointForm, useStepChoices } from "./SamplingPointDialog";
 

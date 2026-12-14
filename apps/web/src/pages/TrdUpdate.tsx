@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { APP_VERSION } from "../lib";
 import { useContent, useStore } from "../store";
 import { HelpTip } from "../HelpTip";
-import type { Run } from "./SamplingFlow";
+import type { Run } from "./sampling/SamplingFlow";
 
 const KIND_TEXT: Record<TrdDiffRow["kind"], string> = {
   step_added: "New step",

@@ -16,9 +16,9 @@ import {
   type SlotKey,
 } from "@gap/sampling";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { useStore } from "../store";
-import { countOf } from "../lib";
-import type { RemoveRequest } from "../components";
+import { useStore } from "../../store";
+import { countOf } from "../../lib";
+import type { RemoveRequest } from "../../components";
 
 /*
  * The sampling diagram of a plan (the picture where samples are placed; the "document figure" is the one that goes into the files).

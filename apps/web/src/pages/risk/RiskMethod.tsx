@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GlossaryLink, Modal } from "../../components";
 import { href } from "../../router";
 import { newMethodId, useRiskMethods } from "../../risk-methods-store";
-import type { Run } from "../SamplingFlow";
+import type { Run } from "../sampling/SamplingFlow";
 
 /*
  * Step 1 of a risk assessment: the method.

@@ -45,7 +45,7 @@ import { EmptySections } from "./MbrEmpty";
 import { MbrFrame } from "./MbrFrame";
 import { MbrExcipients } from "./MbrExcipients";
 import { MbrOutput } from "./MbrOutput";
-import type { Run } from "../SamplingFlow";
+import type { Run } from "../sampling/SamplingFlow";
 
 /** One batch record: details, sections with their blocks, what is still open, and the output. */
 export function MbrEditor({ rec, tab = "edit" }: { rec: MbrRecord; tab?: "edit" | "word" }) {

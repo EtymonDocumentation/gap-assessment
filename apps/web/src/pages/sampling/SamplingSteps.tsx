@@ -2,8 +2,8 @@ import { addStep, catalogInsertIndex, copyStepsFromScope, moveStep, projectScope
 import type { SamplingPlan } from "@gap/process-model";
 import { pointsOnStep } from "@gap/sampling";
 import { useState } from "react";
-import { useConfirmRemove } from "../components";
-import { useContent, useStore } from "../store";
+import { useConfirmRemove } from "../../components";
+import { useContent, useStore } from "../../store";
 import type { Run } from "./SamplingFlow";
 import { StepFigureDetails, useFigureTextSuggestions } from "./SamplingFigureData";
 

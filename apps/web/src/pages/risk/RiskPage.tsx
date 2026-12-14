@@ -15,7 +15,7 @@ import { RiskItems } from "./RiskItems";
 import { RiskMethod } from "./RiskMethod";
 import { RiskReview } from "./RiskReview";
 import { RiskOutput } from "./RiskOutput";
-import type { Run } from "../SamplingFlow";
+import type { Run } from "../sampling/SamplingFlow";
 
 type Tab = "method" | "items" | "actions" | "output";
 const TAB_LABEL: Record<Tab, string> = { method: "1. Method", items: "2. Items", actions: "3. Actions", output: "4. Document" };

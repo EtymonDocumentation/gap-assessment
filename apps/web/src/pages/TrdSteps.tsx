@@ -3,7 +3,7 @@ import { COLLECTION_LABELS, type SeedCollection, type TrdDocument, type TrdItem,
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../components";
 import { useContent, useStore } from "../store";
-import type { Run } from "./SamplingFlow";
+import type { Run } from "./sampling/SamplingFlow";
 import { FieldRow, FieldTags } from "./TrdFieldRow";
 import { ControlEditor, ControlSummary } from "./TrdControl";
 import { LimitsEditor, LimitsSummary } from "./TrdLimits";
