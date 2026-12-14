@@ -1,6 +1,7 @@
 import { content } from "@gap/content";
-import { excipientOpenItems, openBlankCount, trdOpenItemsFor, writeupsInOrder, type BlankContext, type ContentBundle, type TrdTemplateSource } from "@gap/engine";
-import type { ExcipientAssessment, Project, TrdDocument } from "@gap/process-model";
+import { excipientOpenItems, mbrOpenItems, openBlankCount, riskOpenItems, samplingOpenItems, trdOpenItemsFor, writeupsInOrder, type BlankContext, type ContentBundle, type TrdTemplateFor, type TrdTemplateSource } from "@gap/engine";
+import type { DocFileType, ExcipientAssessment, Project, TrdDocument } from "@gap/process-model";
+import { effectiveSuggestions } from "./expected-studies-store";
 
 /**
  * The one "open items" count of a technical requirements document (EOU-14, EOU-15, EOU-25). Before, the chain strip and the page header
@@ -36,6 +37,44 @@ export function trdOpenCount(project: Project, d: TrdDocument, bundle: ContentBu
  */
 export function excipientOpenCount(project: Project, a: ExcipientAssessment): number {
   return excipientOpenItems(project, a).length;
+}
+
+/** What a count may need besides the project: the template a TRD follows (see trdOpenCount). */
+export interface OpenCountContext {
+  trdTemplate?: TrdTemplateFor;
+}
+
+/**
+ * How many open items each kind of document has, one row per kind with a list in the project (the keys are the document kinds of
+ * process-model/doc-kinds.ts, so TypeScript fails here when a new kind is added until it gets its count). Each row is the number that kind's
+ * own pages already show; this table only gives them one door, so the chain, Home and the pages cannot drift apart again.
+ */
+const COUNTS: Record<Exclude<DocFileType, "gap">, (project: Project, id: string, ctx: OpenCountContext) => number> = {
+  trd: (project, id, ctx) => {
+    const d = project.trd.documents.find((x) => x.id === id);
+    return d ? trdOpenCount(project, d, undefined, ctx.trdTemplate?.(d)).total : 0;
+  },
+  excipient: (project, id) => {
+    const a = (project.excipients?.assessments ?? []).find((x) => x.id === id);
+    return a ? excipientOpenCount(project, a) : 0;
+  },
+  sampling: (project, id) => {
+    const plan = project.sampling.plans.find((x) => x.id === id);
+    return plan ? samplingOpenItems(content, project, plan, effectiveSuggestions()).length : 0;
+  },
+  mbr: (project, id, ctx) => {
+    const rec = project.mbr.records.find((x) => x.id === id);
+    return rec ? mbrOpenItems(project, rec, [], ctx.trdTemplate).length : 0;
+  },
+  risk: (project, id) => {
+    const a = project.risk.assessments.find((x) => x.id === id);
+    return a ? riskOpenItems(project, a).length : 0;
+  },
+};
+
+/** The one open-items number of document `id` of the given kind; 0 when there is no such document. */
+export function openItemCount(project: Project, kind: keyof typeof COUNTS, id: string, ctx: OpenCountContext = {}): number {
+  return COUNTS[kind](project, id, ctx);
 }
 
 /** "1 open item", "12 open items": the same words in the chain strip, the page header, the Home cards and the interview banner. */

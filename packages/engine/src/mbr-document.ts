@@ -8,7 +8,7 @@ import { TRD_BANNER } from "./trd-outline";
 import { PRODUCT_NAME, TBD_MARKER } from "./product";
 import { projectLabel } from "./format";
 import { coverStage, projectStage, stageOpenItems } from "./stage";
-import { holdEntryInfo, mbrOpenItems, numberSteps, renderStepText, sampleIdsTakenAt, splitIndex, stepNumberText, type HoldEntryInfo, type MbrOpenItem, type MbrPart } from "./mbr";
+import { holdEntryInfo, mbrOpenItems, numberSteps, renderStepText, sampleIdsTakenAt, splitIndex, stepNumberText, type HoldEntryInfo, type MbrPart } from "./mbr";
 import { mbrStageView } from "./mbr-stage";
 import { MBR_EXCIPIENTS_COLUMNS, MBR_EXCIPIENTS_INTRO, MBR_EXCIPIENTS_TITLE, mbrExcipientStates, mbrExcipientStateText, mbrExcipientTableRow } from "./mbr-excipients";
 import { NOT_HELD, NOTE_OUTSIDE, NOTE_TIGHTER, paramNote, targetSum, trdRefText } from "./mbr-values";
@@ -183,10 +183,6 @@ function holdEntrySection(project: Project, rec: MbrRecord, info: HoldEntryInfo,
     blocks.push({ type: "paragraph", text: "No sampling plan hold was named for this gap, so no samples are listed here." });
   }
   return { id: start ? "hold-start" : "hold-end", number: start ? "H1" : "H2", title: start ? "Hold start (end of Part 1)" : endAfter ? `Hold end (after step ${endAfter})` : "Hold end (start of Part 2)", blocks };
-}
-
-export function mbrDocumentOpenItems(project: Project, rec: MbrRecord, trdTemplate?: TrdTemplateFor): MbrOpenItem[] {
-  return mbrOpenItems(project, rec, [], trdTemplate);
 }
 
 export function buildMbrDocument(project: Project, rec: MbrRecord, opts: MbrDocumentOptions = {}): DocModel {

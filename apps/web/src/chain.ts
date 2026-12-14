@@ -1,10 +1,10 @@
 import { content } from "@gap/content";
 import { effectiveSuggestions } from "./expected-studies-store";
-import { isAnswered, planDesignReview, samplingOpenItems, type Assessment, type TrdTemplateFor } from "@gap/engine";
+import { isAnswered, planDesignReview, type Assessment, type TrdTemplateFor } from "@gap/engine";
 import { designReviewLine, type DesignReviewView } from "@gap/sampling";
 import type { Project } from "@gap/process-model";
 import { interviewCounts, scopeRecorded } from "./next-step";
-import { excipientOpenCount, openItemsCount, openItemsCountOrNone, trdOpenCount } from "./open-count";
+import { openItemCount, openItemsCount, openItemsCountOrNone } from "./open-count";
 import { excipientAssessments } from "@gap/process-model";
 import { stageOf, type StageId } from "./routes";
 
@@ -84,7 +84,7 @@ function trdStatus(project: Project, trdTemplate?: TrdTemplateFor): string {
   const docs = project.trd.documents;
   if (docs.length === 0) return "Not started";
   // The one TRD count (open-count.ts): entries still open plus blank fields in the descriptions, the same number the TRD page header shows.
-  const open = docs.reduce((n, d) => n + trdOpenCount(project, d, undefined, trdTemplate?.(d)).total, 0);
+  const open = docs.reduce((n, d) => n + openItemCount(project, "trd", d.id, { trdTemplate }), 0);
   const name = docs.length === 1 ? docs[0]!.id : `${docs.length} TRDs`;
   return `${name}, ${openItemsCountOrNone(open)}`;
 }
@@ -93,7 +93,7 @@ function trdStatus(project: Project, trdTemplate?: TrdTemplateFor): string {
 function excipientStatus(project: Project): string {
   const list = excipientAssessments(project);
   if (list.length === 0) return "Not started";
-  const open = list.reduce((n, x) => n + excipientOpenCount(project, x), 0);
+  const open = list.reduce((n, x) => n + openItemCount(project, "excipient", x.id), 0);
   const name = list.length === 1 ? list[0]!.id : `${list.length} assessments`;
   return `${name}, ${openItemsCountOrNone(open)}`;
 }
@@ -113,7 +113,7 @@ function samplingStatus(project: Project): string {
   let open = 0;
   for (const plan of project.sampling.plans) {
     // The plan page's own "Open items" number, so the card and the table agree (EOU3 row 26).
-    open += samplingOpenItems(content, project, plan, effectiveSuggestions()).length;
+    open += openItemCount(project, "sampling", plan.id);
     const v = planDesignReview(content, project, plan, effectiveSuggestions());
     total.questions += v.questions;
     total.unanswered += v.unanswered;
@@ -129,25 +129,35 @@ function samplingStatus(project: Project): string {
 
 /** The stages shown for this account and project, in chain order, with the route's stage marked current. */
 export function chainStages(project: Project, a: Assessment | null, allowed: ChainAllowed, route?: ChainRoute, trdTemplate?: TrdTemplateFor): ChainStage[] {
+  return stageList(project, a, allowed, route, trdTemplate, true);
+}
+
+/**
+ * The stage list, with or without the status lines. The status line is the expensive part (it counts the open items of every TRD, plan and
+ * excipient assessment), and Back / Next never read it: they need only the names, paths and which stage is current. So the bar asks for the list
+ * without statuses (status ""), and the strip, the one place the statuses are shown, is the only caller that works them out, once per render.
+ */
+function stageList(project: Project, a: Assessment | null, allowed: ChainAllowed, route: ChainRoute | undefined, trdTemplate: TrdTemplateFor | undefined, withStatus: boolean): ChainStage[] {
+  const st = (f: () => string) => (withStatus ? f() : "");
   const here = route ? chainStageOf(route.path) : undefined;
   const records = project.mbr.records;
   // The Process view needs a batch record: the one on screen, else the first. Without any, its link goes to the batch record list.
   const mbrParam = route?.params.get("mbr");
   const viewRec = records.find((r) => r.id === mbrParam) ?? records[0];
   const all: Omit<ChainStage, "current">[] = [
-    { id: "gap", name: NAMES.gap, label: NAMES.gap, path: "/scope", status: gapStatus(project, a) },
+    { id: "gap", name: NAMES.gap, label: NAMES.gap, path: "/scope", status: st(() => gapStatus(project, a)) },
     // The risk assessment follows the gap assessment in the process but is not a link of the chain: Back / Next skip it (see chainBar).
     ...(allowed.risk
-      ? [{ id: "risk" as const, name: NAMES.risk, label: NAMES.risk, path: "/risk", status: countStatus(project.risk.assessments.map((r) => r.id), "assessments") }]
+      ? [{ id: "risk" as const, name: NAMES.risk, label: NAMES.risk, path: "/risk", status: st(() => countStatus(project.risk.assessments.map((r) => r.id), "assessments")) }]
       : []),
-    ...(allowed.excipient ? [{ id: "excipient" as const, name: NAMES.excipient, label: NAMES.excipient, path: "/excipient", status: excipientStatus(project) }] : []),
-    ...(allowed.trd ? [{ id: "trd" as const, name: NAMES.trd, label: NAMES.trd, path: "/trd", status: trdStatus(project, trdTemplate) }] : []),
+    ...(allowed.excipient ? [{ id: "excipient" as const, name: NAMES.excipient, label: NAMES.excipient, path: "/excipient", status: st(() => excipientStatus(project)) }] : []),
+    ...(allowed.trd ? [{ id: "trd" as const, name: NAMES.trd, label: NAMES.trd, path: "/trd", status: st(() => trdStatus(project, trdTemplate)) }] : []),
     ...(allowed.sampling
-      ? [{ id: "sampling" as const, name: NAMES.sampling, label: NAMES.sampling, path: "/sampling", status: samplingStatus(project) }]
+      ? [{ id: "sampling" as const, name: NAMES.sampling, label: NAMES.sampling, path: "/sampling", status: st(() => samplingStatus(project)) }]
       : []),
     ...(allowed.mbr
       ? [
-          { id: "mbr" as const, name: NAMES.mbr, label: NAMES.mbr, path: "/mbr", status: countStatus(records.map((r) => r.id), "records") },
+          { id: "mbr" as const, name: NAMES.mbr, label: NAMES.mbr, path: "/mbr", status: st(() => countStatus(records.map((r) => r.id), "records")) },
           {
             id: "view" as const,
             name: NAMES.view,
@@ -171,7 +181,8 @@ export function chainStages(project: Project, a: Assessment | null, allowed: Cha
  */
 export function chainBar(project: Project, a: Assessment | null, allowed: ChainAllowed, route: ChainRoute, trdTemplate?: TrdTemplateFor): ChainBar {
   // The risk assessment sits beside the chain: it is shown in the strip but is never the Back or Next document.
-  const stages = chainStages(project, a, allowed, route, trdTemplate).filter((s) => !ALONGSIDE_STAGES.includes(s.id));
+  // No statuses: Back / Next never show them (see stageList).
+  const stages = stageList(project, a, allowed, route, trdTemplate, false).filter((s) => !ALONGSIDE_STAGES.includes(s.id));
   const at = stages.findIndex((s) => s.current);
   if (at < 0) return {};
   const here = stages[at]!;

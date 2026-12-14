@@ -1,5 +1,4 @@
 import {
-  assess,
   changeProjectStage,
   demoSamplingTables,
   demoSubsectionLibrary,
@@ -42,6 +41,7 @@ import { buildDemoAway, nextPaint } from "./demo-run";
 import { useSamplingTables } from "./sampling-tables-store";
 import { useSubsectionLibrary } from "./subsections-library-store";
 import { resetFiles } from "./server/files";
+import { assessCached } from "./assess-cache";
 import { SERVER_MODE } from "./server/mode";
 import { moduleAllowedNow } from "./module-access";
 import { afterSessionEnds, remoteStorage, useSession } from "./server/session-store";
@@ -487,6 +487,18 @@ if (SERVER_MODE) {
   });
 }
 
+/**
+ * The bundle is a pure function of (custom items, validated, stage), so the components that ask with the same three share ONE bundle object.
+ * That is what lets the assessment cache (assess-cache.ts) hit across components, which key on the bundle's identity.
+ */
+let lastBundle: { custom: unknown; validated: boolean; stage: unknown; bundle: ContentBundle } | null = null;
+function sharedBundle(custom: unknown, validated: boolean, stage: unknown, make: () => ContentBundle): ContentBundle {
+  if (lastBundle && lastBundle.custom === custom && lastBundle.validated === validated && lastBundle.stage === stage) return lastBundle.bundle;
+  const bundle = make();
+  lastBundle = { custom, validated, stage, bundle };
+  return bundle;
+}
+
 /** The content bundle with the project's custom unit operations and items added. Use this everywhere instead of the base `content`. */
 export function useContent(): ContentBundle {
   const custom = useStore((s) => s.project?.custom);
@@ -494,7 +506,7 @@ export function useContent(): ContentBundle {
   const stage = useStore((s) => (s.project ? projectStage(s.project) : undefined));
   const project = useStore.getState().project;
   // The bundle is staged for the sending site's state (validated or not) and the project stage, so every text and label in the app uses the right wording.
-  return useMemo(() => stagedContent(project ? effectiveContent(content, project) : content, validated, stage), [custom, validated, stage]);
+  return useMemo(() => sharedBundle(custom, validated, stage, () => stagedContent(project ? effectiveContent(content, project) : content, validated, stage)), [custom, validated, stage]);
 }
 
 /** The stage-aware wording of the open project: both stage labels, the source column header and the category labels. */
@@ -504,11 +516,11 @@ export function useStageWording(): StageWording {
   return useMemo(() => stageWordingFor(source, target), [source, target]);
 }
 
-/** Recomputed gap assessment for the open project (memoized on project identity). */
+/** The gap assessment of the open project, shared by every component (cached on project identity, see assess-cache.ts). */
 export function useAssessment(): Assessment | null {
   const project = useStore((s) => s.project);
   const eff = useContent();
-  return useMemo(() => (project ? assess(eff, project) : null), [project, eff]);
+  return useMemo(() => (project ? assessCached(eff, project) : null), [project, eff]);
 }
 
 export { content };
