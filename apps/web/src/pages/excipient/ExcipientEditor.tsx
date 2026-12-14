@@ -1,19 +1,19 @@
 import { deleteExcipientAssessment, excipientMarkers, excipientOpenItemQuestionKey, excipientOpenItems, factCell, openItemsCount, updateExcipientAssessment } from "@gap/engine";
 import type { ExcipientAssessment } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EXCIPIENT_PATH, EXCIPIENT_TABS, EXCIPIENT_TAB_LABEL, KIND_TEXT, classText, useExcipientQuestions, type ExcipientTab } from "../excipient-ui";
-import { useDocFileExport } from "../DocFileExport";
-import { PageHeader, type PagePill } from "../PageHeader";
-import { Tabs, type TabDef } from "../Tabs";
-import { landAtTop } from "../land-at-top";
-import { dateTime } from "../lib";
-import { href, navigate } from "../router";
-import { useStore } from "../store";
+import { EXCIPIENT_PATH, EXCIPIENT_TABS, EXCIPIENT_TAB_LABEL, KIND_TEXT, classText, useExcipientQuestions, type ExcipientTab } from "../../excipient-ui";
+import { useDocFileExport } from "../../DocFileExport";
+import { PageHeader, type PagePill } from "../../PageHeader";
+import { Tabs, type TabDef } from "../../Tabs";
+import { landAtTop } from "../../land-at-top";
+import { dateTime } from "../../lib";
+import { href, navigate } from "../../router";
+import { useStore } from "../../store";
 import { AddExcipientForm } from "./ExcipientAdd";
 import { ExcipientInterview, type ExcipientShow } from "./ExcipientInterview";
 import { ExcipientOutput } from "./ExcipientOutput";
 import { ExcipientSpecs } from "./ExcipientSpecs";
-import { ReasonDialog } from "./shared/ReasonDialog";
+import { ReasonDialog } from "../shared/ReasonDialog";
 
 const TAB_INFO: Omit<TabDef<ExcipientTab>, "label">[] = [
   {

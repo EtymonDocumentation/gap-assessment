@@ -2,11 +2,11 @@ import { excipientClasses } from "@gap/content";
 import { addLibraryLines, applyLibraryChanges, compareLineToLibrary, createExcipientAssessment, editLibraryRecord, findLibraryMatch, libraryIdFor, libraryRecordFromLine } from "@gap/engine";
 import type { ExcipientAssessment, ExcipientLibraryRecord, ExcipientLine } from "@gap/process-model";
 import { useMemo, useState } from "react";
-import { EXCIPIENT_PATH, classText } from "../excipient-ui";
-import { useExcipientLibrary, useExcipientRecords } from "../excipient-library-store";
-import { countOf } from "../lib";
-import { href, navigate } from "../router";
-import { useStore } from "../store";
+import { EXCIPIENT_PATH, classText } from "../../excipient-ui";
+import { useExcipientLibrary, useExcipientRecords } from "../../excipient-library-store";
+import { countOf } from "../../lib";
+import { href, navigate } from "../../router";
+import { useStore } from "../../store";
 import { libraryActor } from "./ExcipientLibraryPage";
 
 const classKeys = excipientClasses.classes.map((c) => c.key);

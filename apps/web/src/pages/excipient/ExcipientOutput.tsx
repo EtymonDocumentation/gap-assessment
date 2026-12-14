@@ -3,11 +3,11 @@ import { excipientClasses, excipientWording } from "@gap/content";
 import { EXCIPIENT_FORMAT_VERSION, type ExcipientAssessment } from "@gap/process-model";
 import { renderHtmlPreview } from "@gap/renderers";
 import { useMemo, useState } from "react";
-import { APP_VERSION, documentFileStem } from "../lib";
-import { useContent, useStore } from "../store";
-import { useVersionStamp } from "../version-ui";
-import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, useWordChoice, WordPanel } from "./shared/document-panels";
-import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "./shared/document-output";
+import { APP_VERSION, documentFileStem } from "../../lib";
+import { useContent, useStore } from "../../store";
+import { useVersionStamp } from "../../version-ui";
+import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, useWordChoice, WordPanel } from "../shared/document-panels";
+import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "../shared/document-output";
 
 const WORD_NOTE =
   "\"A template's headings\" is offered for the gap assessment document only: a saved heading placement names the gap document's sections. For a tagged template, {title}, {banner}, {status}, {generated}, {meta}, {sections} and the project tags ({program}, {modality}, {sourceSite}, {targetSite} and the like) are filled, and {@body} brings in the excipient assessment in your template's styles.";

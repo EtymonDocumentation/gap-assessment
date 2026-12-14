@@ -2,7 +2,7 @@ import { excipientClasses } from "@gap/content";
 import { addExcipientLine } from "@gap/engine";
 import type { ExcipientAssessment } from "@gap/process-model";
 import { useState } from "react";
-import { useStore } from "../store";
+import { useStore } from "../../store";
 
 /**
  * "Add an excipient": one name and one button. The class, the supplier and every other fact are asked afterwards, in the questions or on the

@@ -2,12 +2,12 @@ import { excipientClasses } from "@gap/content";
 import { SPEC_RESULT_LABEL, addSpecRow, compareSpecRow, copyFromOtherSite, deleteSpecRow, findLibraryMatch, oftenComparedPrompts, specCounts, specCountsText, specPickerText, updateSpecRow, type SpecResult } from "@gap/engine";
 import type { ExcipientAssessment, ExcipientLine, ExcipientSide, ExcipientSpecRow, Source } from "@gap/process-model";
 import { useEffect, useRef, useState } from "react";
-import { EXCIPIENT_PATH } from "../excipient-ui";
-import { useExcipientRecords } from "../excipient-library-store";
-import { href } from "../router";
-import { useStore } from "../store";
-import { ReasonDialog } from "./shared/ReasonDialog";
-import { SourcePicker, type Where } from "./TrdSourcePicker";
+import { EXCIPIENT_PATH } from "../../excipient-ui";
+import { useExcipientRecords } from "../../excipient-library-store";
+import { href } from "../../router";
+import { useStore } from "../../store";
+import { ReasonDialog } from "../shared/ReasonDialog";
+import { SourcePicker, type Where } from "../TrdSourcePicker";
 
 /** A result is always an icon plus words, never colour alone. "Not compared yet" is an open item, so it has the open symbol. */
 const RESULT_ICON: Record<SpecResult, string> = { same: "✓", different: "▲", only_sending: "▲", only_receiving: "▲", not_compared: "○" };

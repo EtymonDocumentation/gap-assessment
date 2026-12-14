@@ -2,15 +2,15 @@ import { excipientClasses, excipientWording } from "@gap/content";
 import { answerExcipientQuestion, deleteExcipientLine, type ExcipientAnswer, excipientMarkerExplanation, excipientMarkers, excipientOpenItems, type ExcipientQuestion, excipientRegulatory, factCell, openItemsCount, specCounts, specCountsText, updateExcipientLine } from "@gap/engine";
 import { EXCIPIENT_FACTS, EXCIPIENT_FACT_GROUPS, EXCIPIENT_FACT_GROUP_LABEL, EXCIPIENT_SIDE_LABEL, type ExcipientAssessment, type ExcipientLine as Line, type ExcipientSide } from "@gap/process-model";
 import { Fragment, useMemo, useRef, useState } from "react";
-import { EXCIPIENT_PATH, classText, useExcipientQuestions } from "../excipient-ui";
-import { PageHeader, type PagePill } from "../PageHeader";
-import { dateTime } from "../lib";
-import { href, navigate } from "../router";
-import { useStore } from "../store";
+import { EXCIPIENT_PATH, classText, useExcipientQuestions } from "../../excipient-ui";
+import { PageHeader, type PagePill } from "../../PageHeader";
+import { dateTime } from "../../lib";
+import { href, navigate } from "../../router";
+import { useStore } from "../../store";
 import { ExcipientCard } from "./ExcipientCard";
 import { ExcipientLibraryBox } from "./ExcipientLibraryUse";
 import { ExcipientLinksBox } from "./ExcipientLinks";
-import { ReasonDialog } from "./shared/ReasonDialog";
+import { ReasonDialog } from "../shared/ReasonDialog";
 
 /**
  * The page of one excipient: every fact in groups, the sending and receiving site side by side, the change-risk markers in words, and what

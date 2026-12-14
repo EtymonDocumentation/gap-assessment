@@ -2,14 +2,14 @@ import { excipientClasses } from "@gap/content";
 import { editChangesRecord, editLibraryRecord, libraryIdFor, newLibraryRecord } from "@gap/engine";
 import type { ExcipientLibraryRecord, ExcipientLibraryTest } from "@gap/process-model";
 import { useEffect, useRef, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Empty } from "../components";
-import { classText } from "../excipient-ui";
-import { useExcipientLibrary } from "../excipient-library-store";
-import { countOf, dateTime } from "../lib";
-import { SERVER_MODE } from "../server/mode";
-import { actorOf, useStore } from "../store";
-import { ReasonDialog } from "./shared/ReasonDialog";
+import { PageHeader } from "../../PageHeader";
+import { Empty } from "../../components";
+import { classText } from "../../excipient-ui";
+import { useExcipientLibrary } from "../../excipient-library-store";
+import { countOf, dateTime } from "../../lib";
+import { SERVER_MODE } from "../../server/mode";
+import { actorOf, useStore } from "../../store";
+import { ReasonDialog } from "../shared/ReasonDialog";
 
 /** Who saved a record: the open project's person, or a plain word when no project is open (the library works without one). */
 export function libraryActor(): string {

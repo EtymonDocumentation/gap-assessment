@@ -2,11 +2,11 @@ import { excipientClasses } from "@gap/content";
 import { answerExcipientQuestion, type ExcipientAnswer, excipientInterviewProgress, excipientOpenItems, type ExcipientQuestion, filterExcipientQuestions, interviewStateLine, nextIndex, openItemsCount } from "@gap/engine";
 import type { ExcipientAssessment } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EXCIPIENT_EMPTY_TEXT, EXCIPIENT_PATH, readLastQuestion, useExcipientQuestions, writeLastQuestion } from "../excipient-ui";
-import { HelpTip } from "../HelpTip";
-import { href } from "../router";
-import { StageRow, useProjectStage } from "../stage-ui";
-import { useStore } from "../store";
+import { EXCIPIENT_EMPTY_TEXT, EXCIPIENT_PATH, readLastQuestion, useExcipientQuestions, writeLastQuestion } from "../../excipient-ui";
+import { HelpTip } from "../../HelpTip";
+import { href } from "../../router";
+import { StageRow, useProjectStage } from "../../stage-ui";
+import { useStore } from "../../store";
 import { AddExcipientForm } from "./ExcipientAdd";
 import { ExcipientCard } from "./ExcipientCard";
 
