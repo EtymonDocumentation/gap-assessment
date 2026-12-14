@@ -1,7 +1,7 @@
 import type { Actor, ExcipientAssessment, ExcipientLine, FailureModeSuggestion, FailureModeSuggestions, Project, RiskAssessment, TrdDocument } from "@gap/process-model";
 import { excipientAssessments } from "@gap/process-model";
 import { ExcipientError, excipientAssessmentOf, excipientLineOf, updateExcipientLine } from "./excipient";
-import { addItem } from "../risk";
+import { addItem } from "../risk/risk";
 import { setBlankValue } from "../trd-writeup";
 
 /**

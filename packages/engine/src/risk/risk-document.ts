@@ -1,15 +1,15 @@
 import { PROCESS_MODEL_VERSION, RISK_FORMAT_VERSION, RISK_REVIEW_TRIGGER_LABEL, SCHEMA_VERSION, type FailureModeSuggestions, type Project, type RiskAssessment, type RiskItem } from "@gap/process-model";
 import { describeAnswers, describeMethod, factorColumns, heatCounts, INTERVENTION_LABEL, INTERVENTION_SIMULATION_HINT, interventionIsEmpty, interventionTally, isTr44, LMH_LABEL, RISK_SCORING_VERSION, severityConfidenceText } from "@gap/risk";
-import { assess } from "./compare";
-import type { ContentBundle } from "./content";
-import type { Block, DocModel, DocSection } from "./document";
-import { documentSourceRefs } from "./document";
+import { assess } from "../compare";
+import type { ContentBundle } from "../content";
+import type { Block, DocModel, DocSection } from "../document";
+import { documentSourceRefs } from "../document";
 import { evaluateItem, hasResidual, linkedConfidence, riskOpenItems, thresholdReading, type RiskOpenItem } from "./risk";
-import { buildTrdSeed } from "./trd-seed";
-import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "./product";
-import { projectLabel } from "./format";
-import { coverStage, projectStage, STAGE_LABEL, stageOpenItems } from "./stage/stage";
-import { riskStageLine } from "./stage/stage-chain";
+import { buildTrdSeed } from "../trd-seed";
+import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../product";
+import { projectLabel } from "../format";
+import { coverStage, projectStage, STAGE_LABEL, stageOpenItems } from "../stage/stage";
+import { riskStageLine } from "../stage/stage-chain";
 
 /**
  * The risk assessment as a document (the same DocModel the other outputs use, so the shared renderers and the built-in Word style draw it).

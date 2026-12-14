@@ -3,7 +3,7 @@ import type { ContentBundle } from "./content";
 import type { EffectiveSuggestions } from "./expected-list";
 import { excipientOpenItems } from "./excipient/excipient-analysis";
 import { mbrOpenItems } from "./mbr";
-import { riskOpenItems } from "./risk";
+import { riskOpenItems } from "./risk/risk";
 import { samplingOpenItems } from "./sampling-document";
 import { trdOpenItemsFor, type TrdTemplateFor, type TrdTemplateSource } from "./trd-document";
 import { openBlankCount, type BlankContext } from "./trd-writeup";

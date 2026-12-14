@@ -18,8 +18,8 @@ import {
   RISK_REVIEW_TRIGGER_LABEL,
 } from "@gap/process-model";
 import { aboveThreshold, configProblems, interventionIsEmpty, isTr44, scoreIsEmpty, scoreItem, type RiskResult } from "@gap/risk";
-import type { StepDraft } from "./sampling";
-import { nextId as issueId } from "./shared/ids";
+import type { StepDraft } from "../sampling";
+import { nextId as issueId } from "../shared/ids";
 
 /**
  * Edits of the risk assessments in a project (ICH Q9(R1)). Every edit returns a new project and adds one change-log event with the
