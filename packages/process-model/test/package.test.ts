@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -28,9 +28,13 @@ describe("package independence", () => {
   });
 
   it("reaches outside src only for its own catalog file", () => {
+    // Folders inside src (schema/, schema/migrations/) import their neighbours with "../"; that stays inside src and is fine.
     for (const file of sourceFiles(join(root, "src"))) {
       const text = readFileSync(file, "utf8");
-      for (const m of text.matchAll(/from\s+["'](\.\.\/[^"']+)["']/g)) expect(m[1], file).toBe("../catalog/catalog.yaml");
+      for (const m of text.matchAll(/from\s+["'](\.\.\/[^"']+)["']/g)) {
+        if (!relative(join(root, "src"), resolve(dirname(file), m[1]!)).startsWith("..")) continue;
+        expect(m[1], file).toBe("../catalog/catalog.yaml");
+      }
     }
   });
 
