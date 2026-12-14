@@ -1,8 +1,8 @@
 import type { Project, SamplingPlan } from "@gap/process-model";
 import { SAMPLING_BOM_INTRO, samplingBom, type BomGroup, type BomLine, type SamplingBom } from "@gap/sampling";
-import type { ContentBundle } from "../content";
-import type { Block, DocModel, DocSection } from "../document";
-import { documentFingerprint } from "../review";
+import type { ContentBundle } from "../gap/content";
+import type { Block, DocModel, DocSection } from "../gap/document";
+import { documentFingerprint } from "../gap/review";
 import { buildSamplingPlanDocument, SAMPLING_BANNER, type SamplingDocumentOptions } from "./sampling-document";
 import type { SamplingSuggestions } from "./sampling-seed";
 

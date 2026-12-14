@@ -1,5 +1,5 @@
 import type { Project, SamplingPlan } from "@gap/process-model";
-import type { ContentBundle } from "../content";
+import type { ContentBundle } from "../gap/content";
 import type { FigureTextSuggestions } from "./sampling";
 import { buildTrdSeed } from "../trd/trd-seed";
 

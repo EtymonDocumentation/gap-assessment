@@ -1,14 +1,14 @@
 import { activityLabel, categoryLabel, type ContentBundle } from "./content";
 import type { Project } from "@gap/process-model";
 import type { Gap } from "./compare";
-import { stagedFor } from "./stage/stage";
+import { stagedFor } from "../stage/stage";
 import { citationNames } from "./labels";
 import { PROVISIONAL_LABEL } from "./validation";
 import { cellVerification } from "./verification";
 
 /** Moved to shared/csv-cell.ts so validation.ts can use it without importing this file (breaks the csv <-> validation cycle). */
-export { cell } from "./shared/csv-cell";
-import { cell } from "./shared/csv-cell";
+export { cell } from "../shared/csv-cell";
+import { cell } from "../shared/csv-cell";
 export const CSV_COLUMNS = [
   "ID",
   "Section",

@@ -1,5 +1,5 @@
 import type { TrdDocument } from "@gap/process-model";
-import type { Block, DocModel, DocSection } from "../document";
+import type { Block, DocModel, DocSection } from "../gap/document";
 import { headingTitle } from "./trd-heading-interview";
 import { TRD_ADDITIONAL_HEADING, TRD_KEPT_TEXT_NOTE, TRD_TO_COMPLETE_TEXT, trdHeadingPlan } from "./trd-heading-plan";
 import type { TrdTemplateSource } from "./trd-document";

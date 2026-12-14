@@ -1,7 +1,7 @@
 import { SAMPLING_TYPES, designLoadoutsSchema, type DesignLoadouts, UNIT_OP_FINISHED_PRODUCT, UNIT_OP_NONE, type Project, type SamplingPlan, type SamplingType } from "@gap/process-model";
 import { z } from "zod";
-import type { ContentBundle } from "../content";
-import { buildValidationPlan } from "../validation";
+import type { ContentBundle } from "../gap/content";
+import { buildValidationPlan } from "../gap/validation";
 import { buildTrdSeed } from "../trd/trd-seed";
 
 /**

@@ -22,7 +22,7 @@ import {
   type SourceLocation,
   type TbdInfo,
 } from "@gap/process-model";
-import { isIsoDate } from "../interview";
+import { isIsoDate } from "../gap/interview";
 import { nextId as issueId } from "../shared/ids";
 
 /**

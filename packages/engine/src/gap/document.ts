@@ -10,14 +10,14 @@ import { scopeExclusions } from "./tailoring";
 import { stepExclusions } from "./scope";
 import { instanceRefs, type QuestionInstance } from "./sequencer";
 import { citationNames, entryLabel, locationText, sourceLabel } from "./labels";
-import { NOTICE_DOCUMENT } from "./product";
+import { NOTICE_DOCUMENT } from "../product";
 import { cellVerification, verificationSummary } from "./verification";
 import { sourceRegisterRows } from "./source-register";
-import { changeLogActionCounts } from "./changelog";
+import { changeLogActionCounts } from "../changelog";
 import { effectiveStaged } from "./custom";
 import { omittedSectionIds, optionalSectionTitle, EXCIPIENT_SECTION_ID } from "./review";
-import { excipientGapBlocks } from "./excipient/excipient-gap-section";
-import { coverStage, STAGE_NOT_ESTABLISHED, stageBasis, stagedFor, stageOpenItems, stageWording } from "./stage/stage";
+import { excipientGapBlocks } from "../excipient/excipient-gap-section";
+import { coverStage, STAGE_NOT_ESTABLISHED, stageBasis, stagedFor, stageOpenItems, stageWording } from "../stage/stage";
 
 export * from "./document-types";
 import type { Block, DocControl, DocCover, DocModel, DocSection, FigureBlock, PictureBlock, Run, VersionStamp } from "./document-types";

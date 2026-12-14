@@ -1,5 +1,5 @@
 import { COLLECTION_LABELS, SEED_COLLECTIONS, type SeedAnswer, type SeedField, type SeedItem, type SeedUnitOperation, type TrdSeed } from "@gap/process-model";
-import type { Block, DocModel, DocSection } from "../document";
+import type { Block, DocModel, DocSection } from "../gap/document";
 import { NO_VALUE_YET, NOTICE_DOCUMENT, TBD_MARKER } from "../product";
 import { coverStage, isProgramStage } from "../stage/stage";
 

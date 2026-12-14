@@ -1,5 +1,5 @@
 import { resolveEntry, type Project, type ReviewDoc, type ReviewItem, type Side, type StageCheck } from "@gap/process-model";
-import type { ContentBundle } from "../content";
+import type { ContentBundle } from "../gap/content";
 import { genericActivityStageNote } from "./stage-chain";
 
 /*

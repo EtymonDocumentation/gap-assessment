@@ -21,9 +21,9 @@ import {
   type TrdStep,
   type TrdWriteup,
 } from "@gap/process-model";
-import { evaluate } from "../conditions";
-import type { ContentBundle } from "../content";
-import { formatResolved } from "../format";
+import { evaluate } from "../gap/conditions";
+import type { ContentBundle } from "../gap/content";
+import { formatResolved } from "../gap/format";
 import { resolveTrdValue } from "../mbr/mbr-values";
 import { effectiveField } from "./values";
 import { projectStage, resolveStageMarkers, type ProgramStage } from "../stage/stage";

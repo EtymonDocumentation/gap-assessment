@@ -13,8 +13,8 @@ import {
   type FacilityUnit,
   type Project,
 } from "@gap/process-model";
-import type { ContentBundle } from "./content";
-import type { ExampleLayout } from "./interview-map-content";
+import type { ContentBundle } from "./gap/content";
+import type { ExampleLayout } from "./gap/interview-map-content";
 import { nextId as issueId } from "./shared/ids";
 
 /**

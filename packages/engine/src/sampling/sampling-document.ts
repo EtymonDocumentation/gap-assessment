@@ -19,7 +19,7 @@ import {
   type CustomSubsection,
 } from "@gap/process-model";
 import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../product";
-import { projectLabel } from "../format";
+import { projectLabel } from "../gap/format";
 import { coverStage, projectStage, STAGE_LABEL, STAGE_SHORT, stageOpenItems } from "../stage/stage";
 import { pointStageReminder, samplingStageWording } from "../stage/stage-chain";
 import {
@@ -67,10 +67,10 @@ import {
   studyEquipmentTable,
   type DesignReviewView,
 } from "@gap/sampling";
-import type { ContentBundle } from "../content";
-import { effectiveContent } from "../custom";
-import type { Block, DocModel, DocSection } from "../document";
-import { documentSourceRefs } from "../document";
+import type { ContentBundle } from "../gap/content";
+import { effectiveContent } from "../gap/custom";
+import type { Block, DocModel, DocSection } from "../gap/document";
+import { documentSourceRefs } from "../gap/document";
 import { planDesignReview } from "./sampling-review";
 import type { EffectiveSuggestions } from "../expected-list";
 import { buildTrdSeed } from "../trd/trd-seed";

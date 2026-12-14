@@ -1,6 +1,6 @@
 import { rematchTrdMapping, resolveHeadingTexts, type HeadingTextLike, type MatchHeading, type TrdMapping } from "./trd-heading-match";
 import { TRD_FRONT_UNIT } from "./trd-units";
-import { nearestAnchor, withAddedBack, type UnplacedChoices } from "../unplaced";
+import { nearestAnchor, withAddedBack, type UnplacedChoices } from "../gap/unplaced";
 
 /*
  * Which piece of a TRD goes under which heading of a person's own template, and which headings are still to complete (M15, job 3B).

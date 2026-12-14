@@ -1,11 +1,11 @@
 import { designReviewLine, type DesignReviewView } from "@gap/sampling";
 import type { Project } from "@gap/process-model";
 import { excipientAssessments } from "@gap/process-model";
-import type { Assessment } from "./compare";
+import type { Assessment } from "./gap/compare";
 import { interviewCounts, scopeRecorded } from "./next-step";
 import { openItemCount, openItemsCount, openItemsCountOrNone, type RulesEnv } from "./open-count";
 import { planDesignReview } from "./sampling/sampling-review";
-import { isAnswered } from "./sequencer";
+import { isAnswered } from "./gap/sequencer";
 import { plural } from "./shared/text";
 import type { TrdTemplateFor } from "./trd/trd-document";
 

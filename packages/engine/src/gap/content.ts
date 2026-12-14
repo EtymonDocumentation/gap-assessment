@@ -22,7 +22,7 @@ import {
   type Section,
   type Templates,
 } from "./content-schema";
-import { adaptText } from "./stage/adapt-text";
+import { adaptText } from "../stage/adapt-text";
 
 export interface ContentBundle {
   catalog: Catalog;

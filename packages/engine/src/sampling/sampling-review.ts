@@ -1,6 +1,6 @@
 import type { Project, SamplingPlan } from "@gap/process-model";
 import { designReviewView, type DesignReviewView, type ReviewContext } from "@gap/sampling";
-import type { ContentBundle } from "../content";
+import type { ContentBundle } from "../gap/content";
 import { projectStage } from "../stage/stage";
 import { projectScopeSteps } from "./sampling";
 import type { SamplingSuggestions } from "./sampling-seed";

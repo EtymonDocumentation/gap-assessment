@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { FACILITY_GRADES, addSource, readTrdImage, companyTableSnapshotSchema, emptyProject, riskBandSchema, subsectionBlockSchema, subsectionLibraryItemSchema, verifyEntry, type Actor, type CompanyTableSnapshot, type DesignLoadouts, type DocRef, type FailureModeSuggestions, type MbrLibraryBlock, type TrdLibraryWriteup, type RiskLoadouts, type Project, type SubsectionLibraryItem } from "@gap/process-model";
-import type { ContentBundle } from "./content";
-import { PARAMETER_FIELDS, type ParameterField } from "./content-schema";
+import type { ContentBundle } from "./gap/content";
+import { PARAMETER_FIELDS, type ParameterField } from "./gap/content-schema";
 import { addFacilityArea } from "./facility";
-import { applyAnswer, type AnswerInput, type FieldAnswer } from "./interview";
-import { setGapOverlay } from "./overlays";
+import { applyAnswer, type AnswerInput, type FieldAnswer } from "./gap/interview";
+import { setGapOverlay } from "./gap/overlays";
 import { addAction, addItem, addReview, createAssessment, pointRef, setMethod, updateAssessment, updateItem } from "./risk/risk";
 import { addItemFromGap, addItemFromSuggestion, gapSeeds, suggestFailureModes } from "./risk/risk-seed";
 import { answerReview, setStudyEquipment, acceptSuggestion, addAgencyRequest, addBatch, addFigureItem, addPoint, addStep, addSubsection, applyDesignLoadout, createPlan, projectScopeSteps, setParties, setPointFlow, setReadiness, setTimeZero, updatePlan, updatePlanDesign, updatePoint, updateStep, type PointPatch } from "./sampling/sampling";
@@ -18,7 +18,7 @@ import { createTrd, setControl, setLimits, setOverride, setTrdTemplateChoice, up
 import { buildTrdSeed } from "./trd/trd-seed";
 import { addWriteupFromLibrary, moveWriteup, removePart, setBlankValue, setNotApplicable, setPartImage, setPartIncluded, setPartText, setTableRows } from "./trd/trd-writeup";
 import { placeholderPng } from "./demo-image";
-import type { QuestionInstance } from "./sequencer";
+import type { QuestionInstance } from "./gap/sequencer";
 
 const fieldValue = z.union([z.literal("tbd"), z.literal("same"), z.unknown()]);
 

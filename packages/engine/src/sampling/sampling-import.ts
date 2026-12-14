@@ -17,10 +17,10 @@ import {
   type TimingOption,
 } from "@gap/process-model";
 import { stepOf, TIMING_LABEL, timingText, TYPE_LABEL } from "@gap/sampling";
-import type { ContentBundle } from "../content";
-import type { DocModel } from "../document";
+import type { ContentBundle } from "../gap/content";
+import type { DocModel } from "../gap/document";
 import { cellKey, filledControl, linkCells, majorVersion, norm, sameSeq, toks, type Confidence, type ImportCounts, type UploadRead, type ViewBlock, type WordTable } from "../import-shared";
-import { documentFingerprint } from "../review";
+import { documentFingerprint } from "../gap/review";
 import { addBatch, addPoint, addStep, catalogInsertIndex, createPlan, projectScopeSteps, SamplingError, setParties, updatePlan, updatePoint, type PointPatch } from "./sampling";
 import { unitOpLabels } from "./sampling-document";
 import type { SamplingImportSynonyms } from "./sampling-synonyms";

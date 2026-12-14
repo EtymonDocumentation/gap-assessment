@@ -1,7 +1,7 @@
 import { failureModeSuggestionsSchema, riskLoadoutsSchema, UNIT_OP_FINISHED_PRODUCT, UNIT_OP_NONE, type Actor, type FailureModeSuggestion, type FailureModeSuggestions, type Project, type RiskAssessment, type RiskLoadouts } from "@gap/process-model";
 import { configProblems } from "@gap/risk";
-import { assess } from "../compare";
-import type { ContentBundle } from "../content";
+import { assess } from "../gap/compare";
+import type { ContentBundle } from "../gap/content";
 import { addItem, RiskError } from "./risk";
 
 /**

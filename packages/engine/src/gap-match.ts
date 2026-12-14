@@ -1,6 +1,6 @@
-import type { ContentBundle } from "./content";
-import type { Question } from "./content-schema";
-import { questionLabel } from "./format";
+import type { ContentBundle } from "./gap/content";
+import type { Question } from "./gap/content-schema";
+import { questionLabel } from "./gap/format";
 import { emptyGapField, gapInputText, ensureGapRow, gapFieldOf, GAP_SIDE_LABEL, newGapSession, parseGapAnswer, sortGapRows, type GapImportSession, type GapSide } from "./gap-import";
 import type { GapColumnKind, GapImportSynonyms } from "./gap-synonyms";
 import { cellKey, clip, containsSeq, headerKindsOf, important, linkCells, norm, sameSeq, SCANNED_PDF_MESSAGE, tableGrid, toks, type GridCell, type UploadRead, type ViewBlock } from "./import-shared";

@@ -29,8 +29,8 @@ import {
   type SubsectionOrigin,
 } from "@gap/process-model";
 import { applyLoadout, cleanText, isPlacement, reviewCheck, snapshotResult, unitOpForStep, type LoadoutMode } from "@gap/sampling";
-import type { ContentBundle } from "../content";
-import { stepGroups } from "../scope";
+import type { ContentBundle } from "../gap/content";
+import { stepGroups } from "../gap/scope";
 import type { PointSuggestion } from "./sampling-seed";
 import { nextId as issueId } from "../shared/ids";
 

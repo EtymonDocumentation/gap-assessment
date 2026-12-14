@@ -23,19 +23,19 @@ import {
   type SeedValue,
   type TrdSeed,
 } from "@gap/process-model";
-import { assess, type Assessment } from "../compare";
+import { assess, type Assessment } from "../gap/compare";
 import { PRODUCT_NAME } from "../product";
-import { fieldLabel, type ContentBundle } from "../content";
-import type { Question } from "../content-schema";
-import { effectiveContent } from "../custom";
-import { buildDocument, documentSourceRefs } from "../document";
-import { formatValue, questionLabel } from "../format";
-import { documentFingerprint } from "../review";
-import { stepGroups } from "../scope";
-import { instanceRefs } from "../sequencer";
+import { fieldLabel, type ContentBundle } from "../gap/content";
+import type { Question } from "../gap/content-schema";
+import { effectiveContent } from "../gap/custom";
+import { buildDocument, documentSourceRefs } from "../gap/document";
+import { formatValue, questionLabel } from "../gap/format";
+import { documentFingerprint } from "../gap/review";
+import { stepGroups } from "../gap/scope";
+import { instanceRefs } from "../gap/sequencer";
 import { stagedFor } from "../stage/stage";
-import { scopeExclusions } from "../tailoring";
-import { isQuantity, isRange } from "../values";
+import { scopeExclusions } from "../gap/tailoring";
+import { isQuantity, isRange } from "../gap/values";
 
 /**
  * Builds the TRD seed (see the format in @gap/process-model, trd-seed.ts) from the project. Pure: the same project, content and

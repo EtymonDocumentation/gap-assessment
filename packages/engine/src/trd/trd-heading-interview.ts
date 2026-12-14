@@ -1,7 +1,7 @@
 import { rematchTrdMapping, resolveHeadingTexts, trdLeftOut, type HeadingTextLike, type MatchHeading, type TrdMapping, type TrdPlacement } from "./trd-heading-match";
 import { INTERVIEW_DOCUMENT_GROUP, trdInterviewProgress, type InterviewCounts, type InterviewFilter, type InterviewQuestion } from "./trd-interview";
 import { TRD_FRONT_UNIT, type TrdUnitInfo } from "./trd-units";
-import { nearestAnchor, withAddedBack, type UnplacedChoices } from "../unplaced";
+import { nearestAnchor, withAddedBack, type UnplacedChoices } from "../gap/unplaced";
 
 /*
  * The TRD interview in the order of a person's own Word template (M15, job 3A).

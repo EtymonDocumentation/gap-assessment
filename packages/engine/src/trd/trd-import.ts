@@ -14,8 +14,8 @@ import {
   type TrdRange,
   type TrdStep,
 } from "@gap/process-model";
-import type { DocModel } from "../document";
-import { documentFingerprint } from "../review";
+import type { DocModel } from "../gap/document";
+import { documentFingerprint } from "../gap/review";
 import { createTrd, effectiveField, nextTrdDocumentId, nextTrdStepId } from "./trd";
 import { rangeText, setPointText } from "./trd-check";
 import { trdVisibleTables, TRD_TABLE_COLUMNS, type TrdVariant, type TrdVisibleTable } from "./trd-document";

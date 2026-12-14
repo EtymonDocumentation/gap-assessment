@@ -1,7 +1,7 @@
 import { formatQuantity, formatRange, resolveEntry, type EntryValue, type Project, type Resolved } from "@gap/process-model";
 import { fieldLabel, optionLabel, parameterFields, type ContentBundle } from "./content";
 import type { ParameterField, Question } from "./content-schema";
-import { adaptText, sourceValidated } from "./stage/stage";
+import { adaptText, sourceValidated } from "../stage/stage";
 import { isQuantity, isRange } from "./values";
 
 // A value nobody has given yet reads "TBD", the same marker as a value somebody marked TBD on purpose: one word for "not known yet" on

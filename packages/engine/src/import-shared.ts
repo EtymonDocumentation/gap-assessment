@@ -7,7 +7,7 @@
  * defaulted, units are never converted, and what is not accepted stays open.
  */
 
-import type { WrittenAnswer } from "./interview";
+import type { WrittenAnswer } from "./gap/interview";
 
 export const norm = (s: string | undefined) => (s ?? "").replace(/[\s ]+/g, " ").trim();
 

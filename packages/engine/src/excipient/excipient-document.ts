@@ -14,14 +14,14 @@ import {
   type ExcipientSpecSide,
   type Project,
 } from "@gap/process-model";
-import type { ContentBundle } from "../content";
-import type { Block, DocModel, DocSection } from "../document";
+import type { ContentBundle } from "../gap/content";
+import type { Block, DocModel, DocSection } from "../gap/document";
 import { SPEC_RESULT_LABEL, compareSpecRow, excipientFactResolved, excipientMarkers, excipientOpenItems, excipientRegulatory, excipientTbdText } from "./excipient-analysis";
 import { excipientClassOf, type ExcipientClasses, type ExcipientWording } from "./excipient-content";
 import { deriveExcipientQuestions, excipientMarkerExplanation, type ExcipientQuestion } from "./excipient-interview";
 import { assessmentTrdReferences, trdLinkText } from "./excipient-links";
-import { projectLabel } from "../format";
-import { sourceShort } from "../labels";
+import { projectLabel } from "../gap/format";
+import { sourceShort } from "../gap/labels";
 import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../product";
 import { STAGE_LABEL, coverStage, projectStage } from "../stage/stage";
 import { buildTrdSeed } from "../trd/trd-seed";

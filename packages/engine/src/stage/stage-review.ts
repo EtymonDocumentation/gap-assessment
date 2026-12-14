@@ -1,6 +1,6 @@
 import { type Actor, type ChangeEvent, type Project, REVIEW_LINK, type ReviewDoc, type ReviewItem, type StageReview, type TrdPart } from "@gap/process-model";
 import { sampleMethodView } from "@gap/sampling";
-import type { ContentBundle } from "../content";
+import type { ContentBundle } from "../gap/content";
 import { mbrPpqOnlyItems, type MbrStageItem } from "../mbr/mbr-stage";
 import { leftOutSentence, ppqOnlyLeftOut, pointStageReminder, riskStageLine, samplingStageWording, trdRangeIntro } from "./stage-chain";
 import { activityStageNote, isOpenReviewItem, programStage, resolveStageMarkers, STAGE_MARKER_OPEN, STAGE_SHORT, stageBasis, stageWordingFor, type ProgramStage } from "./stage";

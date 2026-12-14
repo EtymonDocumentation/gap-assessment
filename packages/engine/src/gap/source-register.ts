@@ -21,7 +21,7 @@ import { effectiveStaged } from "./custom";
 import { sourceLabel, sourceShort } from "./labels";
 import { entryDisplay, entryLabel, locationText, type EntryLabel } from "./labels";
 import { activeRefs, visibleInstances } from "./sequencer";
-import { plural } from "./shared/text";
+import { plural } from "../shared/text";
 
 /**
  * View models for the Sources page and the "what happens if I remove this source" preview.

@@ -1,11 +1,11 @@
 import { UNIT_OP_FINISHED_PRODUCT, UNIT_OP_NONE, type Project, type SamplingPlan } from "@gap/process-model";
 import { agencyCoverage, methodDocumentLines, CMO_INTRO, placementText, renderSubsection, reportingInstructions, requestLine, stepOf, tokenContext, typeText } from "@gap/sampling";
-import type { ContentBundle } from "../content";
-import { effectiveContent } from "../custom";
+import type { ContentBundle } from "../gap/content";
+import { effectiveContent } from "../gap/custom";
 import { projectStage } from "../stage/stage";
-import type { Block, DocModel, DocSection } from "../document";
+import type { Block, DocModel, DocSection } from "../gap/document";
 import { TBD_MARKER } from "../product";
-import { documentFingerprint } from "../review";
+import { documentFingerprint } from "../gap/review";
 import { buildSamplingPlanDocument, samplingOpenItems, SAMPLING_BANNER, studyEquipmentBlocks, type SamplingDocumentOptions } from "./sampling-document";
 import type { SamplingSuggestions } from "./sampling-seed";
 import { buildTrdSeed } from "../trd/trd-seed";

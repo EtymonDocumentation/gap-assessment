@@ -1,9 +1,9 @@
 import { parseRef, type ChangeEvent, type EntryValue, type Project } from "@gap/process-model";
-import { formatValue, STATUS_TEXT } from "./format";
+import { formatValue, STATUS_TEXT } from "./gap/format";
 import { cell } from "./shared/csv-cell";
-import type { ContentBundle } from "./content";
-import { effectiveStaged } from "./custom";
-import { displaySideTags, entryLabel, locationText, sideName } from "./labels";
+import type { ContentBundle } from "./gap/content";
+import { effectiveStaged } from "./gap/custom";
+import { displaySideTags, entryLabel, locationText, sideName } from "./gap/labels";
 
 /**
  * Human-readable views of the project change log: filterable rows for the Change log page, CSV export and

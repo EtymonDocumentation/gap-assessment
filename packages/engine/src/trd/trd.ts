@@ -1,6 +1,6 @@
 import type { MatchHeading, TrdMapping } from "./trd-heading-match";
 import { trdHeadingsToComplete } from "./trd-heading-plan";
-import type { UnplacedChoice, UnplacedChoices } from "../unplaced";
+import type { UnplacedChoice, UnplacedChoices } from "../gap/unplaced";
 import {
   pulledFromAnswer,
   stableStringify,
