@@ -5,7 +5,7 @@ import { optionsFor } from "./content";
 import type { Question } from "./content-schema";
 import { evaluate } from "./conditions";
 import { notApplicableReason, stepExclusions } from "./scope";
-import { adaptText, projectStage, resolveStageMarkers, sourceValidated, type ProgramStage } from "./stage";
+import { adaptText, projectStage, resolveStageMarkers, sourceValidated, type ProgramStage } from "./stage/stage";
 import { TrdError, addCatalogTrdItem, addEmptyTrdField, addTrdStep, effectiveField, setControl, setLimits, setOverride, updateTrd, type FieldHome, type ItemRef } from "./trd";
 import { rangeText, setPointText } from "./trd-check";
 import { TrdWriteupError, activeParts, addWriteupFromLibrary, resolveBlank, setBlankValue, writeupsAvailable, type BlankContext } from "./trd-writeup";

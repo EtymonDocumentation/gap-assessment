@@ -20,8 +20,8 @@ import {
 } from "@gap/process-model";
 import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "./product";
 import { projectLabel } from "./format";
-import { coverStage, projectStage, STAGE_LABEL, STAGE_SHORT, stageOpenItems } from "./stage";
-import { pointStageReminder, samplingStageWording } from "./stage-chain";
+import { coverStage, projectStage, STAGE_LABEL, STAGE_SHORT, stageOpenItems } from "./stage/stage";
+import { pointStageReminder, samplingStageWording } from "./stage/stage-chain";
 import {
   acceptanceStatement,
   buildFigures,

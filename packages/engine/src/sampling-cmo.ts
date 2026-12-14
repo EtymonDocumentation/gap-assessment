@@ -2,7 +2,7 @@ import { UNIT_OP_FINISHED_PRODUCT, UNIT_OP_NONE, type Project, type SamplingPlan
 import { agencyCoverage, methodDocumentLines, CMO_INTRO, placementText, renderSubsection, reportingInstructions, requestLine, stepOf, tokenContext, typeText } from "@gap/sampling";
 import type { ContentBundle } from "./content";
 import { effectiveContent } from "./custom";
-import { projectStage } from "./stage";
+import { projectStage } from "./stage/stage";
 import type { Block, DocModel, DocSection } from "./document";
 import { TBD_MARKER } from "./product";
 import { documentFingerprint } from "./review";

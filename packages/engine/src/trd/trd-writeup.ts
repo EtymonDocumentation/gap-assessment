@@ -26,7 +26,7 @@ import type { ContentBundle } from "./content";
 import { formatResolved } from "./format";
 import { resolveTrdValue } from "./mbr-values";
 import { effectiveField } from "./trd";
-import { projectStage, resolveStageMarkers, type ProgramStage } from "./stage";
+import { projectStage, resolveStageMarkers, type ProgramStage } from "./stage/stage";
 import { planMove } from "./trd-writeup-order";
 import { nextId as issueId } from "./shared/ids";
 import { countOf } from "./shared/text";

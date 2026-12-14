@@ -8,8 +8,8 @@ import { evaluateItem, hasResidual, linkedConfidence, riskOpenItems, thresholdRe
 import { buildTrdSeed } from "./trd-seed";
 import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "./product";
 import { projectLabel } from "./format";
-import { coverStage, projectStage, STAGE_LABEL, stageOpenItems } from "./stage";
-import { riskStageLine } from "./stage-chain";
+import { coverStage, projectStage, STAGE_LABEL, stageOpenItems } from "./stage/stage";
+import { riskStageLine } from "./stage/stage-chain";
 
 /**
  * The risk assessment as a document (the same DocModel the other outputs use, so the shared renderers and the built-in Word style draw it).

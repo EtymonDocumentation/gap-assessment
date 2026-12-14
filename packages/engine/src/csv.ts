@@ -1,7 +1,7 @@
 import { activityLabel, categoryLabel, type ContentBundle } from "./content";
 import type { Project } from "@gap/process-model";
 import type { Gap } from "./compare";
-import { stagedFor } from "./stage";
+import { stagedFor } from "./stage/stage";
 import { citationNames } from "./labels";
 import { PROVISIONAL_LABEL } from "./validation";
 import { cellVerification } from "./verification";

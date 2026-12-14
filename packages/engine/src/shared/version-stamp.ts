@@ -1,6 +1,6 @@
 import type { Project } from "@gap/process-model";
 import type { DocModel, VersionStamp } from "../document-types";
-import { STAGE_SHORT, type ProgramStage } from "../stage";
+import { STAGE_SHORT, type ProgramStage } from "../stage/stage";
 import { hasUnsavedChanges, lastVersion } from "../version-history";
 
 /**

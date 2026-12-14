@@ -33,7 +33,7 @@ import { formatValue, questionLabel } from "./format";
 import { documentFingerprint } from "./review";
 import { stepGroups } from "./scope";
 import { instanceRefs } from "./sequencer";
-import { stagedFor } from "./stage";
+import { stagedFor } from "./stage/stage";
 import { scopeExclusions } from "./tailoring";
 import { isQuantity, isRange } from "./values";
 

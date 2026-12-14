@@ -10,7 +10,7 @@ import {
 import type { Assessment, Gap } from "./compare";
 import { fieldLabel, type ContentBundle } from "./content";
 import type { Question, Section } from "./content-schema";
-import { stagedFor } from "./stage";
+import { stagedFor } from "./stage/stage";
 import { NO_VALUE_YET } from "./product";
 import { CUSTOM_KIND_LABELS, isCustomQuestion, isCustomSection, recordedEntries } from "./custom";
 import { citationNames, displaySourceNames, displaySources, entryLocation, sourceWithLocation } from "./labels";

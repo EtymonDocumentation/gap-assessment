@@ -1,7 +1,7 @@
 import { isCustomKey, resolveEntry, type GapStatus, type Project, type Resolved, type Severity, type Side } from "@gap/process-model";
 import { assess, SEVERITY_RANK, type Assessment, type Gap } from "./compare";
 import { effectiveStaged } from "./custom";
-import { activityStageNote, stageWording } from "./stage";
+import { activityStageNote, stageWording } from "./stage/stage";
 import { fieldLabel, findRule, type ContentBundle } from "./content";
 import type { Category, Question } from "./content-schema";
 import { cell } from "./shared/csv-cell";

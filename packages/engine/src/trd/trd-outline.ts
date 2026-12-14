@@ -1,7 +1,7 @@
 import { COLLECTION_LABELS, SEED_COLLECTIONS, type SeedAnswer, type SeedField, type SeedItem, type SeedUnitOperation, type TrdSeed } from "@gap/process-model";
 import type { Block, DocModel, DocSection } from "./document";
 import { NO_VALUE_YET, NOTICE_DOCUMENT, TBD_MARKER } from "./product";
-import { coverStage, isProgramStage } from "./stage";
+import { coverStage, isProgramStage } from "./stage/stage";
 
 /**
  * The draft TRD outline: a Word / HTML document built from a TRD seed ALONE (never from the live project), so the file a person

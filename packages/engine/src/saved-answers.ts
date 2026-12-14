@@ -16,7 +16,7 @@ import { formatQuestionSide, formatValue, questionLabel } from "./format";
 import { stampApplied } from "./import-shared";
 import { applyAnswerWritten, AnswerError, normalizeParamField, normalizeValue, type AnswerInput } from "./interview";
 import { instanceRefs, visibleInstances, type QuestionInstance } from "./sequencer";
-import { isProjectStageQuestion, PROJECT_STAGE_UPLOAD_NOTE } from "./stage";
+import { isProjectStageQuestion, PROJECT_STAGE_UPLOAD_NOTE } from "./stage/stage";
 import { valuesEqual } from "./values";
 
 /*

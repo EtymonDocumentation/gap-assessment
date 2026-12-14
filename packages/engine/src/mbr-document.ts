@@ -7,7 +7,7 @@ import { effectiveField } from "./trd";
 import { TRD_BANNER } from "./trd-outline";
 import { PRODUCT_NAME, TBD_MARKER } from "./product";
 import { projectLabel } from "./format";
-import { coverStage, projectStage, stageOpenItems } from "./stage";
+import { coverStage, projectStage, stageOpenItems } from "./stage/stage";
 import { holdEntryInfo, mbrOpenItems, numberSteps, renderStepText, sampleIdsTakenAt, splitIndex, stepNumberText, type HoldEntryInfo, type MbrPart } from "./mbr";
 import { mbrStageView } from "./mbr-stage";
 import { MBR_EXCIPIENTS_COLUMNS, MBR_EXCIPIENTS_INTRO, MBR_EXCIPIENTS_TITLE, mbrExcipientStates, mbrExcipientStateText, mbrExcipientTableRow } from "./mbr-excipients";

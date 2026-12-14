@@ -1,4 +1,4 @@
-import { STAGE_SHORT, type ProgramStage } from "./stage";
+import { STAGE_SHORT, type ProgramStage } from "./constants";
 
 /*
  * What each project stage changes in the documents after the gap assessment (job L2): the TRD, the sampling plan, the batch record and

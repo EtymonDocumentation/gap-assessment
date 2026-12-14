@@ -17,7 +17,7 @@ import { changeLogActionCounts } from "./changelog";
 import { effectiveStaged } from "./custom";
 import { omittedSectionIds, optionalSectionTitle, EXCIPIENT_SECTION_ID } from "./review";
 import { excipientGapBlocks } from "./excipient-gap-section";
-import { coverStage, STAGE_NOT_ESTABLISHED, stageBasis, stagedFor, stageOpenItems, stageWording } from "./stage";
+import { coverStage, STAGE_NOT_ESTABLISHED, stageBasis, stagedFor, stageOpenItems, stageWording } from "./stage/stage";
 
 export * from "./document-types";
 import type { Block, DocControl, DocCover, DocModel, DocSection, FigureBlock, PictureBlock, Run, VersionStamp } from "./document-types";

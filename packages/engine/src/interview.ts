@@ -19,7 +19,7 @@ import {
 import { fieldLabel, labelResolver, optionsFor, parameterFields, sameAsSourceAllowed, type ContentBundle } from "./content";
 import type { ParameterField, Question } from "./content-schema";
 import { instanceRefs, type QuestionInstance } from "./sequencer";
-import { STAGE_QUESTION_ID } from "./stage";
+import { STAGE_QUESTION_ID } from "./stage/stage";
 import { isQuantity, isRange } from "./values";
 
 export type FieldAnswer =

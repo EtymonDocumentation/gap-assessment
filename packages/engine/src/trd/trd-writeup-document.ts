@@ -1,7 +1,7 @@
 import type { TrdDocument, TrdPart, TrdWriteup } from "@gap/process-model";
 import type { Block, Run } from "./document";
 import { BUILTIN_DRAWINGS } from "./drawings";
-import { projectStage } from "./stage";
+import { projectStage } from "./stage/stage";
 import { activeParts, stageText, plainOfSegments, resolveBlank, segmentsOf, type BlankContext, type ResolvedBlank, type TextSeg } from "./trd-writeup";
 import { OVERVIEW_SECTION_KEY, writeupOrder } from "./trd-writeup-order";
 

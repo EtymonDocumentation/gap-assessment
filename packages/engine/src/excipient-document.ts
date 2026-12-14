@@ -23,7 +23,7 @@ import { assessmentTrdReferences, trdLinkText } from "./excipient-links";
 import { projectLabel } from "./format";
 import { sourceShort } from "./labels";
 import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "./product";
-import { STAGE_LABEL, coverStage, projectStage } from "./stage";
+import { STAGE_LABEL, coverStage, projectStage } from "./stage/stage";
 import { buildTrdSeed } from "./trd-seed";
 import { plural } from "./shared/text";
 

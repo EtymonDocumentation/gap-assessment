@@ -15,7 +15,7 @@ import {
 } from "@gap/process-model";
 import type { ContentBundle } from "./content";
 import type { Catalog, Question, Section } from "./content-schema";
-import { stagedFor } from "./stage";
+import { stagedFor } from "./stage/stage";
 
 /**
  * Custom unit operations and custom items.

@@ -20,7 +20,7 @@ import { findRule, optionLabel, type ContentBundle } from "./content";
 import type { Category, Outcome, Question, Rule } from "./content-schema";
 import { formatQuestionSide, questionLabel, STATUS_TEXT } from "./format";
 import { inactiveEntries, instanceRefs, visibleInstances, type QuestionInstance } from "./sequencer";
-import { sourceValidated, stagedFor } from "./stage";
+import { sourceValidated, stagedFor } from "./stage/stage";
 import { isQuantity, isRange, valuesEqual } from "./values";
 
 /** The user-facing name of each side of the transfer: the sending unit (SU) and the receiving unit (RU). */

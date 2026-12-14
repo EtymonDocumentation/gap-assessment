@@ -227,7 +227,7 @@ describe("setProjectStage stays inside the engine", () => {
   // Every editor (the header chip, Home, the interview and the TRD form) goes through changeProjectStage: a reason, a version and a stage
   // review. The only file that may name the inner function is the one that defines it and calls it as its first step; nothing in the web
   // app or the server may call it.
-  const ALLOWED = new Set(["packages/engine/src/project-stage.ts"]);
+  const ALLOWED = new Set(["packages/engine/src/stage/project-stage.ts"]);
   const walk = (dir: string, out: string[] = []): string[] => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       if (["node_modules", "dist", "e2e", "test"].includes(e.name)) continue;
@@ -295,9 +295,9 @@ describe("stageReviewItems", () => {
   });
   it("uses every export of stage-chain.ts (a new wording function must be reviewed too)", () => {
     const src = join(__dirname, "..", "..", "packages", "engine", "src");
-    const chain = readFileSync(join(src, "stage-chain.ts"), "utf8");
-    const review = readFileSync(join(src, "stage-review.ts"), "utf8");
-    const stage = readFileSync(join(src, "stage.ts"), "utf8");
+    const chain = readFileSync(join(src, "stage", "stage-chain.ts"), "utf8");
+    const review = readFileSync(join(src, "stage", "stage-review.ts"), "utf8");
+    const stage = readFileSync(join(src, "stage", "stage.ts"), "utf8");
     const names = [...chain.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map((m) => m[1]!);
     // genericActivityStageNote reaches the review through activityStageNote in stage.ts.
     const INDIRECT: Record<string, string> = { genericActivityStageNote: "activityStageNote" };
