@@ -1,13 +1,16 @@
 // Milestone 8 follow-ups: the method library edits scales and bands itself (new versions with history), an assessment is told when the
 // library has a newer version and updates only on request (with the rescoring shown), and the risk Word output uses the Templates
 // library. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Download, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { checkWordKind, NOTICE_DOCUMENT, openAbout, openDemo } from "./nav-helper";
+import { checkWordKind, NOTICE_DOCUMENT, openAbout } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { downloadByTestId } from "./support/files";
+import { go, loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -15,18 +18,8 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
 async function openDemoAssessment(page: Page, tab: "method" | "items" | "actions" | "output") {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await go(page, "#/risk");
   await openAbout(page);
   await expect(page.getByTestId("risk-scope-text")).toBeVisible();
@@ -38,30 +31,6 @@ async function openDemoAssessment(page: Page, tab: "method" | "items" | "actions
 async function openLibrary(page: Page) {
   await go(page, "#/risk/methods");
   await expect(page.getByRole("heading", { level: 1, name: "Risk methods" })).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
-async function download(page: Page, testId: string): Promise<{ file: string; bytes: Buffer }> {
-  const [dl] = (await Promise.all([
-    page.waitForEvent("download"),
-    (async () => {
-      await page.getByTestId(testId).click();
-      const anyway = page.getByRole("button", { name: "Download anyway" });
-      if (await anyway.isVisible().catch(() => false)) await anyway.click();
-    })(),
-  ])) as [Download, void];
-  return { file: dl.suggestedFilename(), bytes: await readFile(await dl.path()) };
 }
 
 function wordText(bytes: Buffer): string {
@@ -80,7 +49,7 @@ async function newFromLoadout(page: Page, loadout: string, name: string, version
 }
 
 test("new method from a load-out: scales, bands and levels are edited in the library, and each save is a new version with history", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await openLibrary(page);
   await newFromLoadout(page, "fmea-1-5", "QRM-METH-010 (fictional)");
   await expect(page.getByTestId("methods-list")).toContainText("QRM-METH-010 (fictional)");
@@ -112,7 +81,7 @@ test("new method from a load-out: scales, bands and levels are edited in the lib
 });
 
 test("a new method can start blank, for each kind, and band problems are shown as in an assessment, and an error blocks saving", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await openLibrary(page);
   await page.getByTestId("method-new").click();
   await page.getByTestId("lib-blank-fmea").click();
@@ -146,7 +115,7 @@ test("a new method can start blank, for each kind, and band problems are shown a
 });
 
 test("matrix, custom and qualitative methods can be created and edited in the library", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await openLibrary(page);
   await newFromLoadout(page, "matrix-3x3", "Matrix (fictional)");
   // Matrix labels are the user's to change cell by cell.
@@ -177,7 +146,7 @@ test("matrix, custom and qualitative methods can be created and edited in the li
 });
 
 test("the same version number with changed content is allowed with a visible notice", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await openLibrary(page);
   await newFromLoadout(page, "fmea-1-5", "Same version (fictional)");
   await page.getByTestId("scale-Detection-max").fill("9");
@@ -234,7 +203,7 @@ test("an assessment keeps its copy; the library's newer version is announced and
 
 test("the risk Output tab offers the Templates library; their look and placeholder tags give a Word file that names the template", async ({ page }) => {
   test.setTimeout(120_000);
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await go(page, "#/templates");
   await page.getByRole("button", { name: "Add the fictional sample templates" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Library (5)" })).toBeVisible({ timeout: 30_000 });
@@ -249,7 +218,7 @@ test("the risk Output tab offers the Templates library; their look and placehold
   await checkWordKind(page, /^A template's look/);
   // Nothing is picked for the person: the first real template is index 1, after "Choose a template".
   await page.getByRole("combobox", { name: "Template", exact: true }).selectOption({ index: 1 });
-  const look = await download(page, "risk-download-word");
+  const look = await downloadByTestId(page, "risk-download-word");
   expect(look.file).toMatch(/^risk-assessment-.*\.docx$/);
   const lookText = wordText(look.bytes);
   expect(lookText).toContain(NOTICE_DOCUMENT);
@@ -263,7 +232,7 @@ test("the risk Output tab offers the Templates library; their look and placehold
   await checkWordKind(page, /^Placeholder tags/);
   await page.getByRole("combobox", { name: "Template", exact: true }).selectOption({ index: 1 });
   await expect(page.getByTestId("risk-download-word")).toBeEnabled();
-  const tags = await download(page, "risk-download-word");
+  const tags = await downloadByTestId(page, "risk-download-word");
   expect(wordText(tags.bytes)).toContain(NOTICE_DOCUMENT);
   expect(new PizZip(tags.bytes).file("docProps/custom.xml")!.asText()).toContain("tags");
 });
@@ -273,7 +242,7 @@ for (const scheme of ["light", "dark"] as const) {
     test.setTimeout(180_000);
     const shot = (name: string) => page.screenshot({ path: join(SHOTS, `m8b-${name}-${test.info().project.name}-${scheme}.png`), fullPage: true });
     await page.emulateMedia({ colorScheme: scheme });
-    await loadDemo(page);
+    await loadSeededDemo(page);
     await go(page, "#/templates");
     await page.getByRole("button", { name: "Add the fictional sample templates" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Library (5)" })).toBeVisible({ timeout: 30_000 });
@@ -289,7 +258,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByTestId("band-min-0").fill("1");
     await page.getByTestId("band-max-0").fill("1000");
     await expectAccessible(page, `${scheme} library editor fmea`);
-    await expectNoHorizontalScroll(page, `${scheme} library editor fmea`);
+    await expectNoSidewaysScroll(page, `${scheme} library editor fmea`);
     await shot("library-fmea");
     await page.getByTestId("method-save").click();
     await expect(page.getByTestId("methods-message")).toContainText("Saved");
@@ -305,7 +274,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.getByTestId("method-name").fill(name);
       await page.getByTestId("method-version").fill("1");
       await expectAccessible(page, `${scheme} library editor ${label}`);
-      await expectNoHorizontalScroll(page, `${scheme} library editor ${label}`);
+      await expectNoSidewaysScroll(page, `${scheme} library editor ${label}`);
       await shot(`library-${label}`);
       await page.getByTestId("method-save").click();
       await expect(page.getByTestId("methods-message")).toContainText("Saved");
@@ -318,7 +287,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByTestId("factor-add").click();
     await page.getByTestId("factor-name-0").fill("Exposure (fictional)");
     await expectAccessible(page, `${scheme} library editor custom`);
-    await expectNoHorizontalScroll(page, `${scheme} library editor custom`);
+    await expectNoSidewaysScroll(page, `${scheme} library editor custom`);
     await shot("library-custom");
 
     // The version note and the update dialog in an assessment.
@@ -341,7 +310,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByTestId("risk-tab-method").click();
     await expect(page.getByTestId("risk-method-newer")).toBeVisible();
     await expectAccessible(page, `${scheme} version note`);
-    await expectNoHorizontalScroll(page, `${scheme} version note`);
+    await expectNoSidewaysScroll(page, `${scheme} version note`);
     await shot("version-note");
     await page.getByTestId("risk-method-update").click();
     await expect(page.getByTestId("risk-method-update-dialog")).toBeVisible();
@@ -353,7 +322,7 @@ for (const scheme of ["light", "dark"] as const) {
     await checkWordKind(page, /^A template's look/);
     await expect(page.getByTestId("risk-download-word")).toBeVisible();
     await expectAccessible(page, `${scheme} output template picker`);
-    await expectNoHorizontalScroll(page, `${scheme} output template picker`);
+    await expectNoSidewaysScroll(page, `${scheme} output template picker`);
     await shot("output-template");
   });
 }

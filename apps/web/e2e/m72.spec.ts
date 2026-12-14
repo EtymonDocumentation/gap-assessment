@@ -1,11 +1,13 @@
 // Milestone 7.2: the process flow of a sampling plan. Process steps card, the SVG diagram (boxes, slots, markers, tray), moving a
 // sample by mouse drag, by the points table and by keyboard, the "+" and "Add a sample" paths, the agency section last in both
 // views, accessibility, 390 px, and light / dark screenshots. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { breadcrumb, goTo, openDemo, openPlanSetup } from "./nav-helper";
+import { breadcrumb, goTo, openPlanSetup } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -18,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openDemoPlan(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();
@@ -35,18 +37,6 @@ async function openDiagramTab(page: Page) {
 async function openOverviewTab(page: Page) {
   await page.getByTestId("tab-overview").click();
   await expect(page.getByTestId("plan-totals")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 /** The step boxes of the diagram (read on the Diagram tab; the page is left on the Overview, where the steps list is). */
@@ -294,14 +284,14 @@ test("the plan page is accessible, has no sideways scroll at 390 px, and looks r
   await page.emulateMedia({ colorScheme: "light" });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expectNoHorizontalScroll(page, "plan overview 390");
+  await expectNoSidewaysScroll(page, "plan overview 390");
   await expectAccessible(page, "plan overview 390");
   await openDiagramTab(page);
-  await expectNoHorizontalScroll(page, "plan diagram 390");
+  await expectNoSidewaysScroll(page, "plan diagram 390");
   await expectAccessible(page, "plan diagram 390");
   await page.getByTestId("flow-card").screenshot({ path: join(SHOTS, "m72-diagram-390.png") });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expectNoHorizontalScroll(page, "plan diagram 1280");
+  await expectNoSidewaysScroll(page, "plan diagram 1280");
   await openOverviewTab(page);
-  await expectNoHorizontalScroll(page, "plan overview 1280");
+  await expectNoSidewaysScroll(page, "plan overview 1280");
 });

@@ -1,22 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
-import { openDemo, openInterviewMore } from "./nav-helper";
+import { expect, test } from "@playwright/test";
+import { openInterviewMore } from "./nav-helper";
+import { go, loadSeededDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
 test("dilution = No removes the Buffer preparation section from the progress map, and Yes brings it back", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await go(page, "#/interview");
   // The section map sits behind the Interview's "More" button (EOU-07).
   await openInterviewMore(page);
@@ -39,7 +30,7 @@ test("dilution = No removes the Buffer preparation section from the progress map
 });
 
 test("the PUPSIT card shows the SU and RU answers and its follow-ups", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await go(page, "#/interview?q=filt.pupsit%40source");
   await expect(page.locator("#q-prompt")).toHaveText(/pre-use post-sterilization integrity test \(PUPSIT\)/);
   await expect(page.locator("fieldset.side-panel")).toHaveCount(2);
@@ -49,7 +40,7 @@ test("the PUPSIT card shows the SU and RU answers and its follow-ups", async ({ 
 });
 
 test("plunger stopper position: the questions appear in Aseptic filling when the presentation is a prefilled syringe", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   // The demo is a vial product: the questions are not part of its Aseptic filling section.
   await go(page, "#/interview?q=fill.stopper_method%40source");
   await expect(page.getByText("How is the plunger stopper placed in the syringe or cartridge?")).toHaveCount(0);

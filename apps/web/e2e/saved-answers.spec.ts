@@ -1,11 +1,12 @@
 // Saved answers: save the answers of one project as a named set (SU only), apply it to a second project through a review list with one
 // row unticked, see where each applied answer came from, export and import a set file, and refuse bad files. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expectNotice, goTo, openDemo as openDemoFromHome, openInterviewMore } from "./nav-helper";
+import { expectNoAxeViolations } from "./support/a11y";
+import { go } from "./support/demo";
 
 const SET_NAME = "Site North answers (fictional)";
 
@@ -22,15 +23,6 @@ async function shot(page: Page, what: string) {
 async function noSideScroll(page: Page) {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, "the page must not scroll sideways").toBeLessThanOrEqual(0);
-}
-
-async function axeClean(page: Page) {
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(r.violations).toEqual([]);
-}
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
 }
 
 async function openDemo(page: Page, which: "arx" | "syr") {
@@ -64,7 +56,7 @@ test("save an SU-only set, apply it to a second project with one row unticked, a
   await save.getByTestId("sa-side-source").check();
   await expect(save.getByTestId("sa-save-preview")).toContainText("will be saved");
   await shot(page, "save");
-  await axeClean(page);
+  await expectNoAxeViolations(page);
   await noSideScroll(page);
   await save.getByTestId("sa-save-submit").click();
   await expect(save).toBeHidden();
@@ -77,7 +69,7 @@ test("save an SU-only set, apply it to a second project with one row unticked, a
   await expect(table).toContainText("SU");
   await expect(table).toContainText(/ARX-217/);
   await shot(page, "list");
-  await axeClean(page);
+  await expectNoAxeViolations(page);
   await noSideScroll(page);
 
   // A second project: the syringe example replaces the open one in this browser; the saved set stays.
@@ -114,7 +106,7 @@ test("save an SU-only set, apply it to a second project with one row unticked, a
   await boxes.nth(0).uncheck();
   await expect(apply.getByTestId("sa-apply-submit")).toHaveText(`Apply ${total - 1} answers`);
   await shot(page, "apply-review");
-  await axeClean(page);
+  await expectNoAxeViolations(page);
   await noSideScroll(page);
   await apply.getByTestId("sa-apply-submit").click();
   await expect(apply).toBeHidden();
@@ -192,7 +184,7 @@ test("export a set to a file, delete it (with a confirm step), import the file b
   await page.getByTestId("sa-import-file").setInputFiles(bad("sa-bad-2.json", JSON.stringify({ title: "a project file" })));
   await expect(err).toContainText("not a saved answer set");
   await shot(page, "import-error");
-  await axeClean(page);
+  await expectNoAxeViolations(page);
   await noSideScroll(page);
   const broken = { ...parsed, answers: [{ questionId: "x", side: "source", input: { kind: "tbd" } }] };
   await page.getByTestId("sa-import-file").setInputFiles(bad("sa-bad-3.json", JSON.stringify(broken)));

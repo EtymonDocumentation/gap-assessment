@@ -1,11 +1,13 @@
 // Milestone 7.2 part B: streamlined adding. The short add form (4 fields), the step-by-step wizard (remembered choice), the "More
 // details" editor with collapsible groups, collapsed point cards in the interview, catalog steps inserted in process order, and the
 // Type select that can be cleared. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo, openPlanSetup } from "./nav-helper";
+import { goTo, openPlanSetup } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -18,23 +20,11 @@ test.beforeEach(async ({ page }) => {
 
 async function openDemoPlan(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();
   await expect(page.getByTestId("points-table")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 const pointIds = (page: Page) => page.locator('[data-testid^="point-SP-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")!.replace("point-", "")));
@@ -289,20 +279,20 @@ test("no sideways scroll at 390 px for the short form, the wizard and a card in 
   await page.addStyleTag({ content: "* { font-family: Verdana, sans-serif !important; }" });
   await page.getByTestId("add-sample").click();
   await page.getByTestId("add-type").selectOption("mixing_homogeneity");
-  await expectNoHorizontalScroll(page, "short form");
+  await expectNoSidewaysScroll(page, "short form");
   await page.screenshot({ path: join(SHOTS, "m72b-shortform-390.png") });
   await page.getByTestId("add-mode-wizard").click();
   await page.getByTestId("wizard-next").click();
-  await expectNoHorizontalScroll(page, "wizard types");
+  await expectNoSidewaysScroll(page, "wizard types");
   await page.getByTestId("wizard-type-mixing_homogeneity").check();
   await page.getByTestId("wizard-next").click();
   await page.getByTestId("wizard-next").click();
-  await expectNoHorizontalScroll(page, "wizard key fields");
+  await expectNoSidewaysScroll(page, "wizard key fields");
   await page.getByTestId("wizard-next").click();
-  await expectNoHorizontalScroll(page, "wizard review");
+  await expectNoSidewaysScroll(page, "wizard review");
   await page.keyboard.press("Escape");
   await page.getByTestId("tab-interview").click();
   await page.locator('[data-testid^="card-open-"]').first().click();
   await page.getByTestId("point-expand-all").click();
-  await expectNoHorizontalScroll(page, "card in More details");
+  await expectNoSidewaysScroll(page, "card in More details");
 });

@@ -1,11 +1,12 @@
 // The optional PDA TR 44 FMEA load-out on the risk page: chosen by the person, never imposed; the action threshold is theirs and blank by
 // default; rows above it are flagged in words as well as a symbol; "risk accepted?" is an open item until answered; review history;
 // intervention scoring and the severity / confidence hint are hints only. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -15,19 +16,12 @@ test.beforeEach(async ({ page }) => {
 
 async function createBlank(page: Page, title: string) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Risk assessment");
   await page.getByTestId("risk-title-input").fill(title);
   await page.getByTestId("risk-create").click();
   await expect(page.getByTestId("risk-tabs")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
 }
 
 test("TR 44 load-out: threshold blank, flag in words, risk accepted open item, review history, intervention hint", async ({ page }) => {

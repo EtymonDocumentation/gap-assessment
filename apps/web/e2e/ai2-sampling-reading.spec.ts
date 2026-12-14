@@ -7,7 +7,8 @@ import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -17,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openExample(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await expect(page.getByTestId("sampling-upload")).toBeVisible();

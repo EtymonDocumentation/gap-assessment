@@ -1,11 +1,12 @@
 // "Sampling polish": (1) the demo plan has a step for every demo point that belongs to one, so only the three points that belong
 // to no single process step are left in the "Not on the diagram" tray; (2) the Plan details card collapses to a one-line summary
 // like the PPQ batch rows. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo, openPlanSetup } from "./nav-helper";
+import { goTo, openPlanSetup } from "./nav-helper";
+import { expectAccessibleIn } from "./support/a11y";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -15,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 async function loadDemo(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
 }
@@ -26,12 +27,6 @@ async function openDemoPlan(page: Page) {
   // The diagram is on the plan's Diagram tab (the Overview is the short summary).
   await page.getByTestId("tab-diagram").click();
   await expect(page.getByTestId("flow-diagram")).toBeVisible();
-}
-
-async function axeClean(page: Page, selector: string) {
-  const result = await new AxeBuilder({ page }).include(selector).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`).join("\n")).toBe("");
 }
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -133,11 +128,11 @@ test("Plan details card: accessible, no sideways scroll, collapsed and expanded,
     await page.emulateMedia({ colorScheme: scheme });
     await expect(page.getByTestId("plan-details-summary")).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(1);
-    await axeClean(page, 'section[aria-labelledby="sp-details"]');
+    await expectAccessibleIn(page, 'section[aria-labelledby="sp-details"]');
     await card.screenshot({ path: join(SHOTS, `polish-details-collapsed-${phone ? "390" : "desktop"}-${scheme}.png`) });
     await page.getByTestId("plan-details-edit").click();
     expect(await overflow(page)).toBeLessThanOrEqual(1);
-    await axeClean(page, 'section[aria-labelledby="sp-details"]');
+    await expectAccessibleIn(page, 'section[aria-labelledby="sp-details"]');
     await card.screenshot({ path: join(SHOTS, `polish-details-expanded-${phone ? "390" : "desktop"}-${scheme}.png`) });
     await page.getByTestId("plan-details-cancel").click();
   }

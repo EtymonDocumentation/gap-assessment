@@ -1,10 +1,10 @@
 // How each sample is taken, drawn in the PPQ flow figures on the sampling page (both styles, both fictional demos): glyphs, study tag,
 // "N mL to waste", the legend, the same facts in words under the figure, accessible, no sideways page scroll, screenshots.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { goTo, openDemo } from "./nav-helper";
+import { expectNoAxeViolations } from "./support/a11y";
 
 const SHOTS = tmpdir();
 
@@ -21,12 +21,6 @@ async function openPlan(page: Page, demo: "syr" | "arx") {
   // The document figure is on the plan's Diagram tab.
   await page.getByTestId("tab-diagram").click();
   await expect(page.getByTestId("plan-figure")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const report = result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
 }
 
 for (const [demo, tag, only] of [
@@ -55,7 +49,7 @@ for (const [demo, tag, only] of [
       }
       for (const scheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme: scheme });
-        await expectAccessible(page, `${demo} ${style} ${scheme} ${size}`);
+        await expectNoAxeViolations(page, `${demo} ${style} ${scheme} ${size}`);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, `${demo} ${style} ${scheme} ${size}: page scrolls sideways`).toBeLessThanOrEqual(1);
       }

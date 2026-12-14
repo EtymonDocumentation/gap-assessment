@@ -2,13 +2,15 @@
 // sample in the figure and its row in the table, the optional "More details" of a step, holds / time targets / sub-processes, the
 // hour of a sample, the export choice, the Word export with real pictures, accessibility, 390 px and light / dark screenshots.
 // All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
-import { goTo, openDemo, openPlanSetup } from "./nav-helper";
+import { goTo, openPlanSetup } from "./nav-helper";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -18,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openDemoPlan(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();
@@ -35,18 +37,6 @@ async function openDiagramTab(page: Page) {
 async function openOverviewTab(page: Page) {
   await page.getByTestId("tab-overview").click();
   await expect(page.getByTestId("plan-totals")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 test("the demo plan shows a buffer figure first and the main figure, in the time scale style", async ({ page }) => {
@@ -180,7 +170,7 @@ test("accessible and without sideways scrolling, light and dark, with screenshot
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await expectAccessible(page, `${name} ${style} ${scheme}`);
-      await expectNoHorizontalScroll(page, `${name} ${style} ${scheme}`);
+      await expectNoSidewaysScroll(page, `${name} ${style} ${scheme}`);
     }
     await page.emulateMedia({ colorScheme: "light" });
     // The drawing never pushes past the screen: its region sits inside the viewport and scrolls sideways itself when the drawing is wider.
@@ -203,8 +193,8 @@ test("accessible and without sideways scrolling, light and dark, with screenshot
   await openPlanSetup(page);
   await page.getByTestId("figure-data-card").locator("summary").first().click();
   await expectAccessible(page, `${name} details`);
-  await expectNoHorizontalScroll(page, `${name} details`);
+  await expectNoSidewaysScroll(page, `${name} details`);
   await page.getByTestId("step-list").locator("li").first().locator("summary").click();
   await expectAccessible(page, `${name} step details`);
-  await expectNoHorizontalScroll(page, `${name} step details`);
+  await expectNoSidewaysScroll(page, `${name} step details`);
 });

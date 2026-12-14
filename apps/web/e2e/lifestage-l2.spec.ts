@@ -1,13 +1,15 @@
 // Life stage, job L2: the chain after the gap assessment adapts to the project stage. Batch record (PPQ-only items left out of the
 // document but listed, with Include anyway), sampling plan reminders, TRD range wording and the Process view. Nothing is hidden in the app
 // and nothing is deleted. Runs on desktop, tablet and phone; the screenshots go to the temp folder for the reviewer.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, isPhone, openDemo } from "./nav-helper";
+import { goTo, isPhone } from "./nav-helper";
 import { chooseStage, dismissSummary } from "./stage-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const LABEL = {
@@ -20,17 +22,6 @@ const LABEL = {
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function axeClean(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`).join("\n"), label).toBe("");
-}
-
-async function noSideScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
 
 /** Screenshots are taken on the desktop project (and the phone one for the phone shot) so a parallel run does not overwrite them. */
 async function shot(page: Page, name: string, only: "desktop" | "phone" = "desktop") {
@@ -46,7 +37,7 @@ async function choose(page: Page, stage: keyof typeof LABEL) {
 
 async function openRecord(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await goTo(page, "Batch record");
   await page.getByTestId("mbr-list-table").getByRole("link").first().click();
   await expect(page.getByRole("heading", { level: 1, name: /MBR-001/ })).toBeVisible();
@@ -62,8 +53,8 @@ test("batch record: PPQ-only items are left out of the document at Clinical, sta
   const before = Number((await sentence.innerText()).match(/^(\d+)/)![1]);
   await shot(page, "batch-record-clinical-left-out");
   await shot(page, "phone-batch-record", "phone");
-  await noSideScroll(page, "batch record panel");
-  await axeClean(page, "batch record panel at Clinical");
+  await expectNoSidewaysScroll(page, "batch record panel");
+  await expectAccessible(page, "batch record panel at Clinical");
 
   await panel.getByRole("button", { name: /^Include anyway/ }).first().click();
   if (before > 1) await expect(sentence).toContainText(`${before - 1} PPQ-only`);
@@ -80,7 +71,7 @@ test("batch record: PPQ-only items are left out of the document at Clinical, sta
 
 test("sampling plan: a PPQ point gets a reminder at Clinical, is still in the table, and the reminder is gone at PPQ", async ({ page }) => {
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await choose(page, "clinical");
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();
@@ -94,7 +85,7 @@ test("sampling plan: a PPQ point gets a reminder at Clinical, is still in the ta
   await choose(page, "ppq");
   await expect(reminders).toHaveCount(0);
   await shot(page, "sampling-ppq");
-  await noSideScroll(page, "sampling plan");
+  await expectNoSidewaysScroll(page, "sampling plan");
 });
 
 async function showPreview(page: Page) {
@@ -107,7 +98,7 @@ async function showPreview(page: Page) {
 
 test("TRD: the write-up states what the ranges mean at the project stage", async ({ page }) => {
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await goTo(page, "TRD");
   await page.getByRole("region", { name: "TRDs table" }).getByRole("link").first().click();
   // The demo is already at PPQ (its option is off in the dialog, so there is nothing to choose first).
@@ -127,5 +118,5 @@ test("Process view: the study tag follows the project stage", async ({ page }) =
   await page.getByTestId("mbr-tab-view").click();
   await expect(page.getByTestId("pv-page")).toBeVisible();
   await shot(page, "process-view-clinical");
-  await axeClean(page, "process view at Clinical");
+  await expectAccessible(page, "process view at Clinical");
 });

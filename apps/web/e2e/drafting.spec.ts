@@ -1,24 +1,14 @@
 // Milestone 5.4: the "Answering from" bar, Link values, citation locations, and TBD (to be decided) values.
 // Runs on the desktop, tablet and phone projects.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { expectNotice, openDemo } from "./nav-helper";
-
+import { expectNotice } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, loadSeededDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await expectNotice(page);
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
 
 async function newProject(page: Page) {
   await page.goto("./");
@@ -31,18 +21,6 @@ async function newProject(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "What does this assessment cover?" })).toBeVisible();
   await page.getByRole("link", { name: "Continue to the interview" }).click();
   await expect(page.locator("#q-prompt")).toHaveText("Program or product code");
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 /** Opens the bar's form, adds a new document and starts answering from it. */
@@ -65,7 +43,7 @@ test("the Answering from bar cites each saved answer, shows where, and survives 
   await startBar(page, "DEMO-DRAFT-001 (fictional)", { section: "4.2", page: "12" });
   await bar.getByLabel("Title").fill("Source batch record");
   await expectAccessible(page, "answering bar form open");
-  await expectNoHorizontalScroll(page, "answering bar form open");
+  await expectNoSidewaysScroll(page, "answering bar form open");
   await bar.getByRole("button", { name: "Start answering from this document" }).click();
   await expect(bar).toContainText("DEMO-DRAFT-001 (fictional)");
   await expect(bar).toContainText("§4.2 p.12");
@@ -115,7 +93,7 @@ test("Undo takes back the citations the save made and the change log records it"
 
 test("Link values cites many entries to a document once and marks them as already cited", async ({ page }) => {
   test.setTimeout(90_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/sources");
   await page.getByRole("button", { name: /^Link values to DEMO-PPQ-217-01/ }).click();
   const dlg = page.getByRole("dialog", { name: /^Link values to DEMO-PPQ-217-01/ });
@@ -143,7 +121,7 @@ test("Link values cites many entries to a document once and marks them as alread
 
 test("a TBD with a best guess is compared, and every result that uses it says Provisional", async ({ page }) => {
   test.setTimeout(90_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/compare");
   await expect(page.getByRole("heading", { level: 1, name: "Side by side" })).toBeVisible();
   await expect(page.locator("main .tag-provisional").first()).toHaveText("Provisional — based on a TBD value");
@@ -166,7 +144,7 @@ test("the interview records a TBD with a best guess, owner and due date; the Hom
   await page.getByLabel("Due date (optional)").fill("2020-01-15");
   await page.getByLabel("Note (optional)").fill("Waiting for the code from regulatory");
   await expectAccessible(page, "TBD box open");
-  await expectNoHorizontalScroll(page, "TBD box open");
+  await expectNoSidewaysScroll(page, "TBD box open");
   await page.getByRole("button", { name: "Record TBD with these details" }).click();
   await expect(page.locator("#q-prompt")).not.toHaveText("Program or product code");
   await go(page, "#/");
@@ -183,7 +161,7 @@ test("the interview records a TBD with a best guess, owner and due date; the Hom
   await expect(row).toContainText("Overdue");
   await expect(row).toContainText("Waiting for the code from regulatory");
   await expectAccessible(page, "TBD list");
-  await expectNoHorizontalScroll(page, "TBD list");
+  await expectNoSidewaysScroll(page, "TBD list");
   // The link goes back to the question.
   await row.getByRole("link").click();
   await expect(page.locator("#q-prompt")).toHaveText("Program or product code");
@@ -191,13 +169,13 @@ test("the interview records a TBD with a best guess, owner and due date; the Hom
 
 test("the demo's Home card counts its TBD values and the overdue one; Show only TBD narrows the interview", async ({ page }) => {
   test.setTimeout(90_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/");
   const card = page.getByRole("link", { name: /^\d+ open items?, 4 marked TBD$/ });
   await expect(card).toBeVisible();
   await expect(card.locator("xpath=..")).toContainText("(1 overdue)");
   await expectAccessible(page, "home with TBD card");
-  await expectNoHorizontalScroll(page, "home with TBD card");
+  await expectNoSidewaysScroll(page, "home with TBD card");
   await go(page, "#/tbd");
   await expect(page.locator("tbody tr")).toHaveCount(4);
   await expect(page.locator("tbody tr .tag-overdue")).toHaveCount(1);
@@ -213,7 +191,7 @@ test("the demo's Home card counts its TBD values and the overdue one; Show only 
 
 test("a download with TBD values asks first and names the count, in every format; Go back changes nothing; Download anyway records it", async ({ page }) => {
   test.setTimeout(90_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/document");
   for (const name of ["Download gap assessment (Markdown)", "Download gap assessment (HTML)"]) {
     await page.getByRole("button", { name }).click();
@@ -236,18 +214,18 @@ test("a download with TBD values asks first and names the count, in every format
 
 test("the Interview page with the bar is accessible, keyboard operable and does not scroll sideways", async ({ page }) => {
   test.setTimeout(90_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview");
   const bar = page.getByRole("region", { name: "Answering from" });
   await expect(bar).toBeVisible();
   await expectAccessible(page, "interview with the bar");
-  await expectNoHorizontalScroll(page, "interview with the bar");
+  await expectNoSidewaysScroll(page, "interview with the bar");
   await bar.getByRole("button", { name: "Choose a document" }).click();
   await bar.getByLabel("Document", { exact: true }).selectOption({ index: 1 });
   await bar.getByRole("button", { name: "Start answering from this document" }).click();
   await expect(bar).not.toContainText("no document chosen");
   await expectAccessible(page, "interview with a document chosen");
-  await expectNoHorizontalScroll(page, "interview with a document chosen");
+  await expectNoSidewaysScroll(page, "interview with a document chosen");
   // Keyboard: the buttons are reachable and Escape closes the form.
   await bar.getByRole("button", { name: "Change" }).focus();
   await page.keyboard.press("Enter");

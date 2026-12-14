@@ -1,12 +1,14 @@
 // Stage-up S2: the stage dialog (reason required, one version per change, from all four editors), the stage review, the version history,
 // read-only viewing, and the new pages' accessibility. Runs on desktop, tablet and phone; screenshots go to the temp folder.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, isPhone, openDemo, setTheme } from "./nav-helper";
+import { goTo, isPhone, setTheme } from "./nav-helper";
 import { dismissSummary, pickAndSave, STAGE_LABEL, type StageKey } from "./stage-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const chip = (page: Page) => page.getByTestId("stage-chip");
@@ -14,21 +16,6 @@ const chip = (page: Page) => page.getByTestId("stage-chip");
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function axeClean(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`).join("\n"), label).toBe("");
-}
-
-async function noSideScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
 
 /** A screenshot on the desktop (1366) and phone (390) projects only, with a -phone suffix on the phone, so parallel runs do not collide. */
 async function shot(page: Page, name: string) {
@@ -57,7 +44,7 @@ const rows = (page: Page) => page.getByTestId("version-table").locator("tbody tr
 test("the stage dialog: three steps, a reason is required, nothing is written before the last button", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   await go(page, "#/versions");
   const before = await rows(page).count();
 
@@ -70,7 +57,7 @@ test("the stage dialog: three steps, a reason is required, nothing is written be
   await expect(dialog.getByText("Current")).toBeVisible();
   await expect(dialog.getByText("Going back").first()).toBeVisible();
   await shot(page, "dialog-step1");
-  await axeClean(page, "dialog step 1");
+  await expectAccessible(page, "dialog step 1");
   await dialog.getByRole("button", { name: "Next" }).click();
   await expect(dialog.getByRole("alert")).toContainText("Choose one of the four stages");
 
@@ -82,8 +69,8 @@ test("the stage dialog: three steps, a reason is required, nothing is written be
   await dialog.getByRole("button", { name: /^Save v[\d.]+ and change the stage/ }).click();
   await expect(dialog.getByRole("alert")).toContainText("Say why the project stage is changing");
   await shot(page, "dialog-step2");
-  await axeClean(page, "dialog step 2");
-  await noSideScroll(page, "dialog step 2");
+  await expectAccessible(page, "dialog step 2");
+  await expectNoSidewaysScroll(page, "dialog step 2");
   // Nothing was written yet: Cancel leaves the stage and the history as they were.
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(chip(page)).toHaveText("Project stage: PPQ");
@@ -105,7 +92,7 @@ test("the stage dialog: three steps, a reason is required, nothing is written be
 test("all four editors use the same dialog, and a step back is allowed", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
 
   // 1. Header chip, PPQ to Clinical.
   await chip(page).click();
@@ -148,7 +135,7 @@ test("all four editors use the same dialog, and a step back is allowed", async (
 test("stage review: items, ticking, counts in three places, and the finished offer", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   await chip(page).click();
   const summary = await pickAndSave(page, "clinical", "Fictional: review test");
   const start = summary.getByRole("button", { name: /^Start the stage review/ });
@@ -164,8 +151,8 @@ test("stage review: items, ticking, counts in three places, and the finished off
   await expect(page.locator(".review-box:checked")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /tick all|all reviewed|mark all/i })).toHaveCount(0);
   await shot(page, "review");
-  await axeClean(page, "stage review");
-  await noSideScroll(page, "stage review");
+  await expectAccessible(page, "stage review");
+  await expectNoSidewaysScroll(page, "stage review");
 
   // The chip, Open items and the document carry the open count in words.
   await expect(chip(page)).toHaveAttribute("aria-label", new RegExp(`${total} to review`));
@@ -173,7 +160,7 @@ test("stage review: items, ticking, counts in three places, and the finished off
   const block = page.getByTestId("tbd-stage-review");
   await expect(block).toContainText(`${total}`);
   await shot(page, "tbd-block");
-  await axeClean(page, "open items with the stage review block");
+  await expectAccessible(page, "open items with the stage review block");
   await go(page, "#/document");
   await expect(page.locator("main")).toContainText("Stage review:");
 
@@ -201,7 +188,7 @@ test("stage review: items, ticking, counts in three places, and the finished off
 test("version history: save, open read-only, back, remove with a reason", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   await chip(page).click();
   await pickAndSave(page, "clinical", "Fictional: history test");
   await dismissSummary(page);
@@ -214,8 +201,8 @@ test("version history: save, open read-only, back, remove with a reason", async 
   await expect(page.getByRole("heading", { level: 1, name: "Version history" })).toBeVisible();
   await expect(page.getByTestId("working-copy-line")).toContainText("Working copy after");
   await shot(page, "history");
-  await axeClean(page, "version history");
-  await noSideScroll(page, "version history");
+  await expectAccessible(page, "version history");
+  await expectNoSidewaysScroll(page, "version history");
 
   // Save a smaller step.
   await page.getByTestId("save-version-button").first().click();
@@ -232,7 +219,7 @@ test("version history: save, open read-only, back, remove with a reason", async 
   await expect(banner).toContainText("Read-only");
   await expect(banner).toHaveAttribute("role", "status");
   await shot(page, "viewing-banner");
-  await axeClean(page, "viewing banner");
+  await expectAccessible(page, "viewing banner");
   await go(page, "#/scope");
   await expect(page.getByTestId("version-banner")).toBeVisible();
   await expect(chip(page)).toBeDisabled();
@@ -270,7 +257,7 @@ test("version history: save, open read-only, back, remove with a reason", async 
 test("keyboard only: the stage dialog and a review tick, then dark mode on the new pages", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   await chip(page).focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Project stage" });
@@ -296,17 +283,17 @@ test("keyboard only: the stage dialog and a review tick, then dark mode on the n
   for (const hash of ["#/stage-review", "#/versions", "#/tbd"]) {
     await go(page, hash);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await axeClean(page, `dark ${hash}`);
-    await noSideScroll(page, `dark ${hash}`);
+    await expectAccessible(page, `dark ${hash}`);
+    await expectNoSidewaysScroll(page, `dark ${hash}`);
   }
 });
 
 test("before any stage change: the empty review page and the history are plain and clean", async ({ page }) => {
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   await go(page, "#/stage-review");
   await expect(page.getByTestId("review-none")).toBeVisible();
-  await axeClean(page, "empty review");
+  await expectAccessible(page, "empty review");
   await go(page, "#/versions");
   await expect(page.getByTestId("version-table")).toBeVisible();
   // The Compare page belongs to a later step, so there is no Compare button yet.

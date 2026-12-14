@@ -2,11 +2,13 @@
 // excipient assessment shows "Changed in the excipient assessment" with an Update that only the author presses (Keep leaves it); a row or the
 // whole table is removed with a reason; the table prints in the HTML draft with the same words. Fictional data only.
 // Runs at the three widths of the config. Names and counts below are read from the page, not typed, where they can move with the demo.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { goTo, openDemo, setTheme } from "./nav-helper";
+import { goTo, setTheme } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -14,22 +16,10 @@ test.beforeEach(async ({ page }) => {
 
 const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.hash = x), h);
 
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over, `${label}: horizontal overflow`).toBeLessThanOrEqual(1);
-}
-
 /** The ARX-217 demo's batch record, on its Edit tab. */
 async function openRecord(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await goTo(page, "Batch record");
   await page.getByTestId("mbr-list-table").getByRole("link").first().click();
   await expect(page.getByRole("heading", { level: 1, name: /MBR-001/ })).toBeVisible();

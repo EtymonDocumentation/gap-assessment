@@ -1,9 +1,9 @@
 // EOU3 job B: the TRD interview's three non-answer states (Skip, Not applicable, TBD (to be decided)), the one progress line, coming back to the
 // same question in one-at-a-time mode, and the TRD start page with one main route. Fictional data.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { expectAccessible } from "./support/a11y";
 
 const SHOTS = tmpdir();
 const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.hash = x), h);
@@ -31,12 +31,6 @@ async function startInterview(page: Page) {
   await page.getByTestId("start-next").click();
   await page.getByTestId("start-next").click();
   await expect(page.getByTestId("trd-interview")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`).join("\n"), label).toBe("");
 }
 
 test("three states, each with its own word mark, counted apart in one progress line", async ({ page }) => {

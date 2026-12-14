@@ -1,29 +1,14 @@
 // Milestone 5.1: program stage per side and the stage-aware wording. Runs on the desktop, tablet and phone projects.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { expectNotice, openDemo } from "./nav-helper";
+import { expectNotice } from "./nav-helper";
 import { chooseStage } from "./stage-helper";
-
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, loadSeededDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
 
 async function newProject(page: Page) {
   await page.goto("./");
@@ -44,12 +29,6 @@ async function answerChoice(page: Page, side: "source" | "target", option: strin
   await page.getByRole("button", { name: side === "source" ? "Save SU" : "Save RU", exact: true }).click();
 }
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 test("a new project asks the program stage for each side, with no preselected option", async ({ page }) => {
   await newProject(page);
   await go(page, "#/interview?q=site.stage%40source");
@@ -66,7 +45,7 @@ test("a new project asks the program stage for each side, with no preselected op
     }
   }
   await expectAccessible(page, "stage question");
-  await expectNoHorizontalScroll(page, "stage question");
+  await expectNoSidewaysScroll(page, "stage question");
 
   // Unanswered: Compare shows the stage as TBD and the document says so too.
   await go(page, "#/compare");
@@ -77,7 +56,7 @@ test("a new project asks the program stage for each side, with no preselected op
 
 test("a clinical source: stage-aware labels on Compare, Register and the Document", async ({ page }) => {
   test.setTimeout(120_000); // five pages and four axe scans
-  await loadDemo(page);
+  await loadSeededDemo(page);
 
   // SU: clinical. RU stays PPQ.
   await go(page, "#/interview?q=site.stage%40source");
@@ -92,7 +71,7 @@ test("a clinical source: stage-aware labels on Compare, Register and the Documen
   await expect(page.locator(".chip", { hasText: "Outside SU range" }).first()).toBeVisible();
   await expect(page.locator(".chip", { hasText: "validated range" })).toHaveCount(0);
   await expectAccessible(page, "compare, clinical source");
-  await expectNoHorizontalScroll(page, "compare, clinical source");
+  await expectNoSidewaysScroll(page, "compare, clinical source");
 
   await go(page, "#/register");
   await expect(page.getByRole("list", { name: "Count by category" }).getByRole("button", { name: /^Outside SU range\s+\d+$/ })).toBeVisible();
@@ -104,14 +83,14 @@ test("a clinical source: stage-aware labels on Compare, Register and the Documen
   await expect(page.getByRole("heading", { name: /\(validated state\)/ })).toHaveCount(0);
   await expectNotice(page);
   await expectAccessible(page, "document, clinical source");
-  await expectNoHorizontalScroll(page, "document, clinical source");
+  await expectNoSidewaysScroll(page, "document, clinical source");
 
   await go(page, "#/validation");
   await expect(page.getByRole("heading", { level: 3, name: "Stage basis" })).toBeVisible();
   await expect(page.locator("main")).toContainText("no SU PPQ or process validation evidence to leverage");
   await expect(page.locator("main")).toContainText("runs process performance qualification batches");
   await expectAccessible(page, "validation, clinical source");
-  await expectNoHorizontalScroll(page, "validation, clinical source");
+  await expectNoSidewaysScroll(page, "validation, clinical source");
 });
 
 test("both stages answered in a new project show on Home and Compare, and the banner stays", async ({ page }) => {
@@ -130,11 +109,11 @@ test("both stages answered in a new project show on Home and Compare, and the ba
   await expect(card).toContainText("Project stage");
   await expectNotice(page);
   await expectAccessible(page, "home with stages");
-  await expectNoHorizontalScroll(page, "home with stages");
+  await expectNoSidewaysScroll(page, "home with stages");
 });
 
 test("the demo (commercial sending site, PPQ project) keeps the validated wording", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await go(page, "#/compare");
   await expect(page.getByTestId("stage-line")).toContainText("Sending-site stage: Commercial batches (process validated). Project stage: PPQ batches (process performance qualification)");
   await expect(page.locator(".chip", { hasText: "Outside validated range" }).first()).toBeVisible();

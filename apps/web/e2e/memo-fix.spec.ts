@@ -1,12 +1,14 @@
 // Memo template fixes: the department and memo line of a plan party, a library template on the sampling plan and the CMO instructions
 // exports (including the memo From / To / Cc tags), and accessibility of the parties form. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { checkWordKind, goTo, NOTICE_DOCUMENT, openDemo } from "./nav-helper";
+import { checkWordKind, goTo, NOTICE_DOCUMENT } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -14,28 +16,10 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 async function openSamplingPlan(page: Page) {
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();
   await expect(page.getByTestId("points-table")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 async function download(page: Page, testId: string): Promise<{ file: string; bytes: Buffer }> {
@@ -99,7 +83,7 @@ async function addMemoTemplate(page: Page) {
 }
 
 test("the tag reference on the Templates page lists the memo party tags", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await page.evaluate(() => (window.location.hash = "#/templates"));
   // The tag reference is closed until it is asked for.
   await page.getByTestId("tag-reference").locator("summary").click();
@@ -112,7 +96,7 @@ test("the tag reference on the Templates page lists the memo party tags", async 
 
 test("the sampling plan and the CMO instructions can use a library template; the memo lines fill from the parties", async ({ page }) => {
   test.setTimeout(120_000);
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await addMemoTemplate(page);
   await openSamplingPlan(page);
   await page.getByTestId("tab-downloads").click();
@@ -164,7 +148,7 @@ test("the sampling plan and the CMO instructions can use a library template; the
 });
 
 test("a template that has no tags is refused as a tag template; the picker says so in plain words", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await openSamplingPlan(page);
   await page.getByTestId("tab-downloads").click();
   await checkWordKind(page.getByRole("region", { name: "Word document: sampling plan" }), /^Placeholder tags/);
@@ -173,7 +157,7 @@ test("a template that has no tags is refused as a tag template; the picker says 
 });
 
 test("the department and the memo line of a party are saved, optional, and kept after a reload", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await openSamplingPlan(page);
   await page.getByTestId("tab-interview").click();
   const card = page.getByTestId("parties-card");
@@ -217,13 +201,13 @@ for (const scheme of ["light", "dark"] as const) {
   test(`the parties form is accessible with no sideways scroll: ${scheme}`, async ({ page }) => {
     test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme: scheme });
-    await loadDemo(page);
+    await loadSeededDemo(page);
     await openSamplingPlan(page);
     await page.getByTestId("tab-interview").click();
     const card = page.getByTestId("parties-card");
     await expect(card).toBeVisible();
     await expectAccessible(page, `${scheme} parties form`);
-    await expectNoHorizontalScroll(page, `${scheme} parties form`);
+    await expectNoSidewaysScroll(page, `${scheme} parties form`);
     await card.scrollIntoViewIfNeeded();
     await card.screenshot({ path: join(SHOTS, `memofix-parties-${test.info().project.name}-${scheme}.png`) });
   });
@@ -233,7 +217,7 @@ for (const scheme of ["light", "dark"] as const) {
   test(`the two Word panels of the sampling plan are accessible with no sideways scroll: ${scheme}`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: scheme });
-    await loadDemo(page);
+    await loadSeededDemo(page);
     await addMemoTemplate(page);
     await openSamplingPlan(page);
     await page.getByTestId("tab-downloads").click();
@@ -241,7 +225,7 @@ for (const scheme of ["light", "dark"] as const) {
     await checkWordKind(panel, /^Placeholder tags/);
     await expect(panel.getByRole("combobox")).toBeVisible();
     await expectAccessible(page, `${scheme} sampling Word panel`);
-    await expectNoHorizontalScroll(page, `${scheme} sampling Word panel`);
+    await expectNoSidewaysScroll(page, `${scheme} sampling Word panel`);
     await panel.scrollIntoViewIfNeeded();
     await panel.screenshot({ path: join(SHOTS, `memofix-wordpanel-${test.info().project.name}-${scheme}.png`) });
   });

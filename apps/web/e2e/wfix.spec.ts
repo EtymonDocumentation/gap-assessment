@@ -1,11 +1,12 @@
 // Walk-through fixes (2026-11): sampling "Open" brings the card into view, removing a point asks first, the Plan details labels wrap
 // normally on a phone, the risk demo has bands, a TRD override keeps the project value's unit, and the TRD "Product and site" note
 // only says "project" when the TRD is made from a project. Screenshots go to the temp folder as wfix-*.png. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openAbout, openDemo, openPlanSetup } from "./nav-helper";
+import { goTo, openAbout, openPlanSetup } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { loadSeededDemo } from "./support/demo";
 
 const shot = (page: Page, name: string) => page.screenshot({ path: join(tmpdir(), `wfix-${name}.png`) });
 
@@ -13,27 +14,14 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page, which: "arx" | "syr" = "arx") {
-  await page.goto("./");
-  await openDemo(page, which, "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 /** The syringe demo has the longer plan (SP-018 is well below the top of the points table). */
 async function openDemoPlan(page: Page, which: "arx" | "syr" = "syr") {
-  await loadDemo(page, which);
+  await loadSeededDemo(page, which);
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();
   // The diagram and the points table are on the plan's Diagram tab (the Overview is the short summary).
   await page.getByTestId("tab-diagram").click();
   await expect(page.getByTestId("flow-diagram")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
 }
 
 async function inViewport(page: Page, testId: string): Promise<boolean> {
@@ -89,7 +77,7 @@ test("sampling: the Plan details labels wrap like normal text at 390 px", async 
 });
 
 test("risk: the demo method has bands, so no demo item says (no band)", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "Risk assessment");
   await page.getByTestId("risk-list").getByRole("link").first().click();
   await page.getByTestId("risk-tab-items").click();
@@ -99,7 +87,7 @@ test("risk: the demo method has bands, so no demo item says (no band)", async ({
 });
 
 test("TRD: a bare number typed over a project value with a unit keeps that unit", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "TRD");
   await openAbout(page);
   await page.getByTestId("trd-title-input").fill("Override unit (fictional)");
@@ -135,7 +123,7 @@ test("TRD: a bare number typed over a project value with a unit keeps that unit"
 });
 
 test("TRD: a blank TRD does not say its Product and site values come from the project", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "TRD");
   await openAbout(page);
   await page.getByTestId("trd-title-input").fill("Blank (fictional)");

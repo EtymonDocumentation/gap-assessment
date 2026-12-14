@@ -2,9 +2,10 @@
 // assessment page with its five numbered tabs, the Questions tab (the shared interview card), the specifications comparison, the excipient's own
 // page with markers and the regulatory sentence, one open-items count that every page agrees on, deleting with a logged reason, and the phone
 // layout (no sideways scroll, axe clean, light and dark). Fictional data only. The spec runs at the three widths of the config.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { goTo, setTheme } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScrollStrict } from "./support/layout";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -31,18 +32,6 @@ async function withExcipient(page: Page, name = "Excipient A (fictional)") {
   await page.getByTestId("ex-add-name").fill(name);
   await page.getByTestId("ex-add-btn").click();
   await expect(page.getByTestId("ex-lines-table")).toContainText(name);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over, label).toBeLessThanOrEqual(0);
 }
 
 /** Answers the open text question of a fact on the excipient's own page with the shared card. */
@@ -208,7 +197,7 @@ for (const theme of ["Light", "Dark"] as const) {
     await setTheme(page, theme);
     await hash(page, "#/excipient");
     await expect(page.getByTestId("ex-list")).toBeVisible();
-    await expectNoSidewaysScroll(page, "list, empty");
+    await expectNoSidewaysScrollStrict(page, "list, empty");
     await expectAccessible(page, `list, empty, ${theme}`);
     await page.getByTestId("ex-start-blank").click();
     await page.getByTestId("ex-add-name").fill("Excipient A (fictional)");
@@ -216,24 +205,24 @@ for (const theme of ["Light", "Dark"] as const) {
     await expect(page.getByTestId("ex-lines-table")).toBeVisible();
     for (const tab of ["excipients", "questions", "specs", "open", "document"]) {
       await page.getByTestId(`ex-tab-${tab}`).click();
-      await expectNoSidewaysScroll(page, `tab ${tab}`);
+      await expectNoSidewaysScrollStrict(page, `tab ${tab}`);
       await expectAccessible(page, `tab ${tab}, ${theme}`);
     }
     await page.getByTestId("ex-tab-specs").click();
     await page.getByTestId("ex-spec-new").fill("Assay (fictional)");
     await page.getByTestId("ex-spec-add").click();
-    await expectNoSidewaysScroll(page, "specs with a row");
+    await expectNoSidewaysScrollStrict(page, "specs with a row");
     await expectAccessible(page, `specs with a row, ${theme}`);
     await page.getByTestId("ex-tab-questions").click();
     await page.getByTestId("iv-one").check();
-    await expectNoSidewaysScroll(page, "one at a time");
+    await expectNoSidewaysScrollStrict(page, "one at a time");
     await expectAccessible(page, `one at a time, ${theme}`);
     await hash(page, "#/excipient?excipient=EXA-001&line=EXL-001");
     await expect(page.getByTestId("ex-line-page")).toBeVisible();
-    await expectNoSidewaysScroll(page, "excipient page");
+    await expectNoSidewaysScrollStrict(page, "excipient page");
     await expectAccessible(page, `excipient page, ${theme}`);
     await page.getByTestId("ex-edit-EXL-001/fact:supplier.sending").click();
-    await expectNoSidewaysScroll(page, "excipient page with a card");
+    await expectNoSidewaysScrollStrict(page, "excipient page with a card");
     await expectAccessible(page, `excipient page with a card, ${theme}`);
   });
 }

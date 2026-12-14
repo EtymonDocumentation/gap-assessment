@@ -1,40 +1,19 @@
 // Milestone 5.5: process coverage (new sections in process order), the labelling location per side and tailoring a
 // section with a required reason. Runs on the desktop, tablet and phone projects. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expectNotice, openDemo, openInterviewMore } from "./nav-helper";
+import { openInterviewMore } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await expectNotice(page);
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
 
 /** Opens the section summary (the review page of one section). The phone layout has no always-open side list, so the link is used. */
 async function openSummary(page: Page, section: string) {
@@ -53,7 +32,7 @@ async function shot(page: Page, name: string, testInfo: { project: { name: strin
 }
 
 test("the new sections appear in process order, with bulk packaging between visual inspection and labelling", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?summary=uo.bulk_packaging");
   await expect(page.locator("#sum-h")).toHaveText("Section summary: Bulk packaging");
   await openInterviewMore(page);
@@ -66,16 +45,16 @@ test("the new sections appear in process order, with bulk packaging between visu
   expect(at("Labelling and packaging")).toBe(at("Bulk packaging") + 1);
   expect(at("Storage and shipping from the fill site")).toBe(at("Labelling and packaging") + 1);
   await expectAccessible(page, "bulk packaging summary");
-  await expectNoHorizontalScroll(page, "bulk packaging summary");
+  await expectNoSidewaysScroll(page, "bulk packaging summary");
 });
 
 test("the bulk packaging card shows its questions and no transport questions", async ({ page }, testInfo) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=bp.container%40source");
   await expect(page.locator("#q-prompt")).toHaveText("Bulk container type");
   await expect(page.locator(".q-meta")).toContainText("Bulk packaging");
   await expectAccessible(page, "bulk packaging card");
-  await expectNoHorizontalScroll(page, "bulk packaging card");
+  await expectNoSidewaysScroll(page, "bulk packaging card");
   await shot(page, "bulk-packaging-card", testInfo);
   await openSummary(page, "uo.bulk_packaging");
   const rows = await page.locator("table.data tbody th").allTextContents();
@@ -83,7 +62,7 @@ test("the bulk packaging card shows its questions and no transport questions", a
 });
 
 test("labelling at another site hides the labelling section for that side and the scope says where", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?summary=uo.labeling_packaging");
   const before = await page.locator("table.data tbody tr").count();
   expect(before).toBeGreaterThan(0);
@@ -103,7 +82,7 @@ test("labelling at another site hides the labelling section for that side and th
 test("tailoring: a topic can be left out with an optional reason, and it is listed in the document scope", async ({ page }, testInfo) => {
   // A long flow (dialog, document, dialog again) that runs slower when the whole suite shares the machine.
   test.setTimeout(120_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await openSummary(page, "uo.bulk_packaging");
   await page.getByTestId("tailor-open").click();
   const dialog = page.getByRole("dialog", { name: "Tailor Bulk packaging" });
@@ -128,7 +107,7 @@ test("tailoring: a topic can be left out with an optional reason, and it is list
   await expect(page.getByText("Scope exclusions").first()).toBeVisible();
   await expect(page.getByText("Bulk is packed and labelled in one shift (fictional)").first()).toBeVisible();
   await expectAccessible(page, "document scope with exclusion");
-  await expectNoHorizontalScroll(page, "document scope with exclusion");
+  await expectNoSidewaysScroll(page, "document scope with exclusion");
   await page.getByText("Scope exclusions").first().scrollIntoViewIfNeeded();
   await shot(page, "document-scope-exclusions", testInfo);
   // Switching it back on restores the questions and the values.

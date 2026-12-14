@@ -5,7 +5,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, isPhone, openDemo } from "./nav-helper";
+import { goTo, isPhone } from "./nav-helper";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -34,7 +35,7 @@ test("on a phone the first screen shows the page title and the first action", as
 
 test("the document cards list the risk assessment after the gap assessment, and the TRD card opens the TRD once one exists", async ({ page }) => {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await page.goto("./#/");
   // The cards follow the chain order: the risk assessment sits beside the chain, straight after the gap assessment.
@@ -93,7 +94,7 @@ test("a 'to be decided' answer counts as open: the count says so and the step is
 
 test("the sticky banner never covers a button: axe target-size at several scroll positions", async ({ page }) => {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await page.goto("./#/");
   for (const y of [0, 12, 30, 60]) {

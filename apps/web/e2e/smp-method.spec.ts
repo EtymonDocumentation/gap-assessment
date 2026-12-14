@@ -1,10 +1,12 @@
 // How each sample is taken: the optional method section of a sampling point, the plan switch and the reminder list. Nothing is preselected,
 // reminders never block saving, and the section works at phone width. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo, openPlanSetup } from "./nav-helper";
+import { goTo, openPlanSetup } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -14,22 +16,11 @@ test.beforeEach(async ({ page }) => {
 
 async function openDemoPlan(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();
   await expect(page.getByTestId("points-table")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n"), label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 test("a point's method section starts with nothing chosen and its answers show as reminders", async ({ page }) => {
@@ -57,7 +48,7 @@ test("a point's method section starts with nothing chosen and its answers show a
   await page.getByTestId("method-flush-discard").fill("the waste container (fictional)");
   await expect(page.getByTestId("method-reminder-list")).not.toContainText("commercial assembly");
   await expectAccessible(page, `${name} method section`);
-  await expectNoHorizontalScroll(page, `${name} method section`);
+  await expectNoSidewaysScroll(page, `${name} method section`);
   await page.screenshot({ path: join(SHOTS, `smp-method-editor-${name}.png`) });
   await page.getByTestId("point-save").click();
   // Saved, and reminders are listed at plan level (apart from the open items). Open shows a point's editor in the Interview tab;

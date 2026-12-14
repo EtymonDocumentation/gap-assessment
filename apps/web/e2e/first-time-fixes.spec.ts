@@ -2,25 +2,15 @@
 // counts (rows 12, 13), the empty "Save and continue" (row 11), "Saved as TBD" on a paired question (row 24), the spelled-out abbreviations
 // (row 19), the TRD start button (row 3), the Library hint lines and the Builder and Sources intros (rows 9, 32), the phone Menu panel
 // (row 31), and in the browser-only copy Rename, Import and the About and privacy page (rows 17, 18, audit 7). All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { isPhone, openAbout, openDemo } from "./nav-helper";
+import { expectAccessibleBothSchemes } from "./support/a11y";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
   await page.goto("./");
 });
-
-async function axeClean(page: Page, label: string) {
-  for (const scheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
-    const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-    const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(serious.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("\n"), `${label} (${scheme})`).toBe("");
-  }
-  await page.emulateMedia({ colorScheme: "light" });
-}
 
 const go = (page: Page, hash: string) => page.evaluate((h) => (window.location.hash = h), hash);
 
@@ -48,7 +38,7 @@ test("Gap register: each category chip says what it means, and the count says ho
   await expect(page.getByRole("button", { name: `Export CSV (${rows + hidden} rows)` })).toBeVisible();
   await page.getByLabel("Show equivalent").uncheck();
   await expect(count).toHaveText(shown);
-  await axeClean(page, "gap register");
+  await expectAccessibleBothSchemes(page, "gap register");
 });
 
 test("Save and continue with nothing chosen says so beside the button instead of doing nothing", async ({ page }) => {
@@ -63,7 +53,7 @@ test("Save and continue with nothing chosen says so beside the button instead of
   await expect(page.getByRole("alert").filter({ hasText: "Choose an answer first" })).toHaveText("Choose an answer first, or choose TBD if it is not known yet.");
   // Nothing was saved and the person is still on the same question.
   await expect(page.locator("#q-prompt")).toHaveText("Program or product code");
-  await axeClean(page, "interview with the empty-save message");
+  await expectAccessibleBothSchemes(page, "interview with the empty-save message");
 });
 
 test("TBD on one side of a pair says 'Saved as TBD' on that side at once, and the card stays on the question", async ({ page }) => {
@@ -81,7 +71,7 @@ test("TBD on one side of a pair says 'Saved as TBD' on that side at once, and th
   await expect(side("target").locator(".side-answered")).toHaveText("Saved as TBD");
   await expect(side("source").locator(".side-answered")).toHaveCount(0);
   await expect(page.locator("#q-prompt")).toHaveText("Filling pump operating principle");
-  await axeClean(page, "interview with a saved-as-TBD tag");
+  await expectAccessibleBothSchemes(page, "interview with a saved-as-TBD tag");
 });
 
 test("abbreviations are spelled out where a page first uses them", async ({ page }) => {
@@ -223,5 +213,5 @@ test("browser-only copy: Rename on the open project, Import says what it made, a
   await expect(about).toContainText("What you enter does not leave this browser.");
   await expect(about).toContainText("There is no account to ask for");
   expect(await context.cookies(), "the browser-only copy sets no cookie").toEqual([]);
-  await axeClean(page, "about page, browser-only copy");
+  await expectAccessibleBothSchemes(page, "about page, browser-only copy");
 });

@@ -1,9 +1,11 @@
 // The Cascade look (website redesign): the product name and mark, the notice strip, the header (menus, open project, theme menu, phone
 // Menu button), the self-hosted font, and the layout limits (one header row, no sideways scroll at 390, 360 and 320 px). Runs at the desktop,
 // tablet and phone widths. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { expectNotice, isPhone, NOTICE_FOOTER, openDemo, PRODUCT_NAME, PRODUCT_SUBTITLE, setTheme, STORAGE_PHRASE_BROWSER } from "./nav-helper";
+import { expectNotice, isPhone, NOTICE_FOOTER, PRODUCT_NAME, PRODUCT_SUBTITLE, setTheme, STORAGE_PHRASE_BROWSER } from "./nav-helper";
+import { expectNoAxeViolations } from "./support/a11y";
+import { expectNoSidewaysScrollInner } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -13,18 +15,8 @@ const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.ha
 
 async function openSyringe(page: Page) {
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await expect(page.getByTestId("home-chain")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(over, `${label}: page scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
 }
 
 const menuButton = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Menu" });
@@ -195,17 +187,17 @@ test("the header, the theme menu and the phone Menu panel pass axe in the light 
   await expect(page.locator("main h1").first()).toBeVisible();
   for (const theme of ["Light", "Dark"] as const) {
     await setTheme(page, theme);
-    await expectAccessible(page, `${theme}: header and chain strip`);
+    await expectNoAxeViolations(page, `${theme}: header and chain strip`);
     await page.getByRole("button", { name: /^Colour theme/ }).click();
-    await expectAccessible(page, `${theme}: theme menu open`);
+    await expectNoAxeViolations(page, `${theme}: theme menu open`);
     await page.keyboard.press("Escape");
     if (isPhone(page)) {
       await menuButton(page).click();
-      await expectAccessible(page, `${theme}: Menu panel open`);
+      await expectNoAxeViolations(page, `${theme}: Menu panel open`);
       await page.keyboard.press("Escape");
     } else {
       await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Documents/ }).click();
-      await expectAccessible(page, `${theme}: Documents menu open`);
+      await expectNoAxeViolations(page, `${theme}: Documents menu open`);
       await page.keyboard.press("Escape");
     }
   }
@@ -240,13 +232,13 @@ test("no sideways scroll at 390, 360 and 320 px, and the header stays one row", 
     for (const h of ["#/", "#/trd?trd=TRD-001", "#/sampling", "#/mbr/view?mbr=MBR-001", "#/register", "#/risk"]) {
       await hash(page, h);
       await expect(page.locator("main h1").first()).toBeVisible();
-      await expectNoSidewaysScroll(page, `${h} at ${width} px`);
+      await expectNoSidewaysScrollInner(page, `${h} at ${width} px`);
       const bar = (await page.locator("header.app-header").boundingBox())!;
       expect(bar.height, `${h} at ${width} px: the header bar is one row`).toBeLessThanOrEqual(53);
     }
     // The open Menu panel and the open theme menu stay inside the screen.
     await menuButton(page).click();
-    await expectNoSidewaysScroll(page, `Menu panel at ${width} px`);
+    await expectNoSidewaysScrollInner(page, `Menu panel at ${width} px`);
     const panel = (await page.locator(".nav-menu-panel").boundingBox())!;
     expect(panel.x).toBeGreaterThanOrEqual(0);
     expect(panel.x + panel.width).toBeLessThanOrEqual(width);

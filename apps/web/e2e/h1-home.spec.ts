@@ -1,27 +1,18 @@
 // Job H1: Home is Cascade's start page (welcome, Start, one card per document), the gap assessment has its own page, a project page with no
 // project open says which page it is and offers the ways to open one, and the page column is centred on a wide screen. Runs on the desktop,
 // tablet and phone projects. All data are fictional. (The projects side column needs server storage: see e2e-server/h1-projects.spec.ts.)
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEMO_NAMES, goTo, isPhone, openDemo, openMoreWays, setTheme } from "./nav-helper";
+import { expectNoAxeViolations } from "./support/a11y";
+import { expectNoSidewaysScrollInner } from "./support/layout";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
 const shot = (page: Page, name: string) => page.screenshot({ path: join(tmpdir(), `h1-${name}-${test.info().project.name}.png`), fullPage: true });
-
-async function expectAccessible(page: Page, label: string) {
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`), label).toEqual([]);
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(over, `${label}: page scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
-}
 
 test("a project page with no project open names the page and offers the ways to open a project; the demo lands on that page", async ({ page }) => {
   await page.goto("./");
@@ -51,10 +42,10 @@ test("a project page with no project open names the page and offers the ways to 
     await expect(page.getByTestId("home-chain")).toHaveCount(0);
     if (menuName === "Sources") {
       await shot(page, "no-project-box");
-      await expectAccessible(page, "no-project box, light");
+      await expectNoAxeViolations(page, "no-project box, light");
       await page.emulateMedia({ colorScheme: "dark" });
-      await expectAccessible(page, "no-project box, dark");
-      await expectNoSidewaysScroll(page, "no-project box");
+      await expectNoAxeViolations(page, "no-project box, dark");
+      await expectNoSidewaysScrollInner(page, "no-project box");
       await shot(page, "no-project-box-dark");
       await page.emulateMedia({ colorScheme: "light" });
     }
@@ -118,11 +109,11 @@ test("Home is the Cascade start page: welcome, the three start choices and one c
   await expect(page.getByTestId("home-chain")).toHaveCount(0);
   await expect(page.getByTestId("make-gap").getByRole("button", { name: "Start a new project" })).toBeVisible();
   await expect(page.locator('[data-testid^="doc-card-"]')).toHaveCount(0);
-  await expectNoSidewaysScroll(page, "home, no project");
+  await expectNoSidewaysScrollInner(page, "home, no project");
   await shot(page, "home-light");
-  await expectAccessible(page, "home, light");
+  await expectNoAxeViolations(page, "home, light");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expectAccessible(page, "home, dark");
+  await expectNoAxeViolations(page, "home, dark");
   await shot(page, "home-dark");
   await page.emulateMedia({ colorScheme: "light" });
 });
@@ -156,8 +147,8 @@ test("with a project open the cards show its state and their buttons go to each 
   await expect(page.getByTestId("start-else").getByRole("button", { name: "Start a new project" })).toBeVisible();
   await expect(page.getByTestId("chain-view")).toHaveAttribute("href", /#\/mbr\/view\?mbr=/);
   await expect(page.getByTestId("open-project")).toBeVisible();
-  await expectNoSidewaysScroll(page, "home, demo open");
-  await expectAccessible(page, "home, demo open");
+  await expectNoSidewaysScrollInner(page, "home, demo open");
+  await expectNoAxeViolations(page, "home, demo open");
   await shot(page, "home-demo");
   await page.getByTestId("doc-card-open-gap").click();
   await expect(page.getByRole("heading", { level: 1, name: "Gap assessment for technology transfer" })).toBeVisible();
@@ -175,11 +166,11 @@ test("the gap assessment has its own page with the hero, the intro and the Getti
   await expect(list.getByRole("link", { name: "Create a project" })).toHaveAttribute("href", "#/");
   await expect(list.getByRole("link", { name: "Choose the scope" })).toHaveCount(0);
   await expect(page.getByTestId("gap-start")).toHaveAttribute("href", "#/");
-  await expectNoSidewaysScroll(page, "gap page, no project");
+  await expectNoSidewaysScrollInner(page, "gap page, no project");
   await shot(page, "gap-page");
-  await expectAccessible(page, "gap page, light");
+  await expectNoAxeViolations(page, "gap page, light");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expectAccessible(page, "gap page, dark");
+  await expectNoAxeViolations(page, "gap page, dark");
   await shot(page, "gap-page-dark");
   await page.emulateMedia({ colorScheme: "light" });
   // The menu has an entry for it, first in the gap assessment's list, and it opens this page.

@@ -3,14 +3,16 @@
 // tips and the glossary name the feature, version compare shows a changed template choice and a changed match in one plain line each, and the
 // leftovers are closed (no Back/Next bar on the start steps, a one-paragraph step 2, the missing-template notice, the group name, the omit line).
 // Desktop, tablet and phone, axe on every changed screen, no sideways scroll. Fictional data only.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isPhone, openDemo } from "./nav-helper";
+import { isPhone } from "./nav-helper";
 import { mkdir, writeFile } from "node:fs/promises";
 import PizZip from "pizzip";
 import { buildTemplate, downloadWord, HEADINGS } from "./word-template-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -18,17 +20,6 @@ test.beforeEach(async ({ page }) => {
 
 /** First screen only (a long page is unreadable when it is shrunk to fit). The desktop (1366) and phone (390) ones are the ones to look at. */
 const shot = (page: Page, name: string) => page.screenshot({ path: join(tmpdir(), `m15-job4-${name}-${test.info().project.name}.png`) });
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over, `${label}: the page scrolls sideways by ${over}px`).toBeLessThanOrEqual(1);
-}
 
 const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.hash = x), h);
 const SAMPLE = "Harbourlight SOP (fictional)";
@@ -339,7 +330,7 @@ test("the Document tab says which headings an unticked section leaves empty, wit
   test.setTimeout(300_000);
   // The demonstration project has process steps, so the "Process overview" section holds content that a heading can depend on.
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await addSampleFromLibrary(page);
   await startWithSample(page);
   await matchAndContinue(page);

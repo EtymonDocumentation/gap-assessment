@@ -1,10 +1,11 @@
 // PPQ batch rows on the sampling plan page: a row opens in edit when it is just added, collapses to a read-only
 // summary after Save, and comes back with Edit. Keyboard focus must follow. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { expectAccessibleIn } from "./support/a11y";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -14,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 
 async function newPlanWithBatch(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-title-input").fill("Batch rows plan (fictional)");
@@ -22,12 +23,6 @@ async function newPlanWithBatch(page: Page) {
   await page.getByTestId("batch-label-input").fill("PPQ batch 1");
   await page.getByTestId("batch-add").click();
   await expect(page.getByText("PPQ batches (1)")).toBeVisible();
-}
-
-async function axeClean(page: Page, selector: string) {
-  const result = await new AxeBuilder({ page }).include(selector).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`).join("\n")).toBe("");
 }
 
 test("a batch opens in edit when added, collapses to a summary on save, and Edit / Cancel keep keyboard focus", async ({ page }) => {
@@ -97,12 +92,12 @@ test("the batch card is accessible and does not scroll sideways, in summary and 
   await expect(page.getByTestId("batch-lot-text-B-001")).toBeVisible();
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await overflow()).toBeLessThanOrEqual(1);
-  await axeClean(page, 'section[aria-labelledby="sp-batches"]');
+  await expectAccessibleIn(page, 'section[aria-labelledby="sp-batches"]');
   if (info.project.name === "desktop") await card.screenshot({ path: join(SHOTS, "batches-summary-1280.png") });
 
   await page.getByRole("button", { name: "Edit batch B-001" }).click();
   expect(await overflow()).toBeLessThanOrEqual(1);
-  await axeClean(page, 'section[aria-labelledby="sp-batches"]');
+  await expectAccessibleIn(page, 'section[aria-labelledby="sp-batches"]');
   if (info.project.name === "desktop") await card.screenshot({ path: join(SHOTS, "batches-edit-1280.png") });
 });
 
@@ -116,7 +111,7 @@ test("390 px phone and dark mode: summary fits and is accessible", async ({ page
   await page.getByTestId("batch-save-B-001").click();
   await expect(page.getByTestId("batch-lot-text-B-001")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-  await axeClean(page, 'section[aria-labelledby="sp-batches"]');
+  await expectAccessibleIn(page, 'section[aria-labelledby="sp-batches"]');
   await page.locator('section[aria-labelledby="sp-batches"]').screenshot({ path: join(SHOTS, "batches-summary-dark.png") });
   await page.emulateMedia({ colorScheme: "light" });
   await page.locator('section[aria-labelledby="sp-batches"]').screenshot({ path: join(SHOTS, "batches-summary-390.png") });

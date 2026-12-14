@@ -4,21 +4,12 @@
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import PizZip from "pizzip";
-import { openDemo } from "./nav-helper";
+
+import { go, loadSeededDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
 
 async function downloadBytes(page: Page, click: () => Promise<void>): Promise<Buffer> {
   const [dl] = (await Promise.all([page.waitForEvent("download"), click()])) as [Download, void];
@@ -41,7 +32,7 @@ async function openPanel(page: import("@playwright/test").Page) {
 
 test("unticking Risk ranking changes the HTML and the Word download, and ticking it again brings it back", async ({ page }) => {
   test.setTimeout(90_000);
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await go(page, "#/document");
   await expect(page.getByRole("heading", { level: 1, name: "Document" })).toBeVisible();
 

@@ -1,13 +1,16 @@
 // Milestone 7: the PPQ sampling plan. Create a plan, add suggested and manual points, see each method's working, keep company
 // tables, check the report-only rule, download Word and HTML, and check the pages are accessible at three widths.
 // All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Download, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { expectNotice, goTo, NOTICE_DOCUMENT, openAbout, openDemo } from "./nav-helper";
+import { expectNotice, goTo, NOTICE_DOCUMENT, openAbout } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { downloadFromTab } from "./support/files";
+import { loadSeededDemo } from "./support/demo";
 
 const TITLE = "PPQ sampling plan — draft";
 const SHOTS = tmpdir();
@@ -16,15 +19,9 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 /** Through the navigation, so the "Sampling plan" link is part of what is tested. On a phone it sits behind the menu button. */
 async function openSampling(page: Page) {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "Sampling plan");
   await expect(page.getByRole("heading", { level: 1, name: "Sampling plan" })).toBeVisible();
 }
@@ -48,30 +45,6 @@ async function addSample(page: Page, o: { type: string; what: string; step?: str
 async function expandAll(page: Page) {
   const b = page.getByTestId("point-expand-all");
   if ((await b.getAttribute("aria-pressed")) !== "true") await b.click();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
-async function download(page: Page, testId: string): Promise<{ file: string; bytes: Buffer }> {
-  const [dl] = (await Promise.all([
-    page.waitForEvent("download"),
-    (async () => {
-      await page.getByTestId("tab-downloads").click();
-      await page.getByTestId(testId).click();
-      await page.getByRole("button", { name: "Download anyway" }).click();
-    })(),
-  ])) as [Download, void];
-  return { file: dl.suggestedFilename(), bytes: await readFile(await dl.path()) };
 }
 
 const wordXml = (bytes: Buffer) => new PizZip(bytes).file("word/document.xml")!.asText();
@@ -230,7 +203,7 @@ test("Word and HTML downloads carry the banner, the headings, the working and th
   await expect(preview).toContainText("Draft sampling plan generated from project");
   await expect(preview).toContainText("Not approved.");
 
-  const word = await download(page, "sampling-download-word");
+  const word = await downloadFromTab(page, "sampling-download-word");
   expect(word.file).toMatch(/^sampling-plan-.*\.docx$/);
   const headings = wordHeadings(word.bytes).join(" | ");
   for (const h of ["Purpose and scope", "PPQ batches", "Statistical bases used", "Agency requests and commitments", "Sample totals per batch", "Open items", "Versions"]) {
@@ -241,7 +214,7 @@ test("Word and HTML downloads carry the banner, the headings, the working and th
   expect(text).toMatch(/Report only/);
   expect(text).not.toMatch(/coming later/i);
 
-  const html = await download(page, "sampling-download-html");
+  const html = await downloadFromTab(page, "sampling-download-html");
   expect(html.file).toMatch(/^sampling-plan-.*\.html$/);
   const htmlText = html.bytes.toString("utf8");
   expect(htmlText).toContain(NOTICE_DOCUMENT);
@@ -270,7 +243,7 @@ for (const name of ["layout"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await openDemoPlan(page);
       await expectAccessible(page, `${name}/${scheme} plan editor`);
-      await expectNoHorizontalScroll(page, `${name}/${scheme} plan editor`);
+      await expectNoSidewaysScroll(page, `${name}/${scheme} plan editor`);
       await page.screenshot({ path: join(SHOTS, `m7-plan-${test.info().project.name}-${scheme}.png`), fullPage: true });
 
       await page.getByTestId("edit-SP-003").click();
@@ -284,13 +257,13 @@ for (const name of ["layout"] as const) {
       await page.getByTestId("sampling-preview-toggle").click();
       await expect(page.getByTestId("sampling-preview")).toBeVisible();
       await expectAccessible(page, `${name}/${scheme} preview`);
-      await expectNoHorizontalScroll(page, `${name}/${scheme} preview`);
+      await expectNoSidewaysScroll(page, `${name}/${scheme} preview`);
       await page.screenshot({ path: join(SHOTS, `m7-preview-${test.info().project.name}-${scheme}.png`), fullPage: true });
 
       await page.evaluate(() => (window.location.hash = "#/sampling/tables"));
       await expect(page.getByTestId("tables-list")).toBeVisible();
       await expectAccessible(page, `${name}/${scheme} tables`);
-      await expectNoHorizontalScroll(page, `${name}/${scheme} tables`);
+      await expectNoSidewaysScroll(page, `${name}/${scheme} tables`);
       await page.screenshot({ path: join(SHOTS, `m7-tables-${test.info().project.name}-${scheme}.png`), fullPage: true });
     });
   }

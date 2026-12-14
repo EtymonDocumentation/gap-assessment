@@ -4,14 +4,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const BEFORE = process.env.POINTSTABLE_SHOT_PREFIX; // set only to take the "before" numbers and picture, with no checks
 
 async function openDemoPlan(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();

@@ -1,8 +1,9 @@
 // The Guidance library: opens without a project, searches and filters, links to official sites, accessibility and the
 // phone layout. Runs on the desktop, tablet and phone projects.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNotice } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
 
 async function open(page: Page) {
   await page.goto("./#/guidance");
@@ -17,18 +18,6 @@ const entries = (page: Page) => page.locator("main li.guide-item");
 async function shownCount(page: Page): Promise<number> {
   const text = (await page.getByRole("status").filter({ hasText: /shown$/ }).textContent()) ?? "";
   return Number(/^(\d+) of \d+ shown/.exec(text.trim())?.[1]);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 test("opens without a project, with the note, the last-checked date and every item", async ({ page }) => {
@@ -108,7 +97,7 @@ test("accessible in light and dark, with no sideways page scroll", async ({ page
     await page.emulateMedia({ colorScheme: scheme });
     await open(page);
     await expectAccessible(page, `guidance ${scheme}`);
-    await expectNoHorizontalScroll(page, `guidance ${scheme}`);
+    await expectNoSidewaysScroll(page, `guidance ${scheme}`);
     await page.getByRole("searchbox", { name: "Search" }).fill("sterile");
     await field(page, "Status").selectOption("final");
     await expectAccessible(page, `guidance ${scheme} filtered`);
@@ -120,9 +109,9 @@ test.describe("phone width (390 px)", () => {
 
   test("no sideways page scroll, filters and links usable", async ({ page }) => {
     await open(page);
-    await expectNoHorizontalScroll(page, "guidance phone");
+    await expectNoSidewaysScroll(page, "guidance phone");
     await page.getByRole("searchbox", { name: "Search" }).fill("annex 1");
-    await expectNoHorizontalScroll(page, "guidance phone search");
+    await expectNoSidewaysScroll(page, "guidance phone search");
     await expect(entries(page).first().getByRole("link").first()).toBeVisible();
   });
 });

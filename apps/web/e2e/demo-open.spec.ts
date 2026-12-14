@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { DEMO_NAMES, expectNotice, openDemo, openMoreWays, setTheme } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
 
 // The two demo buttons (fix job D1, rows 16 and showcase audit 1): next to "Start a new project", one wording, a "Building the demo" line at
 // once, buttons off while it builds, and the same landing for both demos. The demo build takes seconds, so these specs allow it time.
@@ -10,12 +10,6 @@ test.beforeEach(async ({ page }) => {
   await page.goto("./");
   await expectNotice(page);
 });
-
-async function axeClean(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("\n"), label).toBe("");
-}
 
 test("both demos sit under More ways to start, below the one big Start a new project, with one wording", async ({ page }) => {
   const options = page.getByTestId("start-options");
@@ -89,14 +83,14 @@ test("the Home page with a demo building and with a demo open has no accessibili
   test.setTimeout(120_000);
   for (const theme of ["Light", "Dark"] as const) {
     await setTheme(page, theme);
-    await axeClean(page, `home ${theme}`);
+    await expectAccessible(page, `home ${theme}`);
   }
   await openMoreWays(page);
   await page.getByRole("button", { name: `Open demo: ${DEMO_NAMES.syr}` }).click();
   await expect(page.getByTestId("demo-status")).toContainText("Building the demo");
-  await axeClean(page, "home while building (dark)");
+  await expectAccessible(page, "home while building (dark)");
   await expect(page.getByTestId("demo-opened")).toBeVisible({ timeout: 90_000 });
-  await axeClean(page, "home with the demo open (dark)");
+  await expectAccessible(page, "home with the demo open (dark)");
   await setTheme(page, "Light");
-  await axeClean(page, "home with the demo open (light)");
+  await expectAccessible(page, "home with the demo open (light)");
 });

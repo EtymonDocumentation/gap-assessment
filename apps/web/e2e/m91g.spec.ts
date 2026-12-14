@@ -1,13 +1,16 @@
 // Milestone 9.1, gap closure: figures with pictures (attach, paste, limits, numbering, export), table rows (add, move, remove, edit,
 // blanks in cells, change log), and placement / order of the process descriptions (library picker, Up / Down in the TRD, export order).
 // All data are fictional; the pictures are tiny generated files.
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { breadcrumb, goTo, openAbout, openDemo } from "./nav-helper";
+import { breadcrumb, goTo, openAbout } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { downloadAfter } from "./support/files";
+import { loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 /** A real 1 by 1 pixel PNG (so the reader sees a true PNG header). */
@@ -17,14 +20,8 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 async function openTrdList(page: Page) {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "TRD");
   await openAbout(page);
   await expect(page.getByTestId("trd-scope-text")).toBeVisible();
@@ -44,30 +41,6 @@ async function openCard(page: Page, title: RegExp): Promise<{ card: Locator; id:
   if ((await card.getByTestId(`twu-toggle-${id}`).getAttribute("aria-expanded")) !== "true") await card.getByTestId(`twu-toggle-${id}`).click();
   await expect(card.getByTestId(`twu-body-${id}`)).toBeVisible();
   return { card, id };
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
-async function download(page: Page, click: () => Promise<void>): Promise<{ file: string; bytes: Buffer }> {
-  const [dl] = (await Promise.all([
-    page.waitForEvent("download"),
-    (async () => {
-      await click();
-      const anyway = page.getByRole("button", { name: "Download anyway" });
-      if (await anyway.isVisible().catch(() => false)) await anyway.click();
-    })(),
-  ])) as [Download, void];
-  return { file: dl.suggestedFilename(), bytes: await readFile(await dl.path()) };
 }
 
 const STOPPER = /^Stopper position/;
@@ -145,11 +118,11 @@ test("a pasted screenshot becomes the picture, and Word and HTML number the figu
   await expect(preview.locator("figcaption").filter({ hasText: /^Figure 1\./ })).toHaveCount(1);
   await expect(preview.locator("figcaption").filter({ hasText: /^Figure 2\. Pasted view \(fictional\)/ })).toHaveCount(1);
 
-  const html = (await download(page, () => page.getByTestId("trd-download-html").click())).bytes.toString("utf8");
+  const html = (await downloadAfter(page, () => page.getByTestId("trd-download-html").click())).bytes.toString("utf8");
   expect(html).toContain("<figcaption>Figure 2. Pasted view (fictional)</figcaption>");
   expect(html).toContain('<img src="data:image/png;base64,');
 
-  const word = await download(page, () => page.getByRole("button", { name: "Download TRD (Word)" }).click());
+  const word = await downloadAfter(page, () => page.getByRole("button", { name: "Download TRD (Word)" }).click());
   const zip = new PizZip(word.bytes);
   const media = Object.keys(zip.files).filter((n) => n.startsWith("word/media/gapfigure"));
   expect(media.length).toBeGreaterThanOrEqual(2);
@@ -199,7 +172,7 @@ test("table rows: add, edit a cell with a blank, move, remove, save with focus b
 
   // Word and HTML carry a header row and the rows; an empty cell stays empty.
   await page.getByTestId("trd-tab-output").click();
-  const html = (await download(page, () => page.getByTestId("trd-download-html").click())).bytes.toString("utf8");
+  const html = (await downloadAfter(page, () => page.getByTestId("trd-download-html").click())).bytes.toString("utf8");
   expect(html).toContain("<td>Excipient C (fictional)</td>");
   expect(html).toContain("[Quantity of excipient C]");
 });
@@ -253,7 +226,7 @@ test("the TRD author moves a section up or down, it is change-logged, and the ex
 
   // Export follows the order.
   await page.getByTestId("trd-tab-output").click();
-  const html = (await download(page, () => page.getByTestId("trd-download-html").click())).bytes.toString("utf8");
+  const html = (await downloadAfter(page, () => page.getByTestId("trd-download-html").click())).bytes.toString("utf8");
   const heading = (t: string) => html.search(new RegExp(`<h2>\\d+\\. ${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</h2>`));
   expect(heading("Batch size")).toBeGreaterThan(heading(neighbour));
 
@@ -283,18 +256,18 @@ for (const scheme of ["light", "dark"] as const) {
     const stopper = await openCard(page, STOPPER);
     await stopper.card.scrollIntoViewIfNeeded();
     await expectAccessible(page, `${scheme} figure card`);
-    await expectNoHorizontalScroll(page, `${scheme} figure card`);
+    await expectNoSidewaysScroll(page, `${scheme} figure card`);
     await shot("figure");
     await stopper.card.getByTestId(`twu-edit-${stopper.id}-figure`).click();
     await expectAccessible(page, `${scheme} figure editing`);
-    await expectNoHorizontalScroll(page, `${scheme} figure editing`);
+    await expectNoSidewaysScroll(page, `${scheme} figure editing`);
     await stopper.card.getByRole("button", { name: "Cancel" }).click();
 
     const dil = await openCard(page, DILUTION);
     await dil.card.getByTestId(`twu-edit-${dil.id}-excipient_solution_table`).click();
     await dil.card.scrollIntoViewIfNeeded();
     await expectAccessible(page, `${scheme} table rows editing`);
-    await expectNoHorizontalScroll(page, `${scheme} table rows editing`);
+    await expectNoSidewaysScroll(page, `${scheme} table rows editing`);
     await shot("table-rows");
     // Targets of the row buttons are at least 24 by 24 pixels.
     for (const b of await dil.card.locator("table.rows-editor button").all()) {
@@ -309,7 +282,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByTestId("twl-edit-sec_dilution_buffer").click();
     await page.getByTestId("twl-place-where").selectOption("before");
     await expectAccessible(page, `${scheme} library form with placement`);
-    await expectNoHorizontalScroll(page, `${scheme} library form with placement`);
+    await expectNoSidewaysScroll(page, `${scheme} library form with placement`);
     await shot("library-placement");
   });
 }

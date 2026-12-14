@@ -1,27 +1,19 @@
 // The document chain (gap assessment, TRD, sampling plan, batch record, Process view): the strip on Home and every document page, the
 // Next / Back bar, the module Library buttons, the folded-in TRD seed, and the phone fixes (long values, header title, Process view
 // controls first). All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { goTo, isPhone, openDemo } from "./nav-helper";
+import { goTo, isPhone } from "./nav-helper";
+import { expectNoAxeViolations } from "./support/a11y";
+import { expectNoSidewaysScrollInner } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(over, `${label}: page scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`), label).toEqual([]);
-}
-
 async function openSyringe(page: Page) {
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await expect(page.getByTestId("home-chain")).toBeVisible();
 }
 
@@ -61,7 +53,7 @@ test("the syringe example opens on Home with one card per document, each with a 
 
 test("a project with no documents says 'Not started', proposes the TRD after the register, and never blocks a stage", async ({ page }) => {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   // Gap assessment pages show only their own six step pills; the document chain stays on Home and in the Documents menu.
   await expect(page.getByTestId("doc-chain")).toHaveCount(0);
@@ -122,10 +114,10 @@ test("Next and Back walk gap document, TRD, sampling plan, batch record and Proc
   await expect(page.getByTestId("chain-next")).toHaveCount(0);
   await page.getByTestId("chain-back").click();
   await expect(page.getByRole("heading", { level: 1, name: /MBR-001/ })).toBeVisible();
-  await expectNoSidewaysScroll(page, "batch record with chain");
-  await expectAccessible(page, "batch record with the chain strip and Next bar");
+  await expectNoSidewaysScrollInner(page, "batch record with chain");
+  await expectNoAxeViolations(page, "batch record with the chain strip and Next bar");
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
-  await expectAccessible(page, "batch record with the chain strip, dark");
+  await expectNoAxeViolations(page, "batch record with the chain strip, dark");
 });
 
 test("the chain strip says where you are in words, not only in colour; a phone gets one line with a Next link", async ({ page }) => {
@@ -197,9 +189,9 @@ test("a long unbroken value on Home does not widen the page, and a long project 
   await dialog.getByRole("button", { name: "Create project" }).click();
   await hash(page, "#/");
   await expect(page.getByTestId("open-project")).toContainText(long);
-  await expectNoSidewaysScroll(page, "home with a long responder name");
+  await expectNoSidewaysScrollInner(page, "home with a long responder name");
   await goTo(page, "TRD");
-  await expectNoSidewaysScroll(page, "TRD page with a long project title");
+  await expectNoSidewaysScrollInner(page, "TRD page with a long project title");
   // The bar is one row (56 px wide screens, 52 px phone, plus its 1 px line) however long the title is.
   const bar = await page.locator("header.app-header").boundingBox();
   expect(bar!.height, "the header bar is one row").toBeLessThanOrEqual(isPhone(page) ? 53 : 57);
@@ -235,6 +227,6 @@ test("the Process view puts the controls first on a phone, with the explanation 
   } else {
     await expect(about).toHaveAttribute("open", "");
   }
-  await expectNoSidewaysScroll(page, "process view");
-  await expectAccessible(page, "process view");
+  await expectNoSidewaysScrollInner(page, "process view");
+  await expectNoAxeViolations(page, "process view");
 });

@@ -1,8 +1,10 @@
 // Interview clarity: which unit (SU or RU) is being answered. A paired question shows both sides on one card; a one-sided
 // question shows a banner. Runs on the desktop, tablet and phone projects.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { expectNotice, openDemo, setTheme, openInterviewMore } from "./nav-helper";
+import { expectNotice, setTheme, openInterviewMore } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, loadSeededDemo } from "./support/demo";
 
 const SU_LEGEND = "Sending unit (SU) — Site North (fictional), Line 2 · validated state";
 const RU_LEGEND = "Receiving unit (RU) — Site South (fictional), Line 4 · planned state";
@@ -10,17 +12,6 @@ const RU_LEGEND = "Receiving unit (RU) — Site South (fictional), Line 4 · pla
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await expectNotice(page);
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
 
 async function newProject(page: Page) {
   await page.goto("./");
@@ -35,18 +26,6 @@ async function newProject(page: Page) {
   await expect(page.locator("#q-prompt")).toHaveText("Program or product code");
 }
 
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
 const panel = (page: Page, side: "source" | "target"): Locator => page.locator(`fieldset.side-panel[data-side="${side}"]`);
 const status = (page: Page): Locator => page.locator("div.visually-hidden[aria-live='polite']");
 
@@ -59,7 +38,7 @@ async function pickDifferent(p: Locator): Promise<string> {
 }
 
 test("a paired question shows SU and RU together, each in its own labelled group", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=fill.pump%40source");
   const prompt = page.locator("#q-prompt");
   await expect(prompt).toHaveText("Filling pump operating principle");
@@ -89,7 +68,7 @@ test("a paired question shows SU and RU together, each in its own labelled group
 });
 
 test("one button saves both sides, and the status line says so", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=fill.pump%40source");
   await expect(page.locator("fieldset.side-panel")).toHaveCount(2);
   const su = await pickDifferent(panel(page, "source"));
@@ -111,7 +90,7 @@ test("one button saves both sides, and the status line says so", async ({ page }
 });
 
 test("only the side with input is saved, and the button says which", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=fill.pump%40source");
   const suBefore = ((await panel(page, "source").locator(".choice-chip.checked").textContent()) ?? "").trim();
   const ru = await pickDifferent(panel(page, "target"));
@@ -128,7 +107,7 @@ test("only the side with input is saved, and the button says which", async ({ pa
 });
 
 test("Same as SU sits inside the RU panel and records RU only", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=fill.pump%40target");
   await panel(page, "target").getByRole("button", { name: "Same as SU" }).click();
   await expect(status(page)).toHaveText(/^Saved RU\. Next: /);
@@ -138,7 +117,7 @@ test("Same as SU sits inside the RU panel and records RU only", async ({ page })
 });
 
 test("a link to either side opens the combined card with focus in that side's panel", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=fill.pump%40target");
   await expect(page.locator("fieldset.side-panel")).toHaveCount(2);
   await expect(panel(page, "target").locator(":focus")).toHaveCount(1);
@@ -154,7 +133,7 @@ test("a link to either side opens the combined card with focus in that side's pa
 });
 
 test("a question for one unit only has a side banner, a prefixed heading and a labelled input", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=comp.mixing_coverage%40source");
   const banner = page.locator(".side-banner");
   await expect(banner).toContainText("You are answering for:");
@@ -225,7 +204,7 @@ test("in the SU-first order, the RU panel is there too and says it can be answer
 });
 
 test("a refused answer is reported on its own panel and in a summary alert", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   // Two numbers where one side is incomplete: the aseptic filling duration is a quantity on both sides.
   await go(page, "#/interview?q=fill.duration%40source");
   await expect(page.locator("fieldset.side-panel")).toHaveCount(2);
@@ -242,12 +221,12 @@ test("a refused answer is reported on its own panel and in a summary alert", asy
 });
 
 test("the paired card is accessible and fits the screen; panels sit side by side when wide, stacked when narrow", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   for (const hash of ["#/interview?q=fill.pump%40source", "#/interview?q=fill.duration%40source", "#/interview?q=comp.mixing_coverage%40source"]) {
     await go(page, hash);
     await expect(page.locator("#q-prompt")).toBeVisible();
     await expectAccessible(page, hash);
-    await expectNoHorizontalScroll(page, hash);
+    await expectNoSidewaysScroll(page, hash);
   }
   await go(page, "#/interview?q=fill.duration%40source");
   await expect(page.locator("fieldset.side-panel")).toHaveCount(2);
@@ -255,7 +234,7 @@ test("the paired card is accessible and fits the screen; panels sit side by side
   await panel(page, "source").locator("details.cite summary").click();
   await panel(page, "target").locator("details.cite summary").click();
   await panel(page, "target").getByRole("button", { name: "Not applicable…" }).click();
-  await expectNoHorizontalScroll(page, "paired card with every box open");
+  await expectNoSidewaysScroll(page, "paired card with every box open");
   await expectAccessible(page, "paired card with every box open");
 
   const su = (await panel(page, "source").boundingBox())!;
@@ -276,14 +255,14 @@ test("the paired card is accessible and fits the screen; panels sit side by side
 
 for (const theme of ["light", "dark"] as const) {
   test(`banner and panels are accessible in the ${theme} theme`, async ({ page }) => {
-    await loadDemo(page);
+    await loadSeededDemo(page, "arx", { notice: true });
     await setTheme(page, theme === "dark" ? "Dark" : "Light");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     for (const hash of ["#/interview?q=fill.pump%40target", "#/interview?q=comp.mixing_coverage%40source", "#/interview?q=fill.accuracy%40target"]) {
       await go(page, hash);
       await expect(page.locator("#q-prompt")).toBeVisible();
       await expectAccessible(page, `${theme} ${hash}`);
-      await expectNoHorizontalScroll(page, `${theme} ${hash}`);
+      await expectNoSidewaysScroll(page, `${theme} ${hash}`);
     }
   });
 }

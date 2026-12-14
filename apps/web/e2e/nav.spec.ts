@@ -3,6 +3,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { openDemo, openMoreWays } from "./nav-helper";
+import { expectNoAxeViolations } from "./support/a11y";
+import { expectNoSidewaysScrollInner } from "./support/layout";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -10,16 +12,6 @@ test.beforeEach(async ({ page }) => {
 
 const isPhone = (t: TestInfo) => t.project.name === "phone";
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(over, `${label}: page scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`), label).toEqual([]);
-}
 
 async function startProject(page: Page) {
   await page.goto("./");
@@ -48,8 +40,8 @@ test("home with no project explains the tool, what you need and how to start, wi
   await expect(page.getByTestId("start-doc-trd")).toBeVisible();
   // Without a project there is no gap assessment to open, so the top link is left out instead of looking dead (it comes back with a project).
   await expect(mainNav(page).getByRole("link", { name: "Gap assessment", exact: true })).toHaveCount(0);
-  await expectNoSidewaysScroll(page, "home, no project");
-  await expectAccessible(page, "home, no project");
+  await expectNoSidewaysScrollInner(page, "home, no project");
+  await expectNoAxeViolations(page, "home, no project");
 });
 
 test("a new project is offered the scope first, and the checklist shows no tick it cannot prove", async ({ page }) => {
@@ -61,7 +53,7 @@ test("a new project is offered the scope first, and the checklist shows no tick 
   await expect(list).toContainText("Create a project");
   await expect(list.locator("li.is-done")).toHaveCount(1);
   await expect(list.locator("li.is-done")).toContainText("Create a project");
-  await expectAccessible(page, "home, new project");
+  await expectNoAxeViolations(page, "home, new project");
 });
 
 test("home with the demo open leads with the next step; demo cards say what they are and why", async ({ page }) => {
@@ -78,8 +70,8 @@ test("home with the demo open leads with the next step; demo cards say what they
   await expect(next.getByRole("link", { name: /^Look at the \d+ overdue TBD values?$/ })).toHaveAttribute("href", "#/tbd");
   await expect(page.getByTestId("about-poc")).not.toHaveAttribute("open", "");
   if (!isPhone(test.info())) await expect(mainNav(page).getByRole("link", { name: "Gap assessment" })).toHaveAttribute("href", "#/scope");
-  await expectNoSidewaysScroll(page, "home with demo");
-  await expectAccessible(page, "home with demo");
+  await expectNoSidewaysScrollInner(page, "home with demo");
+  await expectNoAxeViolations(page, "home with demo");
 });
 
 test("getting started (on the gap assessment page) can be hidden, stays hidden after a reload, and can be shown again", async ({ page }) => {
@@ -179,14 +171,14 @@ test("the phone folds the menu into one Menu button with no sideways scroll", as
   const nav = mainNav(page);
   const menu = nav.getByRole("button", { name: /^Menu/ });
   await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await expectNoSidewaysScroll(page, "phone, menu closed");
+  await expectNoSidewaysScrollInner(page, "phone, menu closed");
   await menu.click();
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   for (const name of ["Home", "Gap assessment", "Scope", "TRD", "Sampling plan", "Batch record", "Open items", "Templates"]) await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
   // "Gap assessment" is listed once on a phone: the numbered Documents entry is that link, so there is no second one above it.
   await expect(nav.getByRole("link", { name: "Gap assessment", exact: true })).toHaveCount(1);
-  await expectNoSidewaysScroll(page, "phone, menu open");
-  await expectAccessible(page, "phone menu open");
+  await expectNoSidewaysScrollInner(page, "phone, menu open");
+  await expectNoAxeViolations(page, "phone menu open");
   await page.keyboard.press("Escape");
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   await expect(menu).toBeFocused();
@@ -214,8 +206,8 @@ test("the step bar marks the current step, ticks only what is proven, and Back /
     await expect(bar.getByRole("link", { name: /Gap register/ })).not.toContainText("(done)");
     await expect(bar.getByRole("link", { name: /Document/ })).not.toContainText("(done)");
   }
-  await expectNoSidewaysScroll(page, "interview with step bar");
-  await expectAccessible(page, "interview with step bar");
+  await expectNoSidewaysScrollInner(page, "interview with step bar");
+  await expectNoAxeViolations(page, "interview with step bar");
 
   await page.getByTestId("step-next").click();
   await expect(page.getByRole("heading", { level: 1, name: "Side by side" })).toBeVisible();

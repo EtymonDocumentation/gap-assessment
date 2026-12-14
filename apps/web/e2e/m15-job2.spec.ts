@@ -2,30 +2,21 @@
 // match nothing in the TRD). The spec follows the whole road: add the template, choose "A template's headings" on the TRD's Document tab, open "Match your
 // headings", confirm the suggestions, be held back until every heading with content has its "Replace it" / "Keep it above Cascade's content" pick, save,
 // download the Word file and read its XML. Desktop, tablet and phone, axe on each screen, no sideways scroll.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
 import { addTemplate, downloadWord, HEADINGS } from "./word-template-helper";
-import { checkWordKind, goTo, NOTICE_DOCUMENT, openDemo } from "./nav-helper";
+import { checkWordKind, goTo, NOTICE_DOCUMENT } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
 const shot = (page: Page, name: string) => page.screenshot({ path: join(tmpdir(), `m15-job2-${name}-${test.info().project.name}.png`), fullPage: true });
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over, `${label}: the page scrolls sideways by ${over}px`).toBeLessThanOrEqual(1);
-}
 
 async function pickTemplate(page: Page) {
   const value = await page.locator("select option", { hasText: "Harbourlight SOP (fictional)" }).first().getAttribute("value");
@@ -42,7 +33,7 @@ async function openTrdOutput(page: Page) {
 test("the TRD under a template's headings: match, be held back until each pick is made, save, download", async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await addTemplate(page);
 
   // The template's card says the TRD match is not set yet, and offers the match screen. It works here without any TRD being open to the page.

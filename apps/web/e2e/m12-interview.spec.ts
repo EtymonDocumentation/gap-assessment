@@ -2,13 +2,15 @@
 // questions, in a list or one at a time, and the SAME TRD fills in. Checked here: the start, list mode, the three exits, the limits card, one
 // question at a time (Back / Next / Skip / end screen), a project value (Keep / Change), "only what is still open" after an upload, resume after
 // a reload, the phone layout (no sideways scroll, the sticky bar never covers the focused box), keyboard use and axe at three widths. Fictional data.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { goTo, openDemo, setTheme } from "./nav-helper";
+import { goTo, setTheme } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -42,28 +44,10 @@ async function startInterview(page: Page) {
   await expect(page.getByTestId("trd-interview")).toBeVisible();
 }
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 async function openDemoInterview(page: Page, show?: "all" | "open" | "confirm") {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await hash(page, `#/trd?trd=TRD-001&tab=interview${show ? `&show=${show}` : ""}`);
   await expect(page.getByTestId("trd-interview")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: the page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `m12-j2-${name}-${test.info().project.name}.png`), fullPage: true });
@@ -355,7 +339,7 @@ test("resume after a reload: 'Continue where you left off' returns to the last q
 });
 
 test("after an upload review is accepted, the interview opens on 'Only what is still open'", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "TRD");
   const blank = await downloadOf(page, () => page.getByTestId("trd-blank-form").click());
   const filled = fillControl(blank.bytes, "trd.purpose", "Move the process to the receiving unit (fictional).");

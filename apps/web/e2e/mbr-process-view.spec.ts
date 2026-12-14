@@ -1,10 +1,11 @@
 // The Process view of a batch record: the equipment train, the moments slider, clocks against their limits, samples at their ports and
 // the fluid-tracker findings. The demo record must work fully; a blank record must say "not enough data" and never guess. Fictional data only.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { expectNoAxeViolations } from "./support/a11y";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -14,19 +15,13 @@ test.beforeEach(async ({ page }) => {
 
 async function openDemoView(page: Page) {
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await expect(page.getByTestId("home-chain")).toBeVisible();
   await goTo(page, "Batch record");
   await page.getByTestId("mbr-list-table").getByRole("link").first().click();
   await expect(page.getByRole("heading", { level: 1, name: /MBR-001/ })).toBeVisible();
   await page.getByTestId("mbr-tab-view").click();
   await expect(page.getByTestId("pv-page")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const report = result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
 }
 
 async function expectNoPageScroll(page: Page) {
@@ -83,7 +78,7 @@ for (const [name, size] of [["desktop", { width: 1280, height: 900 }], ["phone",
     await expect(page.getByTestId("pv-diagram")).toHaveAttribute("tabindex", "0");
 
     await expectNoPageScroll(page);
-    await expectAccessible(page, `process view ${name}`);
+    await expectNoAxeViolations(page, `process view ${name}`);
     if (name === "phone") await page.screenshot({ path: join(SHOTS, "procview-demo-phone.png"), fullPage: false });
   });
 }
@@ -96,14 +91,14 @@ test("process view in the dark theme stays readable and accessible", async ({ pa
   await goToMoment(page, /Hold start/);
   await page.getByTestId("pv-diagram").scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(SHOTS, "procview-demo-dark.png") });
-  await expectAccessible(page, "process view dark");
+  await expectNoAxeViolations(page, "process view dark");
 });
 
 test("a blank record says not enough data and does not guess", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await goTo(page, "Batch record");
   await page.getByTestId("mbr-title-input").fill("Blank process view record (fictional)");
   await page.getByTestId("mbr-create").click();
@@ -118,7 +113,7 @@ test("a blank record says not enough data and does not guess", async ({ page }) 
   await expect(page.getByTestId("pv-page")).toContainText("generic");
   await page.screenshot({ path: join(SHOTS, "procview-blank.png"), fullPage: true });
   await expectNoPageScroll(page);
-  await expectAccessible(page, "process view blank");
+  await expectNoAxeViolations(page, "process view blank");
 });
 
 // The buffer preparation is a parallel preparation that feeds the compounding step: a side branch with an arrow into the product line, and
@@ -159,7 +154,7 @@ test("the buffer preparation is a side branch and its hold clock starts when the
   await expect(status).toHaveText("Added to step 4");
   await expect(caption).toContainText("Dilution buffer hold (buffer branch), limit 72 h");
   await page.screenshot({ path: join(SHOTS, "pv-branch-desktop-m10.png") });
-  await expectAccessible(page, "process view branch held");
+  await expectNoAxeViolations(page, "process view branch held");
 
   // After the addition the clock has stopped and the branch says where the buffer went.
   for (let i = 0; i < 6 && (await caption.innerText()).includes("Dilution buffer hold"); i++) await page.getByTestId("pv-next").click();
@@ -175,7 +170,7 @@ test("the buffer preparation is a side branch and its hold clock starts when the
   await page.screenshot({ path: join(SHOTS, "pv-branch-light.png") });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.screenshot({ path: join(SHOTS, "pv-branch-dark.png") });
-  await expectAccessible(page, "process view branch dark");
+  await expectNoAxeViolations(page, "process view branch dark");
   await page.emulateMedia({ colorScheme: "light" });
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoPageScroll(page);

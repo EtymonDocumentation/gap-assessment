@@ -5,8 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
 import { measureTouch, summarise } from "./touch-helper";
+import { seedDemo } from "./support/demo";
 
 const WIDTHS = [390, 1280] as const;
 
@@ -31,7 +32,7 @@ test("every visible control is at least 24 x 24 px at 390 and 1280 px (44 px mis
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   const report: Record<string, { total: number; under24: number; under44: number; list44: string[]; list24: string[] }> = {};
   const failures: string[] = [];
   for (const width of WIDTHS) {

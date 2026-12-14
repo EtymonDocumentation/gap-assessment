@@ -1,12 +1,14 @@
 // Stage-up S3: compare two versions (history button, banner button, the page itself, CSV), and the version on the document preview and in
 // the export history. Runs on desktop, tablet and phone; screenshots go to the temp folder.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isPhone, openDemo, setTheme } from "./nav-helper";
+import { isPhone, setTheme } from "./nav-helper";
 import { dismissSummary, pickAndSave } from "./stage-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -15,17 +17,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 const go = (page: Page, hash: string) => page.evaluate((h) => (window.location.hash = h), hash);
-
-async function axeClean(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`).join("\n"), label).toBe("");
-}
-
-async function noSideScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
 
 /** Desktop (1366) and phone (390) only, with a -phone suffix on the phone, so parallel runs do not collide. */
 async function shot(page: Page, name: string) {
@@ -38,7 +29,7 @@ async function shot(page: Page, name: string) {
 /** A project with one stage change: the start version and the working copy differ in the project stage. */
 async function projectWithAChange(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   await page.getByTestId("stage-chip").click();
   await pickAndSave(page, "clinical", "Fictional: compare test");
   await dismissSummary(page);
@@ -74,8 +65,8 @@ test("compare from the history: the row button, the table, the words, the toggle
   const rows = page.getByTestId("compare-row");
   await expect(rows.filter({ hasText: /stage/i }).first()).toContainText("Changed");
   await shot(page, "compare");
-  await axeClean(page, "compare page");
-  await noSideScroll(page, "compare page");
+  await expectAccessible(page, "compare page");
+  await expectNoSidewaysScroll(page, "compare page");
 
   // "Only show changes" is on; turning it off lists unchanged items too, with the word "Unchanged".
   const only = page.getByLabel("Only show changes");
@@ -114,7 +105,7 @@ test("compare from the banner of a version you are looking at, and two equal cho
   // A name that is not in the history is explained, with a way back.
   await go(page, "#/versions/compare?a=v99&b=Working%20copy");
   await expect(page.getByText(/not in the history/)).toBeVisible();
-  await axeClean(page, "compare empty state");
+  await expectAccessible(page, "compare empty state");
 });
 
 test("phone: the compare table turns into cards and the page does not scroll sideways", async ({ page }) => {
@@ -123,14 +114,14 @@ test("phone: the compare table turns into cards and the page does not scroll sid
   await go(page, "#/versions");
   await versionRow(page, "Start").getByRole("link", { name: /^Compare/ }).click();
   await expect(page.getByTestId("compare-row").first()).toBeVisible();
-  await noSideScroll(page, "compare page");
+  await expectNoSidewaysScroll(page, "compare page");
   if (isPhone(page)) {
     // Cards: each cell carries its column name (data-label), so the table head can be hidden and the meaning stays.
     await expect(page.getByTestId("compare-row").first().locator("td").first()).toHaveAttribute("data-label", /.+/);
     await shot(page, "compare");
   }
   await setTheme(page, "Dark");
-  await axeClean(page, "compare page, dark");
+  await expectAccessible(page, "compare page, dark");
 });
 
 test("the document says which version it was made from, in the preview and in the export history", async ({ page }) => {

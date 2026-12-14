@@ -1,7 +1,9 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { expectNotice, NOTICE_DOCUMENT, openDemo, setTheme, openInterviewMore } from "./nav-helper";
+import { NOTICE_DOCUMENT, setTheme, openInterviewMore } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, loadSeededDemo } from "./support/demo";
 
 const CATEGORIES = [
   "Equivalent",
@@ -19,17 +21,6 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await expectNotice(page);
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
 /** The demo has open TBD values, so a download asks first (M5.4); these tests want the file, so they answer "Download anyway". */
 async function confirmTbd(page: Page): Promise<void> {
   const anyway = page.getByRole("button", { name: "Download anyway" });
@@ -42,20 +33,8 @@ async function downloadText(page: Page, click: () => Promise<void>): Promise<{ n
   return { name: dl.suggestedFilename(), text: await readFile(path, "utf8") };
 }
 
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
 test("demo loads in one click and the register covers all eight categories", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   const summary = page.getByRole("list", { name: "Count by category" });
   for (const c of CATEGORIES) {
     const btn = summary.getByRole("button", { name: new RegExp(`^${c}\\s+\\d+$`) });
@@ -94,7 +73,7 @@ test("demo loads in one click and the register covers all eight categories", asy
 });
 
 test("interview: progress map jump, why-asked, SU and RU on one card, SU-first order", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview");
   await openInterviewMore(page);
   const map = page.getByRole("navigation", { name: "Sections" });
@@ -136,7 +115,7 @@ test("interview: progress map jump, why-asked, SU and RU on one card, SU-first o
 });
 
 test("branching: making the target pump the same closes its follow-ups and keeps them as inactive", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=fill.accuracy%40target");
   await expect(page.locator(".question-card .trigger")).toContainText("differs from the SU");
 
@@ -191,7 +170,7 @@ test("new project: responder, scoping answers, TBD and not-applicable handling",
 });
 
 test("side by side markers link to the register row", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/compare");
   await expect(page.getByRole("heading", { level: 1, name: "Side by side" })).toBeVisible();
   const marker = page.locator("a.marker", { hasText: "Scale change" }).first();
@@ -201,7 +180,7 @@ test("side by side markers link to the register row", async ({ page }) => {
 });
 
 test("validation page: plan, equipment table, gap link and CSV", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/validation");
   await expect(page.getByRole("heading", { level: 1, name: "Validation" })).toBeVisible();
 
@@ -236,7 +215,7 @@ test("validation page: plan, equipment table, gap link and CSV", async ({ page }
 });
 
 test("document preview and downloads", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/document");
   const preview = page.locator(".doc-preview");
   await expect(preview).toContainText("Gap assessment: ARX-217");
@@ -257,7 +236,7 @@ test("document preview and downloads", async ({ page }) => {
 for (const theme of ["light", "dark"] as const) {
   test(`accessibility and layout, ${theme} theme`, async ({ page }) => {
     test.setTimeout(240_000); // the demo has many rows to check on each page
-    await loadDemo(page);
+    await loadSeededDemo(page, "arx", { notice: true });
     await setTheme(page, theme === "dark" ? "Dark" : "Light");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const routes = ["#/", "#/interview?q=fill.pump%40target", "#/interview?summary=uo.aseptic_filling", "#/compare", "#/register", "#/validation", "#/document", "#/builder", "#/sources", "#/changes"];
@@ -265,7 +244,7 @@ for (const theme of ["light", "dark"] as const) {
       await go(page, r);
       await expect(page.locator("main h1").first()).toBeVisible();
       await expectAccessible(page, `${theme} ${r}`);
-      await expectNoHorizontalScroll(page, `${theme} ${r}`);
+      await expectNoSidewaysScroll(page, `${theme} ${r}`);
     }
     // The wide pages at three widths (wide tables scroll inside their own region, never the page).
     const original = page.viewportSize();
@@ -275,7 +254,7 @@ for (const theme of ["light", "dark"] as const) {
         await page.setViewportSize({ width, height: 800 });
         await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
         await expectAccessible(page, `${theme} ${heading} at ${width}px`);
-        await expectNoHorizontalScroll(page, `${theme} ${heading} at ${width}px`);
+        await expectNoSidewaysScroll(page, `${theme} ${heading} at ${width}px`);
       }
     }
     if (original) await page.setViewportSize(original);
@@ -288,7 +267,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Add unit operation" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectAccessible(page, `${theme} builder add dialog`);
-    await expectNoHorizontalScroll(page, `${theme} builder add dialog`);
+    await expectNoSidewaysScroll(page, `${theme} builder add dialog`);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     // The verification and source-removal dialogs are checked too.
@@ -296,7 +275,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Verify Batch record system, SU" }).click();
     await expect(page.getByRole("dialog", { name: "Verify: Batch record system" })).toBeVisible();
     await expectAccessible(page, `${theme} verify dialog`);
-    await expectNoHorizontalScroll(page, `${theme} verify dialog`);
+    await expectNoSidewaysScroll(page, `${theme} verify dialog`);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await go(page, "#/sources");
@@ -304,7 +283,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Remove Interview answer: Filling pump operating principle [RU]" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectAccessible(page, `${theme} remove source dialog`);
-    await expectNoHorizontalScroll(page, `${theme} remove source dialog`);
+    await expectNoSidewaysScroll(page, `${theme} remove source dialog`);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await go(page, "#/");
@@ -345,7 +324,7 @@ async function setParameter(page: Page, id: string, side: "source" | "target", v
 }
 
 test("builder: an inline edit changes the register", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   const count = async () => {
     const btn = page.getByRole("list", { name: "Count by category" }).getByRole("button", { name: /^Different principle\s+\d+$/ });
     return Number((await btn.locator(".count").textContent()) ?? "0");
@@ -371,7 +350,7 @@ test("builder: an inline edit changes the register", async ({ page }) => {
 });
 
 test("builder: custom unit operation and parameter appear in the register, and removal keeps the values as inactive", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/builder");
   await page.getByRole("button", { name: "Add unit operation" }).click();
   await answerResponderIfAsked(page);
@@ -427,7 +406,7 @@ test("builder: custom unit operation and parameter appear in the register, and r
 });
 
 test("sources: the register lists sources; removing one shows the impact, then reverts the value and changes the register", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   const differentPrinciple = async () => {
     const btn = page.getByRole("list", { name: "Count by category" }).getByRole("button", { name: /^Different principle\s+\d+$/ });
     return Number((await btn.locator(".count").textContent()) ?? "0");
@@ -482,7 +461,7 @@ test("sources: the register lists sources; removing one shows the impact, then r
 });
 
 test("verification: verify in the builder, see it in the document, withdraw it by changing the value, and find it in the change log", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/builder");
   await expect(page.getByRole("heading", { level: 1, name: "Builder" })).toBeVisible();
   await page.getByRole("searchbox", { name: "Filter by text or path" }).fill("Batch record system");

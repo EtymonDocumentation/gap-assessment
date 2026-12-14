@@ -1,28 +1,19 @@
 // M11 job 3: the "Expected studies" library page (which catalog entries the design review's D2 treats as expected), its versions and
 // history, and how the Design review reacts to a changed list. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n"), label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
 
 /** Opens the demo, then the Expected studies page from the Sampling plan's Library buttons (no menu item of its own). */
 async function openList(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await page.getByRole("group", { name: "Sampling plan library" }).getByRole("link", { name: "Expected studies" }).click();
@@ -150,7 +141,7 @@ for (const [scheme, size, label] of [
     await page.getByTestId("exp-find").fill("zzzz-no-such-study");
     await expect(page.getByText("No study matches what you typed.")).toBeVisible();
     await page.getByTestId("exp-find").fill("");
-    await expectNoHorizontalScroll(page, `expected studies ${label} ${scheme}`);
+    await expectNoSidewaysScroll(page, `expected studies ${label} ${scheme}`);
     await expectAccessible(page, `expected studies ${label} ${scheme}`);
     await page.screenshot({ path: join(SHOTS, `m11-j3-${label}-${scheme}-${test.info().project.name}.png`), fullPage: true });
   });

@@ -2,12 +2,14 @@
 // TRD value with its source and the MBR value, with a three-way choice that is never preselected; notes about differences are information
 // only; steps are numbered by the tool and cross-references follow; the ready-made steps come from a versioned library the user can edit.
 // Accessibility at desktop and phone widths in light and dark, and use by keyboard. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { breadcrumb, expectNotice, goTo, NOTICE_DOCUMENT, openAbout, openDemo } from "./nav-helper";
+import { breadcrumb, expectNotice, goTo, NOTICE_DOCUMENT, openAbout } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -15,15 +17,9 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 /** Through the navigation, so the "Batch record" link is part of what is tested. On a phone it sits behind the menu button. */
 async function openMbr(page: Page) {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "Batch record");
   await openAbout(page);
   await expect(page.getByTestId("mbr-scope-text")).toBeVisible();
@@ -37,18 +33,6 @@ async function openDemoRecord(page: Page) {
 
 async function openAllBlocks(page: Page) {
   await page.getByTestId("mbr-blocks-toggle-all").click();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 /** The first parameter row whose choice reads this. */
@@ -288,7 +272,7 @@ test.describe("batch record: ready-made steps library", () => {
   });
 
   test("an unchanged save makes no new version", async ({ page }) => {
-    await loadDemo(page);
+    await loadSeededDemo(page);
     await page.goto("./#/mbr/library");
     await page.getByTestId("mbl-edit-pooling_with_weights").click();
     await page.getByTestId("mbl-save").click();
@@ -305,19 +289,19 @@ for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await openMbr(page);
       await expectAccessible(page, `list ${name} ${scheme}`);
-      await expectNoHorizontalScroll(page, `list ${name} ${scheme}`);
+      await expectNoSidewaysScroll(page, `list ${name} ${scheme}`);
       await page.getByTestId("mbr-list-table").getByRole("link").first().click();
       await expect(page.getByRole("heading", { level: 1, name: /MBR-001/ })).toBeVisible();
       await openAllBlocks(page);
       await page.locator("details.mbr-more > summary").first().click();
       await expectAccessible(page, `record ${name} ${scheme}`);
-      await expectNoHorizontalScroll(page, `record ${name} ${scheme}`);
+      await expectNoSidewaysScroll(page, `record ${name} ${scheme}`);
       if (scheme === "light") await page.locator("article.mbr-block", { has: page.locator("li.mbr-row") }).first().screenshot({ path: join(SHOTS, `m11-record-${name}.png`) });
       await page.goto("./#/mbr/library");
       await expect(page.getByTestId("mbl-table")).toBeVisible();
       await page.getByTestId("mbl-edit-pooling_with_weights").click();
       await expectAccessible(page, `library ${name} ${scheme}`);
-      await expectNoHorizontalScroll(page, `library ${name} ${scheme}`);
+      await expectNoSidewaysScroll(page, `library ${name} ${scheme}`);
       if (scheme === "light") await page.screenshot({ path: join(SHOTS, `m11-library-${name}.png`), fullPage: true });
     });
   }

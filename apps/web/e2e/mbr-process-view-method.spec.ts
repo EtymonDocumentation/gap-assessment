@@ -1,10 +1,11 @@
 // The Process view draws "how the sample is taken" (read live from the linked sampling plan): a glyph by access kind at the sample marker,
 // the study-only tag, the flush to waste, the same facts in words, and nothing for a sample whose point says nothing. Fictional data only.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { expectNoAxeViolations } from "./support/a11y";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -14,19 +15,13 @@ test.beforeEach(async ({ page }) => {
 
 async function openView(page: Page, demo: "syr" | "arx") {
   await page.goto("./");
-  await openDemo(page, demo);
+  await seedDemo(page, demo);
   await expect(page.getByTestId("home-chain")).toBeVisible();
   await goTo(page, "Batch record");
   await page.getByTestId("mbr-list-table").getByRole("link").first().click();
   await expect(page.getByRole("heading", { level: 1, name: /MBR-001/ })).toBeVisible();
   await page.getByTestId("mbr-tab-view").click();
   await expect(page.getByTestId("pv-page")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const report = result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
 }
 
 /** Jump to the moment at which the given sample marker is taken (the marker's own data tells nothing, so walk the slider). */
@@ -109,7 +104,7 @@ for (const [name, size] of [["desktop", { width: 1280, height: 900 }], ["phone",
     }
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(over).toBeLessThanOrEqual(0);
-    await expectAccessible(page, `method glyphs ${name}`);
+    await expectNoAxeViolations(page, `method glyphs ${name}`);
   });
 }
 
@@ -121,7 +116,7 @@ test("syringe demo in the dark theme: glyphs stay readable and accessible", asyn
   await goToSample(page, "SP-001");
   await page.getByTestId("pv-diagram").scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(SHOTS, "smp-method-b-syr-dark.png") });
-  await expectAccessible(page, "method glyphs dark");
+  await expectNoAxeViolations(page, "method glyphs dark");
 });
 
 test("antibody demo: the shared-port sample shows its glyph, flush to waste and words", async ({ page }) => {
@@ -134,5 +129,5 @@ test("antibody demo: the shared-port sample shows its glyph, flush to waste and 
   await expect(page.getByTestId("pv-method-SP-007")).toContainText("shared port");
   await page.getByTestId("pv-diagram").scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(SHOTS, "smp-method-b-arx-desktop.png") });
-  await expectAccessible(page, "method glyphs antibody demo");
+  await expectNoAxeViolations(page, "method glyphs antibody demo");
 });

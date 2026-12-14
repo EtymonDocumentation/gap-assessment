@@ -7,7 +7,8 @@ import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { goTo, openDemo, openMoreWays } from "./nav-helper";
+import { goTo, openMoreWays } from "./nav-helper";
+import { loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const HOLD = "trd.step.compounding.param.max_hold_time";
@@ -18,14 +19,8 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 async function openExample(page: Page) {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "Home");
   await openMoreWays(page);
   await page.getByTestId("home-upload-trd-ai-example").click();
@@ -134,7 +129,7 @@ test("Accept all leaves AI suggestions alone; accept two, reject one (Undo resto
 });
 
 test("the example link sits beside Upload a TRD on the TRD page; no sideways scroll; axe clean in light and dark", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "TRD");
   await expect(page.getByTestId("trd-upload")).toBeVisible();
   await expect(page.getByTestId("trd-upload-ai-example")).toHaveText("Try the AI reading on an example TRD");

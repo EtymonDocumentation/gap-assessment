@@ -4,11 +4,12 @@
 // question, the editor (empty state, example preview, "From the example, please check", add, rename, grade, nest, a step in two areas, remove with a
 // typed reason), the demo areas, a keyboard-only pass, no sideways scroll at 390 and 360 px, light and dark pictures and blocked browser storage.
 // Fictional data only.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openDemo, openInterviewMore, setTheme } from "./nav-helper";
+import { openInterviewMore, setTheme } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { loadSeededDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -16,12 +17,6 @@ test.beforeEach(async ({ page }) => {
 
 const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.hash = x), h);
 const shot = (page: Page, name: string, theme: string) => page.screenshot({ path: join(tmpdir(), `m14-job3-${name}-${test.info().project.name}-${theme}.png`), fullPage: true });
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
-}
 
 /** Axe in the light and the dark theme, and a picture of each. */
 async function checkBothThemes(page: Page, label: string, name: string) {
@@ -48,12 +43,6 @@ async function expectNoSidewaysScroll(page: Page, label: string) {
   }
 }
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 /** A new project with no areas at all. */
 async function newProject(page: Page) {
   await page.goto("./");
@@ -71,7 +60,7 @@ const status = (page: Page) => page.locator("div.visually-hidden[aria-live='poli
 const areaCards = (page: Page) => page.getByTestId(/^area-AR-\d+$/);
 
 test("See the map opens the map page; the address opens the right view and node; the last view is remembered", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await hash(page, "#/interview");
   await expect(page.getByTestId("see-the-map")).toBeVisible();
   await expect(page.getByTestId("gap-map")).toHaveCount(0);
@@ -111,7 +100,7 @@ test("See the map opens the map page; the address opens the right view and node;
 });
 
 test("a tile starts a run of its own questions; Show only TBD narrows it with a note; the end card returns to the map with the count changed", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await hash(page, "#/interview?view=map");
   await expect(node(page, CAPPING)).toContainText("20 of 23 answered, 3 open");
   await node(page, CAPPING).click();
@@ -155,7 +144,7 @@ test("a tile starts a run of its own questions; Show only TBD narrows it with a 
 });
 
 test("Back to the map in the middle of a run; the old Progress map list shows the same counts", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await hash(page, "#/interview?view=map");
   const tileText = ((await node(page, CAPPING).innerText()) ?? "").replace(/\s+/g, " ");
   await node(page, CAPPING).click();
@@ -172,7 +161,7 @@ test("Back to the map in the middle of a run; the old Progress map list shows th
 });
 
 test("in the area view the unit switch follows the side of the current question", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await hash(page, "#/interview?view=areas&unit=ru&node=whole&q=site.name%40source");
   await expect(page.getByTestId("run-note")).toBeVisible();
   await page.getByTestId("gap-back-to-map").click();
@@ -183,7 +172,7 @@ test("in the area view the unit switch follows the side of the current question"
 });
 
 test("the demo has areas: they show in the area view and the editor lists them", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await hash(page, "#/interview?view=areas&unit=ru");
   await expect(page.getByTestId("imap-empty")).toHaveCount(0);
   await expect(page.getByTestId("gap-map")).toContainText("Filling room");
@@ -322,7 +311,7 @@ test("the second start path: Start from an example layout in the empty state", a
 });
 
 test("keyboard only: a tile opens its run with Enter and Back to the map returns the focus", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await hash(page, "#/interview?view=map");
   await node(page, CAPPING).focus();
   await page.keyboard.press("Enter");
@@ -340,7 +329,7 @@ test("blocked browser storage: the map and the editor still work", async ({ page
       },
     });
   });
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await hash(page, "#/interview?view=map");
   await expect(page.getByTestId("gap-map")).toBeVisible();
   await page.getByTestId("iv-view-areas").click();

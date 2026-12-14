@@ -1,40 +1,19 @@
 // Redesign job R2: the shared page header on the module and library pages. Breadcrumb, one purpose sentence, facts the page already knows,
 // "About this page" (closed on every visit), the Export menu (keyboard and the real downloads), where the first working area starts on
 // the page, and no sideways scroll on a narrow phone. Runs on the desktop, tablet and phone projects.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { breadcrumb, expectNotice, openDemo } from "./nav-helper";
+import { breadcrumb } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, loadSeededDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await expectNotice(page);
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
 /** The demo project's first TRD, opened (its tabs show). */
 async function openDemoTrd(page: Page) {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/trd");
   await page.getByTestId("trd-list-table").getByRole("link").first().click();
   await expect(page.getByTestId("trd-tabs")).toBeVisible();
@@ -69,7 +48,7 @@ const HEADER_PAGES = [
 // ------------------------------------------------------------------ breadcrumb
 
 test("breadcrumb: project, area, page; earlier parts are links, the last part is plain text and the current page", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   const nav = breadcrumb(page);
   await expect(nav).toBeVisible();
   const items = nav.getByRole("listitem");
@@ -90,7 +69,7 @@ test("breadcrumb: project, area, page; earlier parts are links, the last part is
 });
 
 test("breadcrumb: a library page has no project part, and Home has no breadcrumb", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/templates");
   await expect(breadcrumb(page).getByRole("listitem")).toHaveText(["Library", "Templates"]);
   await expect(breadcrumb(page).getByRole("link")).toHaveCount(0);
@@ -120,7 +99,7 @@ test("breadcrumb: a record ends with its own name, and the list before it is a l
 
 test("every header page has one title and one plain purpose sentence, and its facts never say Draft or Approved", async ({ page }, info) => {
   test.setTimeout(120_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   if (info.project.name !== "phone") await page.setViewportSize({ width: 1280, height: 800 });
   for (const hash of HEADER_PAGES) {
     await go(page, hash);
@@ -144,7 +123,7 @@ test("every header page has one title and one plain purpose sentence, and its fa
 });
 
 test("open items show as a warning pill whose words say so, in a list named At a glance", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/document");
   const pill = page.getByTestId("doc-tbd-pill");
   await expect(pill).toBeVisible();
@@ -205,7 +184,7 @@ test("About this page: closed on every visit, names what it opens, shows the exp
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await expectAccessible(page, `about this page, open, ${scheme}`);
-    await expectNoHorizontalScroll(page, `about this page, open, ${scheme}`);
+    await expectNoSidewaysScroll(page, `about this page, open, ${scheme}`);
   }
 
   await toggle.click();
@@ -243,7 +222,7 @@ test("Export menu: the page's downloads, arrow keys, Home and End, Escape return
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await expectAccessible(page, `export menu open, ${scheme}`);
-    await expectNoHorizontalScroll(page, `export menu open, ${scheme}`);
+    await expectNoSidewaysScroll(page, `export menu open, ${scheme}`);
   }
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
@@ -293,7 +272,7 @@ test("Export menu: the page's downloads, arrow keys, Home and End, Escape return
 
 test("the Document page has one set of downloads (no Export menu repeating them), and its pre-download check and export history work", async ({ page }) => {
   test.setTimeout(90_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/document");
   await expect(page.getByRole("heading", { level: 1, name: "Document" })).toBeVisible();
   // (The "?" beside Word is a help tip, not a download.)
@@ -331,7 +310,7 @@ test("the Export button is a 44 px target on a phone, in a full-width row, and t
   expect(actions.width, "the actions use the full width").toBeGreaterThan(width - 40);
   const chain = (await page.getByTestId("doc-chain").boundingBox())!;
   expect(chain.height, "the chain strip is one line").toBeLessThan(64);
-  await expectNoHorizontalScroll(page, "phone header");
+  await expectNoSidewaysScroll(page, "phone header");
 });
 
 // ------------------------------------------------------------------ where the work starts
@@ -359,7 +338,7 @@ test("the tab strip, or the first content card, starts above y=600 on a wide scr
   test.skip(info.project.name === "tablet", "Measured at 1280 x 800 and 390 x 844 only");
   test.setTimeout(180_000);
   const phone = info.project.name === "phone";
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1280, height: 800 });
   const limit = phone ? 700 : 600;
   // The first record of each module, found on its list page.
@@ -387,7 +366,7 @@ test("the tab strip, or the first content card, starts above y=600 on a wide scr
 test("nothing scrolls sideways at 390, 360 and 320 px with the explanation and the Export menu open", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "The widths are set by the test");
   test.setTimeout(180_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   const records: string[] = [];
   for (const [list, re] of [["#/trd", /[?&]trd=/], ["#/sampling", /[?&]plan=/], ["#/mbr", /[?&]mbr=/], ["#/risk", /[?&]ra=/]] as const) {
     await go(page, list);
@@ -420,7 +399,7 @@ test("nothing scrolls sideways at 390, 360 and 320 px with the explanation and t
       }
       const menuButton = page.getByTestId("export-menu-button");
       if (await menuButton.count()) await menuButton.click();
-      await expectNoHorizontalScroll(page, `${route} at ${width}px`);
+      await expectNoSidewaysScroll(page, `${route} at ${width}px`);
       if (await menuButton.count()) {
         // Close it again so the next page starts from its normal state.
         if ((await menuButton.getAttribute("aria-expanded")) === "true") await page.keyboard.press("Escape");

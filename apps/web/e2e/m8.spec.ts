@@ -1,13 +1,16 @@
 // Milestone 8: the risk assessment (ICH Q9(R1)). No default method; load-outs as starters; items by step and as a register table;
 // seeding from gaps and from the failure-mode catalog; traceability to gaps and sampling points; the matrix heat view; Word and HTML
 // output; accessibility at three widths in light and dark. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Download, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { expectNotice, goTo, NOTICE_DOCUMENT, openAbout, openDemo } from "./nav-helper";
+import { expectNotice, goTo, NOTICE_DOCUMENT, openAbout } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { downloadByTestId } from "./support/files";
+import { loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -15,15 +18,9 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 /** Through the navigation, so the "Risk assessment" link is part of what is tested. On a phone it sits behind the menu button. */
 async function openRisk(page: Page) {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "Risk assessment");
   await openAbout(page);
   await expect(page.getByTestId("risk-scope-text")).toBeVisible();
@@ -41,30 +38,6 @@ async function createBlank(page: Page, title: string) {
   await page.getByTestId("risk-title-input").fill(title);
   await page.getByTestId("risk-create").click();
   await expect(page.getByTestId("risk-tabs")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
-async function download(page: Page, testId: string): Promise<{ file: string; bytes: Buffer }> {
-  const [dl] = (await Promise.all([
-    page.waitForEvent("download"),
-    (async () => {
-      await page.getByTestId(testId).click();
-      const anyway = page.getByRole("button", { name: "Download anyway" });
-      if (await anyway.isVisible().catch(() => false)) await anyway.click();
-    })(),
-  ])) as [Download, void];
-  return { file: dl.suggestedFilename(), bytes: await readFile(await dl.path()) };
 }
 
 const wordXml = (bytes: Buffer) => new PizZip(bytes).file("word/document.xml")!.asText();
@@ -245,7 +218,7 @@ test("actions: Remove action asks first; Cancel keeps the action, Delete takes i
 });
 
 test("traceability reads both ways: the gap and the sampling point name the risk item", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await page.evaluate(() => (window.location.hash = "#/compare"));
   await expect(page.locator('[data-testid^="gap-risk-"]').first()).toContainText("In risk assessment:");
   await page.evaluate(() => (window.location.hash = "#/sampling"));
@@ -261,14 +234,14 @@ test("Word and HTML downloads carry the banner, the method, the register, the op
   await expect(preview).toContainText("Bands defined by the user");
   await expect(preview).toContainText("Not scored");
 
-  const word = await download(page, "risk-download-word");
+  const word = await downloadByTestId(page, "risk-download-word");
   expect(word.file).toMatch(/^risk-assessment-.*\.docx$/);
   const text = wordText(word.bytes);
   expect(text).toContain(NOTICE_DOCUMENT);
   for (const h of ["Purpose and scope", "Risk method", "Risk register", "Action list", "Open items", "Traceability"]) expect(text).toContain(h);
   expect(text).toMatch(/does not judge whether any risk is acceptable/);
 
-  const html = await download(page, "risk-download-html");
+  const html = await downloadByTestId(page, "risk-download-html");
   expect(html.file).toMatch(/^risk-assessment-.*\.html$/);
   const htmlText = html.bytes.toString("utf8");
   expect(htmlText).toContain(NOTICE_DOCUMENT);
@@ -291,7 +264,7 @@ test("leaving an optional section out of the download removes it from the docume
   await openDemoAssessment(page, "output");
   await page.getByTestId("risk-section-actions").uncheck();
   await page.getByTestId("risk-section-traceability").uncheck();
-  const html = await download(page, "risk-download-html");
+  const html = await downloadByTestId(page, "risk-download-html");
   const t = html.bytes.toString("utf8");
   expect(t).not.toMatch(/<h2[^>]*>[^<]*Action list/);
   expect(t).not.toMatch(/<h2[^>]*>[^<]*Traceability/);
@@ -305,12 +278,12 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await openDemoAssessment(page, "method");
     await expectAccessible(page, `${scheme} method`);
-    await expectNoHorizontalScroll(page, `${scheme} method`);
+    await expectNoSidewaysScroll(page, `${scheme} method`);
     await shot("method");
 
     await page.getByTestId("risk-tab-items").click();
     await expectAccessible(page, `${scheme} items by step`);
-    await expectNoHorizontalScroll(page, `${scheme} items by step`);
+    await expectNoSidewaysScroll(page, `${scheme} items by step`);
     await shot("items");
     await page.getByTestId("risk-item-edit-RA-003").click();
     await expectAccessible(page, `${scheme} item expanded`);
@@ -319,23 +292,23 @@ for (const scheme of ["light", "dark"] as const) {
 
     await page.getByTestId("risk-view-table").click();
     await expectAccessible(page, `${scheme} register table`);
-    await expectNoHorizontalScroll(page, `${scheme} register table`);
+    await expectNoSidewaysScroll(page, `${scheme} register table`);
     await shot("register");
 
     await page.getByTestId("risk-tab-actions").click();
     await expectAccessible(page, `${scheme} actions`);
-    await expectNoHorizontalScroll(page, `${scheme} actions`);
+    await expectNoSidewaysScroll(page, `${scheme} actions`);
 
     await page.getByTestId("risk-tab-output").click();
     await page.getByTestId("risk-preview-toggle").click();
     await expectAccessible(page, `${scheme} output`);
-    await expectNoHorizontalScroll(page, `${scheme} output`);
+    await expectNoSidewaysScroll(page, `${scheme} output`);
     await shot("output");
 
     await page.evaluate(() => (window.location.hash = "#/risk/methods"));
     await expect(page.getByRole("heading", { level: 1, name: "Risk methods" })).toBeVisible();
     await expectAccessible(page, `${scheme} method library`);
-    await expectNoHorizontalScroll(page, `${scheme} method library`);
+    await expectNoSidewaysScroll(page, `${scheme} method library`);
   });
 
   test(`matrix heat view is accessible: ${scheme}`, async ({ page }) => {
@@ -353,7 +326,7 @@ for (const scheme of ["light", "dark"] as const) {
     }
     await expect(page.getByTestId("heat-3-4")).toContainText("2 items");
     await expectAccessible(page, `${scheme} heat view`);
-    await expectNoHorizontalScroll(page, `${scheme} heat view`);
+    await expectNoSidewaysScroll(page, `${scheme} heat view`);
     await page.getByTestId("risk-heat").screenshot({ path: join(SHOTS, `m8-heat-${test.info().project.name}-${scheme}.png`) });
   });
 }

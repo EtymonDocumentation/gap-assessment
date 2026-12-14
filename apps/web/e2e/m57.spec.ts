@@ -1,42 +1,21 @@
 // Milestone 5.7: choosing the scope up front (the Scope step and the Document-top panel), the end of the review workflow,
 // the TBD warning on every download, the optional tailoring reason, the Scoping summary without an RU column and the
 // Progress map at large text. Runs on the desktop, tablet and phone projects. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expectNotice, openDemo, setTheme, openInterviewMore } from "./nav-helper";
+import { expectNotice, setTheme, openInterviewMore } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await expectNotice(page);
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
 
 async function newProject(page: Page) {
   await page.goto("./");
@@ -85,7 +64,7 @@ test("a new project opens the Scope step first: everything is included, nothing 
   await expect(page.getByRole("checkbox", { name: /^Purpose/ })).toBeDisabled();
   await expect(page.getByText("Always included").first()).toBeVisible();
   await expectAccessible(page, "scope step, new project");
-  await expectNoHorizontalScroll(page, "scope step, new project");
+  await expectNoSidewaysScroll(page, "scope step, new project");
   await shot(page, "scope-step", testInfo, false);
   await page.getByRole("link", { name: "Continue to the interview" }).click();
   await expect(page.locator("#q-prompt")).toHaveText("Program or product code");
@@ -96,7 +75,7 @@ test("a new project opens the Scope step first: everything is included, nothing 
 
 test("scope step: groups, a single step, a confirm for answered steps, and re-ticking restores everything", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?summary=uo.aseptic_filling");
   await expect(page.locator("#sum-h")).toContainText("Section summary");
   expect(await mapTitles(page)).toContain("Aseptic filling and stoppering");
@@ -106,7 +85,7 @@ test("scope step: groups, a single step, a confirm for answered steps, and re-ti
   await go(page, "#/scope");
   await page.getByRole("button", { name: "Expand all groups" }).click();
   await expectAccessible(page, "scope step, groups expanded");
-  await expectNoHorizontalScroll(page, "scope step, groups expanded");
+  await expectNoSidewaysScroll(page, "scope step, groups expanded");
   await shot(page, "scope-groups-expanded", testInfo);
 
   const group = page.locator("#scope-tick-filling_closing");
@@ -160,7 +139,7 @@ test("scope step: groups, a single step, a confirm for answered steps, and re-ti
 });
 
 test("scope step: a step the answers rule out is greyed, not tickable, and links to its question", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/scope");
   await page.getByRole("button", { name: "Expand all groups" }).click();
   const row = page.locator("#scope-step-lyophilization");
@@ -173,7 +152,7 @@ test("scope step: a step the answers rule out is greyed, not tickable, and links
 
 test("the Document-top panel shows the same choice as the Scope step and changes the preview", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/document");
   const panel = page.getByTestId("doc-scope-panel");
   await expect(panel).toBeVisible();
@@ -186,7 +165,7 @@ test("the Document-top panel shows the same choice as the Scope step and changes
   await panel.getByRole("button", { name: "Expand all groups" }).click();
   await expect(page.locator("#doc-sec-risk")).toBeVisible();
   await expectAccessible(page, "document panel expanded");
-  await expectNoHorizontalScroll(page, "document panel expanded");
+  await expectNoSidewaysScroll(page, "document panel expanded");
   await shot(page, "document-panel-expanded", testInfo, false);
 
   await page.locator("#doc-sec-risk").uncheck();
@@ -207,7 +186,7 @@ test("the Document-top panel shows the same choice as the Scope step and changes
 
 test("HTML and Word downloads follow the selection, including a left-out process step", async ({ page }) => {
   test.setTimeout(120_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/document");
   const grab = async (name: string) => {
     const [dl] = await Promise.all([
@@ -237,7 +216,7 @@ test("HTML and Word downloads follow the selection, including a left-out process
 });
 
 test("the review workflow is gone: no revisions, no Draft/Issued, no comments", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/document");
   await expect(page.getByRole("heading", { level: 1, name: "Document" })).toBeVisible();
   for (const name of ["Issue revision", "Add comment"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
@@ -250,7 +229,7 @@ test("the review workflow is gone: no revisions, no Draft/Issued, no comments", 
 });
 
 test("a download with TBD values names the count, in every format", async ({ page }, testInfo) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/document");
   await page.getByRole("button", { name: "Download gap assessment (Markdown)" }).click();
   const warn = page.getByRole("dialog", { name: "Download with open items?" });
@@ -267,7 +246,7 @@ test("a download with TBD values names the count, in every format", async ({ pag
 
 test("tailoring a topic needs no reason: the document says 'No reason recorded'", async ({ page }) => {
   test.setTimeout(90_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?summary=uo.bulk_packaging");
   await page.getByTestId("tailor-open").click();
   const dialog = page.getByRole("dialog", { name: "Tailor Bulk packaging" });
@@ -281,7 +260,7 @@ test("tailoring a topic needs no reason: the document says 'No reason recorded'"
 });
 
 test("the Scoping summary has no RU column: the answers apply to both sides", async ({ page }, testInfo) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?summary=scoping");
   await expect(page.locator("#sum-h")).toContainText("Section summary");
   const table = page.locator("table.data").first();
@@ -292,12 +271,12 @@ test("the Scoping summary has no RU column: the answers apply to both sides", as
   await expect(table.getByRole("columnheader", { name: "Comparison" })).toHaveCount(0);
   expect(await table.locator("tbody tr").count()).toBeGreaterThan(0);
   await expectAccessible(page, "scoping summary");
-  await expectNoHorizontalScroll(page, "scoping summary");
+  await expectNoSidewaysScroll(page, "scoping summary");
   await shot(page, "scoping-summary", testInfo);
 });
 
 test("the Progress map explains its counts and never clips at 390px with 200% text", async ({ page }, testInfo) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?summary=uo.aseptic_filling");
   await openInterviewMore(page);
   await expect(page.getByTestId("pm-help")).toContainText("Counts are questions answered out of those showing.");
@@ -315,7 +294,7 @@ test("the Progress map explains its counts and never clips at 390px with 200% te
     return bad;
   });
   expect(wide, "progress map parts outside the viewport").toEqual([]);
-  await expectNoHorizontalScroll(page, "progress map at 200% text");
+  await expectNoSidewaysScroll(page, "progress map at 200% text");
   await page.locator(".progress-map").scrollIntoViewIfNeeded();
   mkdirSync(SHOTS, { recursive: true });
   await page.emulateMedia({ colorScheme: "dark" });
@@ -326,7 +305,7 @@ test("the Progress map explains its counts and never clips at 390px with 200% te
 for (const theme of ["light", "dark"] as const) {
   test(`scope pages: accessible, no sideways scroll, ${theme} theme`, async ({ page }) => {
     test.setTimeout(90_000);
-    await loadDemo(page);
+    await loadSeededDemo(page, "arx", { notice: true });
     await setTheme(page, theme === "dark" ? "Dark" : "Light");
     await go(page, "#/scope");
     await page.getByRole("button", { name: "Expand all groups" }).click();
@@ -334,7 +313,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("dialog", { name: /Leave out/ }).getByRole("button", { name: "Leave out" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await expectAccessible(page, `${theme} scope step with an exclusion`);
-    await expectNoHorizontalScroll(page, `${theme} scope step with an exclusion`);
+    await expectNoSidewaysScroll(page, `${theme} scope step with an exclusion`);
     // The confirm dialog.
     await page.locator("#scope-step-bulk_packaging").click();
     await expect(page.getByRole("dialog", { name: /Leave out/ })).toBeVisible();
@@ -344,6 +323,6 @@ for (const theme of ["light", "dark"] as const) {
     await go(page, "#/document");
     await page.getByTestId("doc-scope-panel").getByRole("button", { name: "Change" }).click();
     await expectAccessible(page, `${theme} document panel`);
-    await expectNoHorizontalScroll(page, `${theme} document panel`);
+    await expectNoSidewaysScroll(page, `${theme} document panel`);
   });
 }

@@ -3,7 +3,6 @@
 // header, the tabs, the Document tab, the TRD list, Home, the Open items list and every export-history row; it goes down by one when a writing box
 // is filled and up again after "Remove this text". The preview, HTML download follow the template's headings in the template's order, with the
 // bracketed lines for an empty heading. A deleted template falls back to Cascade's own order and count with nothing lost.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -11,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
 import { addTemplate, confirmTbd, downloadWord, HEADINGS } from "./word-template-helper";
+import { expectAccessible } from "./support/a11y";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -19,12 +19,6 @@ test.beforeEach(async ({ page }) => {
 /** Only the first screen is kept: a full-page picture of a long page is unreadable when it is shrunk to fit. */
 async function shot(page: Page, name: string) {
   await page.screenshot({ path: join(tmpdir(), `m15-job3b-${name}-${test.info().project.name}.png`) });
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
 }
 
 async function expectNoSidewaysScroll(page: Page, label: string) {

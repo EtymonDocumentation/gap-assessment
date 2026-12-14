@@ -2,12 +2,14 @@
 // and a PDF with a table are read by fixed rules; every match is shown as "Matched" (a suggestion, never part of "Accept all exact"),
 // accepted per table, and a text-less PDF gets a plain message. "Not used yet" lists what looked important and was left out.
 // The review is accessible at three widths in light and dark. All files are fictional and built by the test (packages/docx/test/i2-foreign.ts).
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { foreignDocx, foreignPdf, pictureOnlyPdf } from "../../../packages/docx/test/i2-foreign";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -18,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openTrdList(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "TRD");
   await expect(page.getByTestId("trd-upload")).toBeVisible();
@@ -26,18 +28,6 @@ async function openTrdList(page: Page) {
 
 async function upload(page: Page, name: string, bytes: Uint8Array, mimeType: string) {
   await page.getByTestId("trd-upload-input").setInputFiles({ name, mimeType, buffer: Buffer.from(bytes) });
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 const openForeignDocx = async (page: Page) => {
@@ -60,7 +50,7 @@ test("a Word file in another layout: Matched rows, accepted per table, values re
   await expect(tables).toHaveCount(3);
   await expect(tables.nth(1)).toContainText('Table 2 under "3 Filling"');
   await page.screenshot({ path: join(SHOTS, `i2-matched-${name}.png`), fullPage: true });
-  await expectNoHorizontalScroll(page, "matched review");
+  await expectNoSidewaysScroll(page, "matched review");
   await expectAccessible(page, "matched review");
 
   // One press takes everything matched in the filling table, and only that.
@@ -99,7 +89,7 @@ test("'Not used yet' lists important text that no field took, with the reason", 
   await expect(list).toContainText("comma between digits");
   await expect(list).toContainText("only counts as fill volume when the document gives a volume unit");
   await page.screenshot({ path: join(SHOTS, `i2-not-used-${test.info().project.name}.png`), fullPage: true });
-  await expectNoHorizontalScroll(page, "not used yet");
+  await expectNoSidewaysScroll(page, "not used yet");
   await expectAccessible(page, "not used yet");
 });
 
@@ -115,7 +105,7 @@ test("a PDF with a table gives Matched rows with the page in the evidence", asyn
   await page.getByTestId("import-matched-table").getByTestId("import-accept-table").click();
   await expect(page.getByTestId("import-live-summary")).toHaveText(/^1\d values taken, \d+ found and waiting for you, [1-9]\d* not in this document \(left open\)$/);
   await page.screenshot({ path: join(SHOTS, `i2-pdf-${test.info().project.name}.png`), fullPage: true });
-  await expectNoHorizontalScroll(page, "pdf review");
+  await expectNoSidewaysScroll(page, "pdf review");
   await expectAccessible(page, "pdf review");
 });
 
@@ -128,7 +118,7 @@ test("a PDF that is a picture of text says so and offers the blank form", async 
   await expect(page.getByTestId("import-review")).toHaveCount(0);
   await page.screenshot({ path: join(SHOTS, `i2-scanned-${test.info().project.name}.png`) });
   await expectAccessible(page, "scanned message");
-  await expectNoHorizontalScroll(page, "scanned message");
+  await expectNoSidewaysScroll(page, "scanned message");
 });
 
 for (const scheme of ["light", "dark"] as const) {
@@ -137,16 +127,16 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await openForeignDocx(page);
     await expectAccessible(page, `${scheme} review`);
-    await expectNoHorizontalScroll(page, `${scheme} review`);
+    await expectNoSidewaysScroll(page, `${scheme} review`);
     // The document pane with merged cells, and picking from it.
     await page.getByTestId("import-matched-table").nth(1).getByRole("button", { name: /Show table/ }).click();
     await expectAccessible(page, `${scheme} document pane`);
-    await expectNoHorizontalScroll(page, `${scheme} document pane`);
+    await expectNoSidewaysScroll(page, `${scheme} document pane`);
     await page.screenshot({ path: join(SHOTS, `i2-review-${test.info().project.name}-${scheme}.png`), fullPage: true });
     await page.getByTestId("import-more").first().click();
     await page.getByTestId("import-pick").first().click();
     await expect(page.getByTestId("import-picking")).toBeVisible();
     await expectAccessible(page, `${scheme} picking`);
-    await expectNoHorizontalScroll(page, `${scheme} picking`);
+    await expectNoSidewaysScroll(page, `${scheme} picking`);
   });
 }

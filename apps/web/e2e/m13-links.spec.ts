@@ -1,27 +1,17 @@
 // M13 job 4A: the links of an excipient (gaps, risk items, TRD), "Use in the TRD", the excipient assessment document in HTML, Markdown and Word
 // with the export history filtered by document, the open-items count on the project page, the compare page and the optional section of the
 // gap document. Fictional data only. Runs at the three widths of the config.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { NOTICE_DOCUMENT, openDemo, setTheme } from "./nav-helper";
+import { NOTICE_DOCUMENT, setTheme } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
 const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.hash = x), h);
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over, `${label}: horizontal overflow`).toBeLessThanOrEqual(1);
-}
 
 /**
  * The syringe demo (it has gaps, a risk assessment, a TRD and its own excipient assessment EXA-001), then "Start blank" on the excipient page
@@ -30,7 +20,7 @@ async function expectNoSidewaysScroll(page: Page, label: string) {
 async function demoWithExcipient(page: Page, name = "Excipient A (fictional)") {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await hash(page, "#/excipient");
   await page.getByTestId("ex-start-blank").click();
   await expect(page.getByTestId("ex-editor")).toBeVisible();
@@ -109,7 +99,6 @@ test("TRD: link a buffer material, write the two blanks with Use in the TRD, cop
   await hash(page, "#/trd?trd=TRD-001");
   await expect(page.getByTestId("trd-pill-excipients")).toHaveText("3 excipients assessed"); // the demo's two linked lines and this one
 });
-
 
 /** Clicks a download that may first ask about open items, and returns the saved file's text. */
 async function downloadText(page: Page, buttonTestId: string): Promise<{ name: string; text: string }> {

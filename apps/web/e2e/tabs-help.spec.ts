@@ -1,10 +1,12 @@
 // Layout job 2: real tabs on the batch record, TRD and risk assessment, the "?" help tips, the "About this page" panel and the sampling
 // plan Contents list. Keyboard behaviour, deep links, phone width and axe. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openDemo } from "./nav-helper";
+
+import { expectNoAxeViolations } from "./support/a11y";
+import { expectNoSidewaysScrollInner } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -13,19 +15,9 @@ test.beforeEach(async ({ page }) => {
 const shot = (page: Page, name: string) => page.screenshot({ path: join(tmpdir(), `layout2-${name}.png`) });
 const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.hash = x), h);
 
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(over, `${label}: page scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`), label).toEqual([]);
-}
-
 async function openSyringe(page: Page) {
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await expect(page.getByTestId("home-chain")).toBeVisible();
 }
 
@@ -71,15 +63,15 @@ test("batch record tabs: roles, arrow keys, deep link to the Process view tab, B
   await expect(page.getByRole("tab", { name: "Process view" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("tab-purpose")).toContainText("The batch record drawn as an equipment train; follow the fluid step by step.");
   await shot(page, "mbr-view-" + test.info().project.name);
-  await expectNoSidewaysScroll(page, "process view tab");
+  await expectNoSidewaysScrollInner(page, "process view tab");
 
   await page.getByRole("tab", { name: "Document" }).click();
   await expect(page).toHaveURL(/tab=word/);
   await expect(page.getByTestId("mbr-output")).toBeVisible();
   await expect(page.getByTestId("tab-purpose")).toContainText("Download the batch record");
   await shot(page, "mbr-word-" + test.info().project.name);
-  await expectNoSidewaysScroll(page, "word tab");
-  await expectAccessible(page, "word tab");
+  await expectNoSidewaysScrollInner(page, "word tab");
+  await expectNoAxeViolations(page, "word tab");
 
   // The browser Back button returns to the Process view tab, then to the Edit tab.
   await page.goBack();
@@ -95,7 +87,7 @@ test("an old Process view address and a Word deep link open the right tab", asyn
   await expect(page.getByRole("tab", { name: "Process view" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("pv-page")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: /MBR-001/ })).toBeVisible();
-  await expectAccessible(page, "process view tab");
+  await expectNoAxeViolations(page, "process view tab");
   await hash(page, "#/mbr?mbr=MBR-001&tab=word");
   await expect(page.getByRole("tab", { name: "Document" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("mbr-output")).toBeVisible();
@@ -124,8 +116,8 @@ test("TRD tabs: real tabs with a purpose line, arrow keys switch panels, tab=out
   await expect(page.getByRole("tabpanel")).toBeVisible();
   await hash(page, "#/trd?trd=TRD-001&tab=output");
   await expect(page.getByTestId("trd-tab-output")).toHaveAttribute("aria-selected", "true");
-  await expectNoSidewaysScroll(page, "trd output tab");
-  await expectAccessible(page, "trd tabs");
+  await expectNoSidewaysScrollInner(page, "trd output tab");
+  await expectNoAxeViolations(page, "trd tabs");
 });
 
 test("risk assessment tabs: four real tabs with a purpose each", async ({ page }) => {
@@ -144,8 +136,8 @@ test("risk assessment tabs: four real tabs with a purpose each", async ({ page }
   await expect(page.getByTestId("risk-tab-output")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("tab-purpose")).toContainText("download the risk assessment");
   await shot(page, "risk-output-" + test.info().project.name);
-  await expectNoSidewaysScroll(page, "risk tabs");
-  await expectAccessible(page, "risk tabs");
+  await expectNoSidewaysScrollInner(page, "risk tabs");
+  await expectNoAxeViolations(page, "risk tabs");
 });
 
 test("sampling plan: a Contents list jumps to sections, also on another tab", async ({ page }) => {
@@ -168,8 +160,8 @@ test("sampling plan: a Contents list jumps to sections, also on another tab", as
   await contents.getByRole("button", { name: "Add a subsection" }).click();
   await expect(page.getByTestId("tab-subsections")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#sub-add")).toBeFocused();
-  await expectNoSidewaysScroll(page, "sampling contents");
-  await expectAccessible(page, "sampling contents");
+  await expectNoSidewaysScrollInner(page, "sampling contents");
+  await expectNoAxeViolations(page, "sampling contents");
 });
 
 test("HelpTip: opens by click and by Enter, closes by Escape and by an outside click, stays on screen", async ({ page }) => {
@@ -188,8 +180,8 @@ test("HelpTip: opens by click and by Enter, closes by Escape and by an outside c
   expect(box.x, "popover inside the viewport (left)").toBeGreaterThanOrEqual(0);
   expect(box.x + box.width, "popover inside the viewport (right)").toBeLessThanOrEqual(vw);
   await shot(page, "helptip-open-" + test.info().project.name);
-  await expectNoSidewaysScroll(page, "help tip open");
-  await expectAccessible(page, "help tip open");
+  await expectNoSidewaysScrollInner(page, "help tip open");
+  await expectNoAxeViolations(page, "help tip open");
 
   await page.keyboard.press("Escape");
   await expect(pop).toHaveCount(0);
@@ -220,7 +212,7 @@ test("HelpTip at the edge of a phone screen stays inside the viewport", async ({
   const box = (await page.getByTestId("help-tip-pop").boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
-  await expectNoSidewaysScroll(page, "help tip on a phone");
+  await expectNoSidewaysScrollInner(page, "help tip on a phone");
 });
 
 test("About this page: closed on every visit, opens with the page's explanation and picture, and closes again", async ({ page }) => {
@@ -238,8 +230,8 @@ test("About this page: closed on every visit, opens with the page's explanation 
   await expect(panel).toContainText("A batch record is the step-by-step instruction");
   await expect(panel.locator("figure[data-art]")).toBeVisible();
   await shot(page, "about-" + test.info().project.name);
-  await expectAccessible(page, "about this page, open");
-  await expectNoSidewaysScroll(page, "about this page, open");
+  await expectNoAxeViolations(page, "about this page, open");
+  await expectNoSidewaysScrollInner(page, "about this page, open");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(panel).toBeHidden();

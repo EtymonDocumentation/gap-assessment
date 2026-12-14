@@ -1,27 +1,17 @@
 // M13 job 4B: the excipient assessment inside both demos, the tour, the "?" help, the glossary terms, the Home card and the export from a demo.
 // Counts shown on the page are computed from the stored rows, so each check compares one place with another instead of a typed number.
 // Fictional data only. Runs at the three widths of the config.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { NOTICE_DOCUMENT, isPhone, openDemo, setTheme } from "./nav-helper";
+import { NOTICE_DOCUMENT, isPhone, setTheme } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
 const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.hash = x), h);
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over, `${label}: horizontal overflow`).toBeLessThanOrEqual(1);
-}
 
 /** The number in a count such as "12 open items" or "No open items". */
 const numberIn = (text: string): number => Number(/\d+/.exec(text)?.[0] ?? 0);
@@ -35,7 +25,7 @@ for (const demo of DEMOS) {
   test(`${demo.name} demo: its excipient assessment opens, the open-items count equals the list, and the comparison shows a mix of results`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto("./");
-    await openDemo(page, demo.which);
+    await seedDemo(page, demo.which);
     await hash(page, "#/excipient");
     await expect(page.getByTestId("ex-list-table")).toContainText("EXA-001");
     await expect(page.getByTestId("ex-list-table")).toContainText(`${demo.name} `);
@@ -76,7 +66,7 @@ for (const demo of DEMOS) {
 test("a demo's excipient assessment exports to HTML and Word with the notice, and the history keeps both", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await hash(page, "#/excipient?excipient=EXA-001&tab=document");
   await expect(page.getByTestId("ex-open-count")).toContainText("open");
   await page.getByTestId("ex-download-html").click();
@@ -101,7 +91,7 @@ test("a demo's excipient assessment exports to HTML and Word with the notice, an
 test("the demo's linked lines show their TRD item and the risk item started from the excipient", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await hash(page, "#/excipient?excipient=EXA-001");
   await page.getByTestId("ex-line-link").first().click();
   await expect(page.getByTestId("ex-line-page")).toBeVisible();
@@ -116,7 +106,7 @@ test("the demo's linked lines show their TRD item and the risk item started from
 test("a risk suggestion already started shows a status with an icon and words instead of a button", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await hash(page, "#/excipient?excipient=EXA-001");
   await page.getByTestId("ex-line-link").nth(1).click();
   await page.getByTestId("ex-risk-pick").selectOption({ index: 1 });
@@ -159,7 +149,7 @@ async function tourTitles(page: Page): Promise<string[]> {
 test("the tour walks through the excipient steps on the list and on an assessment, and the page has an About section", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await hash(page, "#/excipient");
   await expect(page.getByTestId("ex-list")).toBeVisible();
   await openHelp(page);
@@ -207,7 +197,7 @@ test("the glossary explains the excipient words, and every 'see also' leads to a
 test("Home lists the Excipient assessment card with its state, and the card opens the page", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await hash(page, "#/");
   const card = page.getByTestId("doc-card-excipient");
   await expect(card.getByRole("heading", { level: 3, name: "Excipient assessment" })).toBeVisible();
@@ -224,7 +214,7 @@ test("Home lists the Excipient assessment card with its state, and the card open
 test("keyboard: the tabs move with the arrow keys and the demo's rows can be reached with Tab", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await hash(page, "#/excipient?excipient=EXA-001");
   await expect(page.getByTestId("ex-editor")).toBeVisible();
   await page.getByTestId("ex-tab-excipients").focus();
@@ -248,7 +238,7 @@ for (const scheme of ["Light", "Dark"] as const) {
   test(`${scheme}: the demo's excipient list, an excipient page and the tour step are accessible and do not scroll sideways`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto("./");
-    await openDemo(page, "syr");
+    await seedDemo(page, "syr");
     await setTheme(page, scheme);
     await hash(page, "#/excipient");
     await expect(page.getByTestId("ex-list-table")).toBeVisible();

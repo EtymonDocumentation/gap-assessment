@@ -1,10 +1,11 @@
 // A batch record split into two parts at a hold: the author chooses the split point (the sampling plan only points at it), each part has
 // its own document number, the hold entries sit where the parts meet, and merging gives the single record back. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { expectNoAxeViolations } from "./support/a11y";
+import { seedDemo } from "./support/demo";
 
 // Opening a demo project takes a while under load (the whole suite runs in parallel), so these specs get a 60 s limit instead of the default 30 s.
 test.describe.configure({ timeout: 60_000 });
@@ -15,17 +16,11 @@ test.beforeEach(async ({ page }) => {
 
 async function openSyringeRecord(page: Page) {
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await expect(page.getByTestId("home-chain")).toBeVisible();
   await goTo(page, "Batch record");
   await page.getByTestId("mbr-list-table").getByRole("link").first().click();
   await expect(page.getByRole("heading", { level: 1, name: /MBR-001/ })).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const report = result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
 }
 
 for (const [name, size] of [["desktop", { width: 1280, height: 900 }], ["phone", { width: 390, height: 844 }]] as const) {
@@ -58,7 +53,7 @@ for (const [name, size] of [["desktop", { width: 1280, height: 900 }], ["phone",
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);
     }
-    await expectAccessible(page, `split record ${name}`);
+    await expectNoAxeViolations(page, `split record ${name}`);
 
     // Output: pick one part; the preview carries that part's document number and its hold entry only.
     await page.getByTestId("mbr-tab-word").click();
@@ -84,7 +79,7 @@ for (const [name, size] of [["desktop", { width: 1280, height: 900 }], ["phone",
     await expect(hint).toContainText("The sampling plan has a hold here: ");
     await hint.scrollIntoViewIfNeeded();
     await page.screenshot({ path: join(tmpdir(), `mbrsplit-hint-${name}.png`) });
-    await expectAccessible(page, `unsplit record with hint ${name}`);
+    await expectNoAxeViolations(page, `unsplit record with hint ${name}`);
 
     // The author splits where the hint points. The hold is not preselected by a plain "Split here".
     const gapId = (await hint.getAttribute("data-testid"))!.replace("mbr-split-hint-", "");
@@ -135,5 +130,5 @@ test("the author picks the step where the hold ends and the entry follows it in 
   await page.screenshot({ path: join(tmpdir(), "holdend-record-phone.png") });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await expectAccessible(page, "hold-end entry in the record");
+  await expectNoAxeViolations(page, "hold-end entry in the record");
 });

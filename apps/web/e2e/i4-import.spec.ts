@@ -4,7 +4,6 @@
 //  - Level 3: a Word file in another layout and a PDF; every answer is "Matched", an answer that does not fit is Not found.
 // The review is ONE ROW PER QUESTION grouped by section, accessible at three widths in light and dark, with no sideways scroll.
 // All files are fictional and built by the test (packages/docx/test/i4-foreign.ts).
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -13,6 +12,9 @@ import PizZip from "pizzip";
 import { foreignDocx, pictureOnlyPdf } from "../../../packages/docx/test/i2-foreign";
 import { foreignGapBodyXml, foreignGapPdf, type ForeignGapQuestions } from "../../../packages/docx/test/i4-foreign";
 import { openDemo, openMoreWays } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -56,18 +58,6 @@ function fillControl(xml: string, tag: string, text: string): string {
   return xml.slice(0, open) + filled + xml.slice(end);
 }
 
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
 const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.hash = x), h);
 const openGap = async (page: Page) => {
   await page.goto("./");
@@ -77,7 +67,7 @@ const openGap = async (page: Page) => {
 /** The Word export of the open demo's gap assessment (it carries its data), from the Document page. */
 async function exportDemoGap(page: Page): Promise<Buffer> {
   await page.goto("./");
-  await openDemo(page, "arx", "#/document");
+  await seedDemo(page, "arx", "#/document");
   return downloadOf(page, async () => {
     await page.getByRole("button", { name: "Download gap assessment (Word)", exact: true }).click();
   });
@@ -104,7 +94,7 @@ test("level 1: our own Word export restores every answer as a new project", asyn
   await expect(page.getByTestId("import-live-summary")).toHaveText(/^[1-9]\d* values taken, /);
   await page.screenshot({ path: join(SHOTS, `i4-review-level1-${test.info().project.name}.png`), fullPage: true });
   await expectAccessible(page, "level 1 review");
-  await expectNoHorizontalScroll(page, "level 1 review");
+  await expectNoSidewaysScroll(page, "level 1 review");
   await page.getByTestId("import-target-new").check();
   await fillWho(page, "Restored from Word (fictional)");
   await page.getByTestId("import-create").click();
@@ -219,7 +209,7 @@ test("level 3: a PDF with a question table gives Matched answers; a picture-only
   await expect(gas.getByTestId("import-cell-source")).toContainText("Filtered air");
   await page.screenshot({ path: join(SHOTS, `i4-pdf-${test.info().project.name}.png`), fullPage: true });
   await expectAccessible(page, "pdf review");
-  await expectNoHorizontalScroll(page, "pdf review");
+  await expectNoSidewaysScroll(page, "pdf review");
   await page.getByRole("button", { name: "Cancel" }).click();
   await upload(page, "gap-upload", "scan.pdf", await pictureOnlyPdf(), "application/pdf");
   await expect(page.getByTestId("gap-upload-message")).toContainText("This PDF is a picture of text");
@@ -258,10 +248,10 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await openForeign(page);
     await expectAccessible(page, `${scheme} review`);
-    await expectNoHorizontalScroll(page, `${scheme} review`);
+    await expectNoSidewaysScroll(page, `${scheme} review`);
     await page.getByTestId("import-matched-table").first().getByRole("button", { name: /Show table/ }).click();
     await expectAccessible(page, `${scheme} document pane`);
-    await expectNoHorizontalScroll(page, `${scheme} document pane`);
+    await expectNoSidewaysScroll(page, `${scheme} document pane`);
     await page.screenshot({ path: join(SHOTS, `i4-review-${test.info().project.name}-${scheme}.png`), fullPage: true });
   });
 }

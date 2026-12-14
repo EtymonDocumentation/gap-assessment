@@ -4,12 +4,14 @@
 //  - A file that cannot be opened says why in plain words (no schemaVersion, no "validation").
 //  - Each document can be exported on its own from its page's Export menu, and imported into a project; the page says what the file holds.
 // Fictional data only. Screenshots go to %TEMP%\eou3d-NN-<name>.png (desktop width only).
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -17,22 +19,11 @@ test.beforeEach(async ({ page }) => {
 
 const shot = (page: Page, name: string) => (test.info().project.name === "desktop" ? page.screenshot({ path: join(tmpdir(), `eou3d-${name}.png`), fullPage: true }) : Promise.resolve(undefined));
 
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over, `${label}: the page scrolls sideways by ${over}px`).toBeLessThanOrEqual(1);
-}
-
 const importInput = (page: Page) => page.getByLabel("Project or document JSON file to import");
 
 async function openHomeWithDemo(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   await expect(page.getByTestId("open-project")).toBeVisible();
 }
 

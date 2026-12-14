@@ -1,37 +1,19 @@
 // Clearing answers (per side, both sides, a whole section) and "Save and continue" always moving to the next question.
 // Runs on the desktop, tablet and phone projects.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { expectNotice, openDemo, openInterviewMore } from "./nav-helper";
-
+import { openInterviewMore } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { go, loadSeededDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await expectNotice(page);
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
 const panel = (page: Page, side: "source" | "target"): Locator => page.locator(`fieldset.side-panel[data-side="${side}"]`);
 const PUMP = "#/interview?q=fill.pump%40source";
 
 test("clear one RU answer: confirm, it shows TBD, the old value stays in the change log", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, PUMP);
   const ru = panel(page, "target");
   const old = ((await ru.locator(".recorded span").last().textContent()) ?? "").trim();
@@ -75,7 +57,7 @@ test("clear one RU answer: confirm, it shows TBD, the old value stays in the cha
 });
 
 test("cancel leaves everything unchanged", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, PUMP);
   const before = ((await panel(page, "target").locator(".recorded span").last().textContent()) ?? "").trim();
   await panel(page, "target").getByRole("button", { name: "Clear RU answer" }).click();
@@ -96,7 +78,7 @@ test("cancel leaves everything unchanged", async ({ page }) => {
 });
 
 test("Clear both empties SU and RU in one confirmation, with one log entry each", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, PUMP);
   await page.getByRole("button", { name: "Clear both" }).click();
   const dialog = page.getByRole("dialog", { name: "Clear both answers?" });
@@ -111,7 +93,7 @@ test("Clear both empties SU and RU in one confirmation, with one log entry each"
 });
 
 test("a one-sided question has a single Clear answer button", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=comp.mixing_coverage%40source");
   await expect(page.getByRole("button", { name: /^Clear (SU|RU) answer$/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Clear answer", exact: true }).click();
@@ -123,7 +105,7 @@ test("a one-sided question has a single Clear answer button", async ({ page }) =
 });
 
 test("Clear section answers empties the section on both sides and leaves other sections alone", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?summary=uo.aseptic_filling");
   await expect(page.getByRole("heading", { level: 1, name: /Section summary: Aseptic filling/ })).toBeVisible();
   await page.getByRole("button", { name: "Clear section answers" }).click();
@@ -148,7 +130,7 @@ test("Clear section answers empties the section on both sides and leaves other s
 });
 
 test("Save and continue goes to the NEXT question even when it is already answered; the summary follows the last one", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   const prompt = page.locator("#q-prompt");
   await go(page, PUMP);
   await expect(prompt).toHaveText("Filling pump operating principle");
@@ -176,7 +158,7 @@ test("Save and continue goes to the NEXT question even when it is already answer
 });
 
 test("the clear buttons and dialog fit the screen and are accessible in both themes", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   for (const theme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: theme as "light" | "dark" });
     await go(page, PUMP);

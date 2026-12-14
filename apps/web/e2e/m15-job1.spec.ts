@@ -2,27 +2,17 @@
 // say which process steps are in the project, answer the questions) with Back; the interview follows the checklist (a left-out step gets no questions and is listed,
 // its answers are kept); the Word template choice is stored on the TRD and can be removed with a reason; each question says where its answer lands in the document.
 // Desktop, tablet and phone, axe on each screen, no sideways scroll. Fictional data only.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
 const shot = (page: Page, name: string) => page.screenshot({ path: join(tmpdir(), `m15-job1-${name}-${test.info().project.name}.png`), fullPage: true });
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over, `${label}: the page scrolls sideways by ${over}px`).toBeLessThanOrEqual(1);
-}
 
 /** Home with no project: "Start a TRD", the project name form, then step 1 of the start path. */
 async function startFromHome(page: Page) {

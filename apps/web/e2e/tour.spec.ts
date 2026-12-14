@@ -1,30 +1,16 @@
 // Job T1: the Help (?) button, the guided tour of each page and the glossary. Desktop, tablet and phone.
 // Tours never start by themselves in an automated browser unless a test sets the force key (see autoStartAllowed in src/tour.tsx), so the
 // other specs are unaffected; the tests here that look at the automatic start set it first.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { expectNotice, isPhone, openDemo, setTheme } from "./nav-helper";
+import { expectNotice, isPhone, setTheme } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, seedDemo } from "./support/demo";
 
 const SHOTS = process.env["T1_SHOTS"]; // a folder: when set, the screenshots for the job report are saved there
 
 async function forceTours(page: Page) {
   await page.addInitScript(() => localStorage.setItem("gap-tour-force", "1"));
-}
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 /** Opens the Help entries: the header menu on a wide screen, the Help section at the end of the Menu panel on a phone. */
@@ -125,7 +111,7 @@ test("with storage unavailable no tour starts by itself", async ({ page }) => {
 
 test("a tour can be walked to Done, including the stage step on Home", async ({ page }) => {
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await openHelp(page);
   await tourEntry(page).click();
   await expect(bubble(page)).toBeVisible();
@@ -150,13 +136,13 @@ test("a tour can be walked to Done, including the stage step on Home", async ({ 
   await bubble(page).getByRole("button", { name: "Next" }).click();
   await bubble(page).getByRole("button", { name: "Back" }).click();
   await expect(bubble(page).getByRole("heading")).toHaveText("Start here");
-  await expectNoHorizontalScroll(page, "tour open");
+  await expectNoSidewaysScroll(page, "tour open");
   await bubble(page).getByRole("button", { name: "Skip tour" }).click();
 });
 
 test("a module page starts its tour on the first visit and Help opens the page's About section", async ({ page }) => {
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await forceTours(page);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
@@ -178,7 +164,7 @@ test("a module page starts its tour on the first visit and Help opens the page's
 
 test("every page tour finds its elements and can be walked to Done", async ({ page }) => {
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   for (const hash of ["#/interview", "#/risk", "#/sampling", "#/mbr", "#/trd"]) {
     await go(page, hash);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
@@ -212,7 +198,7 @@ test("the glossary: the filter narrows, an anchor link lands on the term, no sid
   await expect(page.getByText("No term matches")).toBeVisible();
   await page.getByTestId("glossary-filter").fill("");
   await expect(page.getByTestId(/^term-/)).toHaveCount(total);
-  await expectNoHorizontalScroll(page, "glossary");
+  await expectNoSidewaysScroll(page, "glossary");
   await shot(page, "glossary");
   // An anchor link from elsewhere lands on the term.
   await go(page, "#/");

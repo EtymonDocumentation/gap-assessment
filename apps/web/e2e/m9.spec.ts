@@ -3,12 +3,16 @@
 // NOR and PAR are entered by the user with sources and only checked, never decided. Word and HTML output; accessibility at three
 // widths in light and dark. All data are fictional.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { goTo, NOTICE_DOCUMENT, openAbout, openDemo } from "./nav-helper";
+import { goTo, NOTICE_DOCUMENT, openAbout } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { downloadAfter } from "./support/files";
+import { loadSeededDemo, seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -16,15 +20,9 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 /** Through the navigation, so the "TRD" link is part of what is tested. On a phone it sits behind the menu button. */
 async function openTrd(page: Page) {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "TRD");
   await openAbout(page);
   await expect(page.getByTestId("trd-scope-text")).toBeVisible();
@@ -57,30 +55,7 @@ async function savePurpose(page: Page) {
   await page.getByTestId("trd-details-save").click();
 }
 
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
-async function download(page: Page, click: () => Promise<void>): Promise<{ file: string; bytes: Buffer }> {
-  const [dl] = (await Promise.all([
-    page.waitForEvent("download"),
-    (async () => {
-      await click();
-      const anyway = page.getByRole("button", { name: "Download anyway" });
-      if (await anyway.isVisible().catch(() => false)) await anyway.click();
-    })(),
-  ])) as [Download, void];
-  return { file: dl.suggestedFilename(), bytes: await readFile(await dl.path()) };
-}
-const downloadId = (page: Page, testId: string) => download(page, () => page.getByTestId(testId).click());
+const downloadId = (page: Page, testId: string) => downloadAfter(page, () => page.getByTestId(testId).click());
 
 const wordText = (bytes: Buffer) => new PizZip(bytes).file("word/document.xml")!.asText().replace(/<[^>]+>/g, " ");
 
@@ -100,10 +75,10 @@ interface Changed {
 /** The seed of the demo project, downloaded from the TRD seed page like a person would, as text. */
 async function downloadSeed(page: Page): Promise<string> {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await page.evaluate(() => (window.location.hash = "#/trd-seed"));
-  const got = await download(page, () => page.getByRole("button", { name: "Download TRD seed (JSON)" }).click());
+  const got = await downloadAfter(page, () => page.getByRole("button", { name: "Download TRD seed (JSON)" }).click());
   return got.bytes.toString("utf8");
 }
 
@@ -147,7 +122,7 @@ test("the TRD page lists the demo TRD and the three ways to start one", async ({
 });
 
 test("the button on the TRD seed page opens the start form with 'from this project' chosen", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await page.evaluate(() => (window.location.hash = "#/trd-seed"));
   await page.getByTestId("trd-start-from-project").click();
   await expect(page.getByTestId("trd-start-project")).toBeChecked();
@@ -440,7 +415,7 @@ test("Word and HTML downloads carry the banner, the sections, the overrides and 
   await page.getByTestId("trd-preview-toggle").click();
   await expect(page.getByTestId("trd-preview")).toContainText(/requires regulatory affairs assessment/i);
 
-  const word = await download(page, () => page.getByRole("button", { name: "Download TRD (Word)" }).click());
+  const word = await downloadAfter(page, () => page.getByRole("button", { name: "Download TRD (Word)" }).click());
   expect(word.file).toMatch(/\.docx$/);
   const text = wordText(word.bytes);
   expect(text).toContain(NOTICE_DOCUMENT);
@@ -517,17 +492,17 @@ for (const scheme of ["light", "dark"] as const) {
     await openTrd(page);
     await page.getByTestId("trd-start-file").check();
     await expectAccessible(page, `${scheme} start screen`);
-    await expectNoHorizontalScroll(page, `${scheme} start screen`);
+    await expectNoSidewaysScroll(page, `${scheme} start screen`);
     await shot("start");
 
     await page.getByTestId("trd-list-table").getByRole("link").first().click();
     await expectAccessible(page, `${scheme} details`);
-    await expectNoHorizontalScroll(page, `${scheme} details`);
+    await expectNoSidewaysScroll(page, `${scheme} details`);
     await shot("details");
 
     await openProcess(page);
     await expectAccessible(page, `${scheme} process`);
-    await expectNoHorizontalScroll(page, `${scheme} process`);
+    await expectNoSidewaysScroll(page, `${scheme} process`);
     const speed = item(page, /Mixing speed/);
     await speed.scrollIntoViewIfNeeded();
     await speed.screenshot({ path: join(SHOTS, `m9-parameter-${test.info().project.name}-${scheme}.png`) });
@@ -535,19 +510,19 @@ for (const scheme of ["light", "dark"] as const) {
     await speed.locator('[data-testid$="-edit"]').first().click();
     await speed.locator('[data-testid$="-limits-edit"]').click();
     await expectAccessible(page, `${scheme} limits editor`);
-    await expectNoHorizontalScroll(page, `${scheme} limits editor`);
+    await expectNoSidewaysScroll(page, `${scheme} limits editor`);
     await speed.screenshot({ path: join(SHOTS, `m9-limits-editor-${test.info().project.name}-${scheme}.png`) });
     await speed.getByRole("button", { name: "Cancel" }).last().click();
 
     await page.getByTestId("trd-tab-open").click();
     await expectAccessible(page, `${scheme} open items`);
-    await expectNoHorizontalScroll(page, `${scheme} open items`);
+    await expectNoSidewaysScroll(page, `${scheme} open items`);
     await shot("open-items");
 
     await page.getByTestId("trd-tab-output").click();
     await page.getByTestId("trd-preview-toggle").click();
     await expectAccessible(page, `${scheme} output`);
-    await expectNoHorizontalScroll(page, `${scheme} output`);
+    await expectNoSidewaysScroll(page, `${scheme} output`);
     await shot("output");
   });
 
@@ -570,7 +545,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByTestId("trd-update-file").setInputFiles({ name: "newer.json", mimeType: "application/json", buffer: Buffer.from(newer) });
     await expect(page.getByTestId("trd-review-table")).toBeVisible();
     await expectAccessible(page, `${scheme} review`);
-    await expectNoHorizontalScroll(page, `${scheme} review`);
+    await expectNoSidewaysScroll(page, `${scheme} review`);
     await page.getByTestId("trd-update").screenshot({ path: join(SHOTS, `m9-review-${test.info().project.name}-${scheme}.png`) });
     await page.screenshot({ path: join(SHOTS, `m9-review-page-${test.info().project.name}-${scheme}.png`), fullPage: true });
   });

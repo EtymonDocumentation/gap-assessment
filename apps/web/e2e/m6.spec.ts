@@ -1,14 +1,16 @@
 // Milestone 6: the TRD seed page. The seed (JSON) and the draft outline (Word, HTML) are downloaded, read back and checked, the
 // export history records them with their versions, and the page is accessible at the desktop, tablet and phone widths.
 // All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
 import { parseTrdSeed } from "@gap/process-model";
-import { expectNotice, goTo, NOTICE_DOCUMENT, openAbout, openDemo } from "./nav-helper";
+import { expectNotice, goTo, NOTICE_DOCUMENT, openAbout } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { loadSeededDemo } from "./support/demo";
 
 const TITLE = "Technical requirements document — draft outline";
 const SHOTS = tmpdir();
@@ -17,34 +19,12 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 async function openTrdPage(page: Page) {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   // The TRD seed is no longer a menu entry: it is reached from the TRD page, whose "See the TRD seed" link is part of what is tested.
   await goTo(page, "TRD");
   await page.getByRole("link", { name: "See the TRD seed" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "TRD seed" })).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 /** Presses a download button; the demo has open TBD values, so the warning is answered with "Download anyway". */
@@ -157,13 +137,13 @@ test("the TRD seed page is accessible and does not scroll sideways", async ({ pa
   test.setTimeout(90_000); // three axe passes
   await openTrdPage(page);
   await expectAccessible(page, "TRD seed page");
-  await expectNoHorizontalScroll(page, "TRD seed page");
+  await expectNoSidewaysScroll(page, "TRD seed page");
   await page.getByRole("button", { name: "Download TRD seed (JSON)" }).click();
   await expectAccessible(page, "TRD seed page with the TBD warning open");
   await page.getByRole("button", { name: "Go back" }).click();
   await page.emulateMedia({ colorScheme: "dark" });
   await expectAccessible(page, "TRD seed page, dark");
-  await expectNoHorizontalScroll(page, "TRD seed page, dark");
+  await expectNoSidewaysScroll(page, "TRD seed page, dark");
 });
 
 test("screenshots of the TRD seed page", async ({ page }, info) => {

@@ -3,13 +3,14 @@
 // questions under the template's headings, in the template's order. A heading Cascade has nothing for is one writing box that lands in the Word file.
 // Pieces the template has no heading for are listed under "Not in your template" (Add / Remove with a reason). A missing template falls back to
 // Cascade's own order with a notice, and the answers are kept. Desktop, tablet and phone, axe on the new screens, no sideways scroll at 390 and 360 px.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { checkWordKind, goTo, openDemo } from "./nav-helper";
+import { checkWordKind, goTo } from "./nav-helper";
 import { addTemplate, downloadWord, HEADINGS } from "./word-template-helper";
+import { expectAccessible } from "./support/a11y";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -20,12 +21,6 @@ async function shot(page: Page, name: string) {
   const base = join(tmpdir(), `m15-job3a-${name}-${test.info().project.name}`);
   await page.screenshot({ path: `${base}.png`, fullPage: true });
   await page.screenshot({ path: `${base}-view.png` });
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
 }
 
 /** No sideways scroll at the current width and at the 360 px of a small phone. */
@@ -321,7 +316,7 @@ test("when the template is not in the library any more the interview is in Casca
 test("a TRD that already exists follows the headings once its Document tab says so, and asks for the match when there is none", async ({ page }) => {
   test.setTimeout(300_000);
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await addTemplate(page);
   await goTo(page, "TRD");
   await page.getByTestId("trd-list-table").getByRole("link").first().click();

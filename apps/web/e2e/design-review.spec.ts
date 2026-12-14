@@ -1,10 +1,12 @@
 // Sampling plan "Design review" tab: questions, three-way answers, "look again", switching a check off, the A5 equipment card, the
 // Overview line and the chain strip. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, isPhone, openDemo } from "./nav-helper";
+import { goTo, isPhone } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -14,22 +16,11 @@ test.beforeEach(async ({ page }) => {
 
 async function openReview(page: Page, demo: "arx" | "syr" = "arx") {
   await page.goto("./");
-  await openDemo(page, demo, "#/register");
+  await seedDemo(page, demo, "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();
   await expect(page.getByTestId("points-table")).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n"), label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 test("the open items list the questions and open the tab (no second summary line); the chain strip shows the open count", async ({ page }) => {
@@ -77,7 +68,7 @@ test("a question is answered, kept with who and when, goes to 'look again' when 
   await expect(page.getByTestId("review-group-B")).toContainText("Where the samples sit");
   await page.screenshot({ path: join(SHOTS, `m11-j1-tab-${name}.png`), fullPage: true });
   await expectAccessible(page, "design review tab");
-  await expectNoHorizontalScroll(page, "design review tab");
+  await expectNoSidewaysScroll(page, "design review tab");
 
   // Answer the first unanswered card that is not the A5 plan question (the demo already carries a few fictional answers).
   const firstOpen = page.locator('[data-testid^="review-card-"][data-state="unanswered"]:not([data-testid="review-card-A5:plan"])').first();
@@ -184,7 +175,7 @@ test("the A5 card records equipment used only for the study", async ({ page }) =
   await expect(item.getByTestId("review-eq-qual-EQ-01")).toHaveValue("no");
   await page.screenshot({ path: join(SHOTS, `m11-j1-a5-${name}.png`), fullPage: true });
   await expectAccessible(page, "A5 card");
-  await expectNoHorizontalScroll(page, "A5 card");
+  await expectNoSidewaysScroll(page, "A5 card");
   // The A5 card is the first thing in group A.
   const firstInA = page.getByTestId("review-group-A").locator("> *").nth(1);
   await expect(firstInA).toHaveAttribute("data-testid", "review-equipment");
@@ -218,7 +209,7 @@ test("the tab is reachable and readable at phone width in dark mode", async ({ p
   await openReview(page);
   await page.getByTestId("tab-review").click();
   await expect(page.getByTestId("design-review")).toBeVisible();
-  await expectNoHorizontalScroll(page, "design review at 390");
+  await expectNoSidewaysScroll(page, "design review at 390");
   await expectAccessible(page, "design review dark");
   await page.screenshot({ path: join(SHOTS, `m11-j1-phone-dark-${test.info().project.name}.png`), fullPage: true });
 });
@@ -243,7 +234,7 @@ for (const [scheme, size, label] of [
     await expect(card).toContainText("PPQ");
     // The demo team already confirmed C1: the card shows the answer, not a preselected one on a fresh question.
     await expect(card).toHaveAttribute("data-state", "answered");
-    await expectNoHorizontalScroll(page, `group C ${label} ${scheme}`);
+    await expectNoSidewaysScroll(page, `group C ${label} ${scheme}`);
     await expectAccessible(page, `group C ${label} ${scheme}`);
     await group.scrollIntoViewIfNeeded();
     await page.screenshot({ path: join(SHOTS, `m11-j2-groupC-${label}-${scheme}-${test.info().project.name}.png`), fullPage: true });
@@ -294,7 +285,7 @@ test("the plan document has the Design review appendix and the study-only equipm
 test("the Process view shows the Coverage group, and the batch record preview carries the PPQ only line", async ({ page }) => {
   test.setTimeout(150000);
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await goTo(page, "Batch record");
   await page.getByTestId("mbr-list-table").getByRole("link").first().click();
   await page.getByTestId("mbr-tab-view").click();
@@ -304,7 +295,7 @@ test("the Process view shows the Coverage group, and the batch record preview ca
   await expect(findings).toContainText("Coverage");
   await expect(findings).toContainText(/Drug substance shipping/);
   await expectAccessible(page, "process view with Coverage");
-  await expectNoHorizontalScroll(page, "process view with Coverage");
+  await expectNoSidewaysScroll(page, "process view with Coverage");
   await findings.screenshot({ path: join(SHOTS, `m11-j2-coverage-${test.info().project.name}.png`) });
   await page.getByTestId("mbr-tab-word").click();
   await page.getByTestId("mbr-preview-toggle").click();

@@ -1,13 +1,16 @@
 ﻿// Milestone 7.1: the specialised sampling interview. Both views edit the same points, every study type has its card, the
 // reporting-instructions preview, plan subsections and the library, agency requests, the optional mixing load-outs, both exports,
 // and accessibility at 390 and 1280 px. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { breadcrumb, goTo, NOTICE_DOCUMENT, openDemo } from "./nav-helper";
+import { breadcrumb, goTo, NOTICE_DOCUMENT } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { downloadFromTab } from "./support/files";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const TYPES = ["ipc", "release", "ppq_enhanced", "mixing_homogeneity", "hold_time", "filter_study", "stability", "retain_reserve", "characterization", "supporting_study", "regulatory_commitment", "other"];
@@ -18,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openDemoPlan(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();
@@ -44,30 +47,6 @@ async function openFirstOfType(page: Page, type: string) {
   await expect(section.getByTestId("point-dialog")).toBeVisible();
   await expandAll(section);
   return section;
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
-async function download(page: Page, testId: string): Promise<{ file: string; bytes: Buffer }> {
-  const [dl] = (await Promise.all([
-    page.waitForEvent("download"),
-    (async () => {
-      await page.getByTestId("tab-downloads").click();
-      await page.getByTestId(testId).click();
-      await page.getByRole("button", { name: "Download anyway" }).click();
-    })(),
-  ])) as [Download, void];
-  return { file: dl.suggestedFilename(), bytes: await readFile(await dl.path()) };
 }
 
 const wordXml = (bytes: Buffer) => new PizZip(bytes).file("word/document.xml")!.asText();
@@ -196,13 +175,13 @@ test("mixing load-outs: optional, apply, replace, append, start blank", async ({
 
 test("the plan and the CMO instructions download as Word and HTML; the CMO export has its own history", async ({ page }) => {
   await openDemoPlan(page);
-  const plan = await download(page, "sampling-download-word");
+  const plan = await downloadFromTab(page, "sampling-download-word");
   const planHeadings = wordHeadings(plan.bytes).join(" | ");
   expect(planHeadings).toContain("Agency requests and commitments");
   expect(planHeadings).toMatch(/Reporting instructions RI-SP-001/);
   expect(wordText(plan.bytes)).toContain(NOTICE_DOCUMENT);
 
-  const cmo = await download(page, "cmo-download-word");
+  const cmo = await downloadFromTab(page, "cmo-download-word");
   expect(cmo.file).toMatch(/^cmo-instructions-.*\.docx$/);
   const headings = wordHeadings(cmo.bytes).join(" | ");
   expect(headings).toContain("About these instructions");
@@ -212,7 +191,7 @@ test("the plan and the CMO instructions download as Word and HTML; the CMO expor
   expect(text).toContain(NOTICE_DOCUMENT);
   expect(text).not.toMatch(/filing category/i);
 
-  const html = await download(page, "cmo-download-html");
+  const html = await downloadFromTab(page, "cmo-download-html");
   expect(html.file).toMatch(/^cmo-instructions-.*\.html$/);
   expect(html.bytes.toString("utf8")).toContain(NOTICE_DOCUMENT);
 
@@ -257,14 +236,14 @@ for (const [width, height] of [[390, 844], [1280, 900]] as const) {
     await page.setViewportSize({ width, height });
     await openDemoPlan(page);
     await page.addStyleTag({ content: "* { font-family: Verdana, sans-serif !important; }" });
-    await expectNoHorizontalScroll(page, "overview");
+    await expectNoSidewaysScroll(page, "overview");
     await interview(page, "type");
     await openFirstOfType(page, "mixing_homogeneity");
-    await expectNoHorizontalScroll(page, "type view with the mixing card open");
+    await expectNoSidewaysScroll(page, "type view with the mixing card open");
     await page.screenshot({ path: join(SHOTS, `m71-mixing-${width}.png`), fullPage: true });
     await page.getByTestId("view-step").click();
-    await expectNoHorizontalScroll(page, "step view");
+    await expectNoSidewaysScroll(page, "step view");
     await page.getByTestId("tab-subsections").click();
-    await expectNoHorizontalScroll(page, "subsections");
+    await expectNoSidewaysScroll(page, "subsections");
   });
 }

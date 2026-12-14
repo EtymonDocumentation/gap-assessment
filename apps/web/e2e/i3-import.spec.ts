@@ -4,7 +4,6 @@
 //  - Level 3: a Word file in another layout and a PDF; every value is "Matched", accepted per table.
 // The review is ONE ROW PER SAMPLING POINT, accessible at three widths in light and dark, and short on a phone.
 // All files are fictional and built by the test (packages/docx/test/i3-foreign.ts).
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,7 +11,10 @@ import { join } from "node:path";
 import PizZip from "pizzip";
 import { foreignDocx, pictureOnlyPdf } from "../../../packages/docx/test/i2-foreign";
 import { foreignSamplingBodyXml, foreignSamplingPdf } from "../../../packages/docx/test/i3-foreign";
-import { goTo, openDemo, openMoreWays } from "./nav-helper";
+import { goTo, openMoreWays } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -29,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openSamplingList(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await goTo(page, "Sampling plan");
   await expect(page.getByTestId("sampling-upload")).toBeVisible();
@@ -62,18 +64,6 @@ function fillControl(xml: string, tag: string, text: string): string {
   const end = xml.indexOf("</w:sdt>", start) + "</w:sdt>".length;
   const filled = xml.slice(open, end).replace("<w:showingPlcHdr/>", "").replace(/<w:sdtContent>[\s\S]*<\/w:sdtContent>/, `<w:sdtContent><w:r><w:t>${text}</w:t></w:r></w:sdtContent>`);
   return xml.slice(0, open) + filled + xml.slice(end);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 /** The Word export of the first plan (it carries its data), from the plan's Downloads tab. */
@@ -125,7 +115,7 @@ test("a Word file in another layout: one row per point, Matched values, accepted
   for (const c of ["Amount per sample", "Timing", "Type"]) await expect(rows.first().getByTestId(`import-cell-${c === "Amount per sample" ? "amount" : c.toLowerCase()}`)).toBeVisible();
   const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   console.log(`I3 review page height ${name}: ${pageHeight}`);
-  await expectNoHorizontalScroll(page, "level 3 review");
+  await expectNoSidewaysScroll(page, "level 3 review");
   await expectAccessible(page, "level 3 review");
 
   await tables.first().getByTestId("import-accept-table").click();
@@ -257,7 +247,7 @@ test("a PDF with a points table gives Matched rows", async ({ page }) => {
   await expect(page.getByTestId("import-row").first()).toContainText("Fill volume");
   await page.screenshot({ path: join(SHOTS, `i3-pdf-${test.info().project.name}.png`), fullPage: true });
   await expectAccessible(page, "pdf review");
-  await expectNoHorizontalScroll(page, "pdf review");
+  await expectNoSidewaysScroll(page, "pdf review");
 });
 
 test("file rules: a picture-only PDF and a TRD file get a plain message with a way forward", async ({ page }) => {
@@ -270,7 +260,7 @@ test("file rules: a picture-only PDF and a TRD file get a plain message with a w
   await upload(page, "sampling-upload", "old.doc", Buffer.from("x"), "application/msword");
   await expect(msg).toContainText("Save it as .docx or PDF first.");
   await expectAccessible(page, "message");
-  await expectNoHorizontalScroll(page, "message");
+  await expectNoSidewaysScroll(page, "message");
 });
 
 test("Home and the sampling page offer the upload and the blank form", async ({ page }) => {
@@ -302,7 +292,7 @@ test("compact review: a short page, row Accept, inline Edit", async ({ page }) =
   await expect(first).toContainText("Accepted (edited)");
   await first.getByTestId("import-accept-row").click();
   await expect(first).toContainText("Accepted");
-  await expectNoHorizontalScroll(page, "compact review");
+  await expectNoSidewaysScroll(page, "compact review");
   await expectAccessible(page, "compact review");
 });
 
@@ -312,10 +302,10 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await openForeign(page);
     await expectAccessible(page, `${scheme} review`);
-    await expectNoHorizontalScroll(page, `${scheme} review`);
+    await expectNoSidewaysScroll(page, `${scheme} review`);
     await page.getByTestId("import-matched-table").first().getByRole("button", { name: /Show table/ }).click();
     await expectAccessible(page, `${scheme} document pane`);
-    await expectNoHorizontalScroll(page, `${scheme} document pane`);
+    await expectNoSidewaysScroll(page, `${scheme} document pane`);
     await page.screenshot({ path: join(SHOTS, `i3-review-${test.info().project.name}-${scheme}.png`), fullPage: true });
   });
 }
@@ -354,7 +344,7 @@ test("our own export: says what was found and what was not read, offers batches,
   expect(await page.getByTestId("import-extra").count()).toBeGreaterThanOrEqual(5);
   await page.screenshot({ path: join(SHOTS, `eou3a-01-found-${name}.png`), fullPage: false });
   await expectAccessible(page, "own export review");
-  await expectNoHorizontalScroll(page, "own export review");
+  await expectNoSidewaysScroll(page, "own export review");
   await page.getByTestId("import-target-new").check();
   await expect(page.getByTestId("import-title")).toHaveValue("");
   await page.getByTestId("import-accept-exact").click();
@@ -401,7 +391,7 @@ test("Update asks per row: a suggestion with its reason, no preselected answer, 
   await expect(page.getByTestId("import-row").first().getByTestId("import-accept").first()).toBeDisabled();
   await page.screenshot({ path: join(SHOTS, `eou3a-03-match-${name}.png`), fullPage: false });
   await expectAccessible(page, "update matching");
-  await expectNoHorizontalScroll(page, "update matching");
+  await expectNoSidewaysScroll(page, "update matching");
   await page.getByTestId("import-accept-suggestions").click();
   await expect(firstMatch.getByTestId("import-match-state")).toContainText("Confirmed: SP-");
   await expect(page.getByTestId("import-accept-suggestions")).toHaveCount(0);

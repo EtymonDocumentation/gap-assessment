@@ -1,8 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { checkWordKind, expectNotice, openDemo, setTheme } from "./nav-helper";
+import { checkWordKind, setTheme } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, loadSeededDemo } from "./support/demo";
 
 const FIXTURES = new URL("../../../packages/docx/fixtures/", import.meta.url);
 const fixture = (name: string) => fileURLToPath(new URL(name, FIXTURES));
@@ -10,17 +12,6 @@ const fixture = (name: string) => fileURLToPath(new URL(name, FIXTURES));
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await expectNotice(page);
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
 
 /** The demo has open TBD values, so a download asks first (M5.4); these tests want the file, so they answer "Download anyway". */
 async function confirmTbd(page: Page): Promise<void> {
@@ -31,18 +22,6 @@ async function confirmTbd(page: Page): Promise<void> {
 async function downloadBytes(page: Page, click: () => Promise<void>): Promise<{ name: string; bytes: Buffer }> {
   const [dl] = (await Promise.all([page.waitForEvent("download"), click().then(() => confirmTbd(page))])) as [Download, void];
   return { name: dl.suggestedFilename(), bytes: await readFile(await dl.path()) };
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 /** Opens the Templates page and adds the four fictional Brightwater samples (the PDF is read with pdf.js in the real browser). */
@@ -63,7 +42,7 @@ function expectZip(file: { name: string; bytes: Buffer }, label: string) {
 }
 
 test("templates: samples with analysis, .doc advice, rename, export, delete and import", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await addSamples(page);
 
   // The macro template: the macros are listed as removed.
@@ -148,7 +127,7 @@ test("templates: samples with analysis, .doc advice, rename, export, delete and 
 });
 
 test("templates: uploading a Word file asks for a name and version", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/templates");
   await page.getByLabel(/^Template file/).setInputFiles(fixture("brightwater-macro.docm"));
   const form = page.getByRole("form", { name: /^Add brightwater-macro\.docm/ });
@@ -178,7 +157,7 @@ test("templates: uploading a Word file asks for a name and version", async ({ pa
 });
 
 test("mapping editor: suggest, change a heading, reorder, leave out needs a tick, save and reload", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await addSamples(page);
   await card(page, "SOP-style template").getByRole("link", { name: /^Set heading placement/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^Heading placement for the gap assessment:/ })).toBeVisible();
@@ -241,7 +220,7 @@ test("mapping editor: suggest, change a heading, reorder, leave out needs a tick
 
 test("document: Word export in all four modes, from the saved mapping, with the export history", async ({ page }) => {
   test.setTimeout(180_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await addSamples(page);
 
   await go(page, "#/document");
@@ -344,7 +323,7 @@ test("document: Word export in all four modes, from the saved mapping, with the 
 });
 
 test("document: the tag sample passes the pre-export check", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/templates");
   await page.getByRole("button", { name: "Add the fictional sample templates" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Library (5)" })).toBeVisible({ timeout: 30_000 });
@@ -359,7 +338,7 @@ test("document: the tag sample passes the pre-export check", async ({ page }) =>
 for (const theme of ["light", "dark"] as const) {
   test(`M5 pages: accessibility and layout, ${theme} theme`, async ({ page }) => {
     test.setTimeout(240_000);
-    await loadDemo(page);
+    await loadSeededDemo(page, "arx", { notice: true });
     await setTheme(page, theme === "dark" ? "Dark" : "Light");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await addSamples(page);
@@ -374,7 +353,7 @@ for (const theme of ["light", "dark"] as const) {
     for (const width of [1280, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await expectAccessible(page, `${theme} templates at ${width}px`);
-      await expectNoHorizontalScroll(page, `${theme} templates at ${width}px`);
+      await expectNoSidewaysScroll(page, `${theme} templates at ${width}px`);
     }
     if (original) await page.setViewportSize(original);
 
@@ -382,7 +361,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: /^Rename \/ version of .*SOP-style/ }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectAccessible(page, `${theme} rename template dialog`);
-    await expectNoHorizontalScroll(page, `${theme} rename template dialog`);
+    await expectNoSidewaysScroll(page, `${theme} rename template dialog`);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await page.getByRole("button", { name: /^Delete .*SOP-style/ }).click();
@@ -405,7 +384,7 @@ for (const theme of ["light", "dark"] as const) {
     for (const width of [1280, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await expectAccessible(page, `${theme} mapping editor at ${width}px`);
-      await expectNoHorizontalScroll(page, `${theme} mapping editor at ${width}px`);
+      await expectNoSidewaysScroll(page, `${theme} mapping editor at ${width}px`);
     }
     if (original) await page.setViewportSize(original);
 
@@ -420,7 +399,7 @@ for (const theme of ["light", "dark"] as const) {
     for (const width of [1280, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await expectAccessible(page, `${theme} document at ${width}px`);
-      await expectNoHorizontalScroll(page, `${theme} document at ${width}px`);
+      await expectNoSidewaysScroll(page, `${theme} document at ${width}px`);
     }
     if (original) await page.setViewportSize(original);
 

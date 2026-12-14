@@ -5,6 +5,8 @@ const PORT = 4173;
 /** Smoke tests run against the production build (`vite preview`) at three widths. */
 export default defineConfig({
   testDir: "e2e",
+  // Builds the three demo projects once (support/demo.ts seeds them into the browser instead of building them through the screen).
+  globalSetup: "./e2e/support/global-setup.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

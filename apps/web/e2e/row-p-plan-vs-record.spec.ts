@@ -1,9 +1,10 @@
 // A point added to the sampling plan after the batch record was made is not lost. The record lists it among its open items, the author adds
 // it in one click (its sample row, and its sampling step where the block names the place for that moment), and the Process view shows it at
 // its step. Until then the Process view makes one note that the record and its plan differ. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { goTo, openDemo } from "./nav-helper";
+import { goTo } from "./nav-helper";
+import { expectNoAxeViolationsBothSchemes } from "./support/a11y";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -50,16 +51,6 @@ async function openRecord(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: /MBR-001/ })).toBeVisible();
 }
 
-async function expectAccessible(page: Page, label: string) {
-  for (const scheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
-    const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-    const report = result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-    expect(report, `${label}, ${scheme}`).toBe("");
-  }
-  await page.emulateMedia({ colorScheme: "light" });
-}
-
 /** Walks the Process view to the moment that takes the sample (the marker's own data does not say where it is). */
 async function goToSample(page: Page, pointId: string) {
   const count = await page.getByTestId("pv-jump").locator("option").count();
@@ -73,7 +64,7 @@ async function goToSample(page: Page, pointId: string) {
 test("a point added to the plan is listed in the record, added in one click with its step, and shown in the Process view", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await expect(page.getByTestId("home-chain")).toBeVisible();
 
   // The demo record covers its plan: one open item (a value to enter before issue), nothing about the plan.
@@ -92,7 +83,7 @@ test("a point added to the plan is listed in the record, added in one click with
   const add = item.getByRole("button", { name: /^Add to / });
   await expect(add).toHaveCount(1);
   await expect(add).toHaveAccessibleName(new RegExp(`^Add to .+: sample ${id}$`));
-  await expectAccessible(page, "batch record with the plan point left out");
+  await expectNoAxeViolationsBothSchemes(page, "batch record with the plan point left out");
 
   // While the record leaves the point out, the Process view says so once, in a note, and links back to the record.
   await page.getByTestId("mbr-tab-view").click();
@@ -128,13 +119,13 @@ test("a point added to the plan is listed in the record, added in one click with
   await expect(page.getByTestId(`pv-mark-${id}`)).toHaveAttribute("data-state", "now");
   await expect(page.getByTestId("pv-samples-now")).toContainText(/Step \d/);
   await expect(page.getByTestId("pv-samples-now")).not.toContainText("On the hold entry");
-  await expectAccessible(page, "process view after the point was added");
+  await expectNoAxeViolationsBothSchemes(page, "process view after the point was added");
 });
 
 test("a point that names no step of the process is 'choose where': the author is taken to the sections and nothing is added", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "syr");
+  await seedDemo(page, "syr");
   await expect(page.getByTestId("home-chain")).toBeVisible();
   const id = await addPointToPlan(page, undefined, undefined);
 
@@ -148,5 +139,5 @@ test("a point that names no step of the process is 'choose where': the author is
   await item.getByRole("button", { name: /^Go to the sections/ }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Sections" })).toBeFocused();
   await expect(open).toContainText("Open items (2)");
-  await expectAccessible(page, "batch record with a point to place");
+  await expectNoAxeViolationsBothSchemes(page, "batch record with a point to place");
 });

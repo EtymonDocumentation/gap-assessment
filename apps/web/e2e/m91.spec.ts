@@ -2,13 +2,16 @@
 // edited, shortened and extended there, fill their blanks from the TRD and project where known (and say where from), keep open blanks
 // visible, and export to Word and HTML as the "Manufacturing process overview". An edit of the library never reaches a TRD until
 // the author chooses "Update from library". All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { breadcrumb, goTo, NOTICE_DOCUMENT, openAbout, openDemo } from "./nav-helper";
+import { breadcrumb, goTo, NOTICE_DOCUMENT, openAbout } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { downloadAfter } from "./support/files";
+import { loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 
@@ -16,14 +19,8 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 async function openTrdList(page: Page) {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "TRD");
   await openAbout(page);
   await expect(page.getByTestId("trd-scope-text")).toBeVisible();
@@ -44,30 +41,6 @@ async function openCard(page: Page, title: RegExp): Promise<{ card: Locator; id:
   if ((await card.getByTestId(`twu-toggle-${id}`).getAttribute("aria-expanded")) !== "true") await card.getByTestId(`twu-toggle-${id}`).click();
   await expect(card.getByTestId(`twu-body-${id}`)).toBeVisible();
   return { card, id };
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
-
-async function download(page: Page, click: () => Promise<void>): Promise<{ file: string; bytes: Buffer }> {
-  const [dl] = (await Promise.all([
-    page.waitForEvent("download"),
-    (async () => {
-      await click();
-      const anyway = page.getByRole("button", { name: "Download anyway" });
-      if (await anyway.isVisible().catch(() => false)) await anyway.click();
-    })(),
-  ])) as [Download, void];
-  return { file: dl.suggestedFilename(), bytes: await readFile(await dl.path()) };
 }
 
 const COMPOUNDING = /^Pooling, compounding and dilution/;
@@ -193,14 +166,14 @@ test("Word and HTML carry the Manufacturing process overview with numbered steps
   await expect(page.getByTestId("trd-preview")).toContainText("Manufacturing process overview");
   await expect(page.getByTestId("trd-preview").locator(".blank-open").first()).toBeVisible();
 
-  const html = (await download(page, () => page.getByTestId("trd-download-html").click())).bytes.toString("utf8");
+  const html = (await downloadAfter(page, () => page.getByTestId("trd-download-html").click())).bytes.toString("utf8");
   expect(html).toContain(NOTICE_DOCUMENT);
   expect(html).toContain("Manufacturing process overview");
   expect(html).toMatch(/<h3>\d+\.1 /);
   expect(html).toContain('<ol type="a" class="lettered">');
   expect(html).toContain('class="blank-open"');
 
-  const word = await download(page, () => page.getByRole("button", { name: "Download TRD (Word)" }).click());
+  const word = await downloadAfter(page, () => page.getByRole("button", { name: "Download TRD (Word)" }).click());
   const xml = new PizZip(word.bytes).file("word/document.xml")!.asText();
   const text = xml.replace(/<[^>]+>/g, " ");
   expect(text).toContain(NOTICE_DOCUMENT);
@@ -216,13 +189,13 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await openDescriptions(page);
     await expectAccessible(page, `${scheme} descriptions (folded)`);
-    await expectNoHorizontalScroll(page, `${scheme} descriptions (folded)`);
+    await expectNoSidewaysScroll(page, `${scheme} descriptions (folded)`);
     await shot("descriptions-folded");
 
     const { card, id } = await openCard(page, STERILE);
     await card.getByTestId(`twu-edit-${id}-p1`).click();
     await expectAccessible(page, `${scheme} descriptions (open, editing)`);
-    await expectNoHorizontalScroll(page, `${scheme} descriptions (open, editing)`);
+    await expectNoSidewaysScroll(page, `${scheme} descriptions (open, editing)`);
     await card.scrollIntoViewIfNeeded();
     await shot("descriptions-open");
     await card.getByRole("button", { name: "Cancel" }).click();
@@ -230,7 +203,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByTestId("trd-tab-output").click();
     await page.getByTestId("trd-preview-toggle").click();
     await expectAccessible(page, `${scheme} output with descriptions`);
-    await expectNoHorizontalScroll(page, `${scheme} output with descriptions`);
+    await expectNoSidewaysScroll(page, `${scheme} output with descriptions`);
     await shot("output");
 
     await breadcrumb(page).getByRole("link", { name: "TRD", exact: true }).click();
@@ -239,11 +212,11 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByTestId("trd-writeups-link").click();
     await expect(page.getByTestId("twl-table")).toBeVisible();
     await expectAccessible(page, `${scheme} library`);
-    await expectNoHorizontalScroll(page, `${scheme} library`);
+    await expectNoSidewaysScroll(page, `${scheme} library`);
     await shot("library");
     await page.getByTestId("twl-edit-wu_compounding").click();
     await expectAccessible(page, `${scheme} library form`);
-    await expectNoHorizontalScroll(page, `${scheme} library form`);
+    await expectNoSidewaysScroll(page, `${scheme} library form`);
     await shot("library-form");
   });
 }

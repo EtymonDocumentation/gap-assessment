@@ -1,31 +1,22 @@
 // Ease-of-use pass 3, job C: templates never drop content silently. The TRD under a template's headings asks what to do with each section the template
 // has no heading for (nothing preselected, the download waits, the choice is remembered), each set-up page says which document it is for and can copy to the
 // other one, the template version is read from the file or shown as "Not set", and the file inputs look like the site's buttons.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
 import { addTemplate, buildTemplate, confirmTbd } from "./word-template-helper";
-import { checkWordKind, goTo, openDemo } from "./nav-helper";
+import { checkWordKind, goTo } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
 const shot = (page: Page, name: string) => (test.info().project.name === "desktop" ? page.screenshot({ path: join(tmpdir(), `eou3c-${name}.png`), fullPage: true }) : Promise.resolve(undefined));
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over, `${label}: the page scrolls sideways by ${over}px`).toBeLessThanOrEqual(1);
-}
 
 async function openTrdOutput(page: Page) {
   await goTo(page, "TRD");
@@ -44,7 +35,7 @@ const textOf = (xml: string) => xml.replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g
 test("sections with no heading: each needs a choice, nothing is preselected, the download waits, the choice is remembered", async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await addTemplate(page);
   await openTrdOutput(page);
   await checkWordKind(page, /A template's headings/);
@@ -116,7 +107,7 @@ test("sections with no heading: each needs a choice, nothing is preselected, the
 test("each set-up page says which document it is for, offers Accept all suggestions and Copy to the other document, and asks plainly", async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto("./");
-  await openDemo(page, "arx");
+  await seedDemo(page, "arx");
   await addTemplate(page);
   await openTrdOutput(page);
   await checkWordKind(page, /A template's headings/);

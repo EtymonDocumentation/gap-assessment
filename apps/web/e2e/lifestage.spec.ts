@@ -1,13 +1,15 @@
 // Life stage, job L1: one project stage. The chip in the header, the chooser (four options, nothing preselected, a summary after a change),
 // the Home row, the TRD form row and the interview question all show and set the same value; a migrated Commercial project gets a stage
 // check. Runs on the desktop, tablet and phone projects; the screenshots go to the temp folder for the reviewer.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expectNotice, goTo, isPhone, openDemo } from "./nav-helper";
+import { expectNotice, goTo, isPhone } from "./nav-helper";
 import { chooseStage, dismissSummary, pickAndSave } from "./stage-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, seedDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const LABEL = {
@@ -20,21 +22,6 @@ const LABEL = {
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function axeClean(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`).join("\n"), label).toBe("");
-}
-
-async function noSideScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
 
 /** Screenshots are only taken on the desktop project (and the phone one for the phone shot), so a parallel run does not overwrite them. */
 async function shot(page: Page, name: string, only: "desktop" | "phone" = "desktop") {
@@ -76,7 +63,7 @@ test("a new project: the chip says not set, the chooser preselects nothing and a
   for (const label of Object.values(LABEL)) await expect(dialog.getByText(label, { exact: true })).toBeVisible();
   await expect(dialog.getByTestId("stage-now")).toHaveText("Now: not set");
   await shot(page, "chooser");
-  await axeClean(page, "chooser");
+  await expectAccessible(page, "chooser");
 
   // No choice: it says so instead of picking one.
   await dialog.getByRole("button", { name: "Next" }).click();
@@ -105,7 +92,7 @@ test("one value: set it from the chip, see it in the interview, on Home and in a
   await expect(summary).toContainText("Project stage is now Clinical.");
   await expect(summary).toContainText("Your own text is not changed or deleted.");
   await shot(page, "summary");
-  await axeClean(page, "summary");
+  await expectAccessible(page, "summary");
   await dismissSummary(page);
   await expect(chip(page)).toHaveText("Project stage: Clinical");
   await shot(page, "chip-desktop");
@@ -120,8 +107,8 @@ test("one value: set it from the chip, see it in the interview, on Home and in a
   await row.scrollIntoViewIfNeeded();
   await shot(page, "home");
   await shot(page, "phone", "phone");
-  await axeClean(page, "home with a stage");
-  await noSideScroll(page, "home with a stage");
+  await expectAccessible(page, "home with a stage");
+  await expectNoSidewaysScroll(page, "home with a stage");
 
   // The same value is in a fresh export.
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export project (JSON)" }).click()]);
@@ -138,7 +125,7 @@ test("one value: set it from the chip, see it in the interview, on Home and in a
 test("the demo runs PPQ with no check; the TRD form and Home change the same value", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   await expect(chip(page)).toHaveText("Project stage: PPQ");
   await expect(page.getByTestId("stage-dot")).toHaveCount(0);
   await expect(page.getByTestId("stage-check-notice")).toHaveCount(0);
@@ -157,14 +144,14 @@ test("the demo runs PPQ with no check; the TRD form and Home change the same val
   await dismissSummary(page);
   await expect(trdRow).toContainText(LABEL.commercial);
   await expect(chip(page)).toHaveText("Project stage: Commercial");
-  await axeClean(page, "TRD form");
-  await noSideScroll(page, "TRD form");
+  await expectAccessible(page, "TRD form");
+  await expectNoSidewaysScroll(page, "TRD form");
 });
 
 test("a saved Commercial project gets a stage check; choosing the stage again clears it", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export project (JSON)" }).click()]);
   const raw = JSON.parse(readFileSync((await download.path()) as string, "utf8")) as Record<string, any>;
   // The project as a 1.28.0 build saved it: Commercial was the closest to PPQ that could be chosen.
@@ -190,8 +177,8 @@ test("a saved Commercial project gets a stage check; choosing the stage again cl
   await expect(notice).toContainText("saved as Commercial before PPQ could be chosen");
   await notice.scrollIntoViewIfNeeded();
   await shot(page, "stagecheck");
-  await axeClean(page, "stage check on Home");
-  await noSideScroll(page, "stage check on Home");
+  await expectAccessible(page, "stage check on Home");
+  await expectNoSidewaysScroll(page, "stage check on Home");
 
   // The document lists it as an open item.
   await go(page, "#/document");

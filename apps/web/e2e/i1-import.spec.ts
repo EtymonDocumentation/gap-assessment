@@ -1,13 +1,15 @@
 // Job I1: upload a finished TRD, levels 1 and 2. A Word export of this tool carries its data and is read back exactly, a cell changed in
 // Word becomes a "Changed in Word" row that stays open; the blank TRD form filled in offline is read back by its content controls and a
 // control left empty is an open item. The review screen is accessible at three widths in light and dark. All data are fictional.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import PizZip from "pizzip";
-import { goTo, openDemo, openMoreWays } from "./nav-helper";
+import { goTo, openMoreWays } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { loadSeededDemo } from "./support/demo";
 
 const SHOTS = tmpdir();
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -16,14 +18,8 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
 
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
 async function openTrdList(page: Page) {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "TRD");
   await expect(page.getByTestId("trd-upload")).toBeVisible();
 }
@@ -58,18 +54,6 @@ function fillControl(xml: string, tag: string, text: string): string {
   const end = xml.indexOf("</w:sdt>", start) + "</w:sdt>".length;
   const filled = xml.slice(open, end).replace("<w:showingPlcHdr/>", "").replace(/<w:sdtContent>[\s\S]*<\/w:sdtContent>/, `<w:sdtContent><w:r><w:t>${text}</w:t></w:r></w:sdtContent>`);
   return xml.slice(0, open) + filled + xml.slice(end);
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 /** The Word export of the demo TRD (it carries its data), from the Document tab. */
@@ -190,7 +174,7 @@ test("file rules: old Word formats and unreadable files get a plain message", as
 });
 
 test("Home offers the upload and the blank form", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page);
   await goTo(page, "Home");
   await openMoreWays(page);
   const block = page.getByTestId("home-start-from-document");
@@ -246,7 +230,7 @@ test("compact review: one row per parameter, row Accept, step Accept, Edit, the 
   await page.getByTestId("import-edit-input").first().fill("99");
   await page.getByTestId("import-edit-save").click();
   await expect(second).toContainText("99");
-  await expectNoHorizontalScroll(page, "compact review");
+  await expectNoSidewaysScroll(page, "compact review");
   await expectAccessible(page, "compact review");
 });
 
@@ -265,14 +249,14 @@ for (const scheme of ["light", "dark"] as const) {
     await upload(page, "trd-upload", "my-trd.docx", edited);
     await expect(page.getByTestId("import-review")).toBeVisible();
     await expectAccessible(page, `${scheme} review screen`);
-    await expectNoHorizontalScroll(page, `${scheme} review screen`);
+    await expectNoSidewaysScroll(page, `${scheme} review screen`);
     await page.screenshot({ path: join(SHOTS, `i1-review-${test.info().project.name}-${scheme}.png`), fullPage: true });
     // Picking from the document: the cells become buttons.
     await page.getByTestId("import-more").first().click();
     await page.getByTestId("import-pick").first().click();
     await expect(page.getByTestId("import-picking")).toBeVisible();
     await expectAccessible(page, `${scheme} picking`);
-    await expectNoHorizontalScroll(page, `${scheme} picking`);
+    await expectNoSidewaysScroll(page, `${scheme} picking`);
   });
 }
 

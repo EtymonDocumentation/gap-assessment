@@ -2,17 +2,12 @@
 // open-items question, the automatic file name is short, and "Before you start" follows the documents.
 // (Rows 15, 16, 17, 23, 30 and 32 are server-mode pages: apps/web/e2e-server/eou3e.spec.ts.)
 // Fictional data only. Screenshots go to %TEMP%\eou3e-NN-<name>.png (desktop width, and 390 px where named).
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { goTo, openDemo, openDownloads } from "./nav-helper";
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
-}
+import { expectAccessible } from "./support/a11y";
+import { seedDemo } from "./support/demo";
 
 const shot = (page: Page, name: string, only?: "desktop" | "phone") => {
   const project = test.info().project.name;
@@ -21,7 +16,7 @@ const shot = (page: Page, name: string, only?: "desktop" | "phone") => {
 
 async function openPlan(page: Page) {
   await page.goto("./");
-  await openDemo(page, "arx", "#/");
+  await seedDemo(page, "arx", "#/");
   await goTo(page, "Sampling plan");
   await page.getByTestId("plan-list").getByRole("link").first().click();
   await expect(page.getByTestId("points-table")).toBeVisible();

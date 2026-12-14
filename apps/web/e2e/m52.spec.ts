@@ -1,25 +1,15 @@
 // Milestone 5.2: per-gap notes, optional document sections, citing documents in the interview, accessibility and the phone layout.
 // Runs on the desktop, tablet and phone projects.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { expectNotice, openDemo } from "./nav-helper";
-
+import { expectNotice } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, loadSeededDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await expectNotice(page);
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
 
 async function newProject(page: Page) {
   await page.goto("./");
@@ -32,18 +22,6 @@ async function newProject(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "What does this assessment cover?" })).toBeVisible();
   await page.getByRole("link", { name: "Continue to the interview" }).click();
   await expect(page.locator("#q-prompt")).toHaveText("Program or product code");
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
 }
 
 /** The demo has open TBD values, so a download asks first (M5.4); these tests want the file, so they answer "Download anyway". */
@@ -60,7 +38,7 @@ async function downloadText(page: Page, click: () => Promise<void>): Promise<str
 const NOTE = "Confirm the second fill needle with the supplier before PPQ (fictional note).";
 
 test("a gap note edited on Compare shows on the Document page and in the Markdown download", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/compare");
   await expect(page.getByRole("heading", { level: 1, name: "Side by side" })).toBeVisible();
 
@@ -94,7 +72,7 @@ test("a gap note edited on Compare shows on the Document page and in the Markdow
 test("leaving out Risk ranking and Approval removes them and the document says so", async ({ page }) => {
   // The demo document is rendered several times here (preview, download, reload); about 11 s alone, more under a full parallel run.
   test.slow();
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/document");
   await expect(page.getByRole("heading", { level: 1, name: "Document" })).toBeVisible();
   const preview = page.locator(".doc-preview");
@@ -138,7 +116,7 @@ test("leaving out Risk ranking and Approval removes them and the document says s
   await expect(page.locator(".doc-preview").getByRole("heading", { name: /Risk ranking/ })).toBeVisible();
   await expect(page.locator(".doc-preview")).toContainText("Approval");
   await expectAccessible(page, "document with sections omitted");
-  await expectNoHorizontalScroll(page, "document with sections omitted");
+  await expectNoSidewaysScroll(page, "document with sections omitted");
 });
 
 test("the interview cites documents: a new reference, then the same one picked from the register", async ({ page }) => {
@@ -154,7 +132,7 @@ test("the interview cites documents: a new reference, then the same one picked f
   await cite.getByLabel("Title").fill("Cited protocol");
   await cite.getByLabel("Document type").fill("Protocol");
   await expectAccessible(page, "interview with the document form open");
-  await expectNoHorizontalScroll(page, "interview with the document form open");
+  await expectNoSidewaysScroll(page, "interview with the document form open");
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.locator("#q-prompt")).not.toHaveText("Program or product code");
 
@@ -195,7 +173,7 @@ test("an incomplete new document reference is refused with a message", async ({ 
 
 test("Compare, Document, Interview and Register have no serious accessibility issues", async ({ page }) => {
   test.setTimeout(120_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   for (const [hash, name] of [
     ["#/register", "register"],
     ["#/compare", "compare"],
@@ -219,11 +197,11 @@ test.describe("phone width (390 px)", () => {
 
   test("no page scrolls sideways and the wide tables scroll inside their own region", async ({ page }) => {
     test.setTimeout(120_000);
-    await loadDemo(page);
+    await loadSeededDemo(page, "arx", { notice: true });
     for (const hash of ["#/register", "#/compare", "#/document", "#/builder", "#/sources", "#/changes", "#/validation"]) {
       await go(page, hash);
       await expect(page.locator("main h1").first()).toBeVisible();
-      await expectNoHorizontalScroll(page, hash);
+      await expectNoSidewaysScroll(page, hash);
     }
     // Every wide table on the document page sits in a focusable, labelled scroll region.
     await go(page, "#/compare");

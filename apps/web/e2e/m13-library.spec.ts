@@ -2,9 +2,10 @@
 // "Save to the library" and "Update from library" on an excipient's page (Keep mine / Use the library's), and the Specifications tab
 // polish (copy from the other site, the counts in the picker, the library's own prompts). Static build: the library lives in the browser.
 // Fictional data only. The spec runs at the three widths of the config.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { setTheme } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScrollStrict } from "./support/layout";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -20,18 +21,6 @@ async function newProject(page: Page) {
   await dialog.getByLabel("Responder name").fill("A. Reviewer (fictional)");
   await dialog.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "What does this assessment cover?" })).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoSidewaysScroll(page: Page, label: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over, label).toBeLessThanOrEqual(0);
 }
 
 /** Saves one excipient in the library page: name, a listed role, and tests (name and note). */
@@ -157,7 +146,7 @@ test("Save to the library, then Update from library: Keep mine is the start, and
   await expect(change).toBeVisible();
   // "Leave it out" is on at first
   await expect(page.getByTestId("ex-lib-keep-test:water content")).toBeChecked();
-  await expectNoSidewaysScroll(page, "update panel");
+  await expectNoSidewaysScrollStrict(page, "update panel");
   await expectAccessible(page, "update panel");
   // applying with nothing chosen changes nothing
   await page.getByTestId("ex-lib-apply").click();
@@ -227,7 +216,7 @@ test("Specifications: copy from the other site fills only empty boxes; the picke
   // what is already written on the receiving side stays
   await page.getByTestId("ex-method-EXR-002-receiving").fill("Titration");
   await page.getByTestId("ex-row-note-EXR-002").click();
-  await expectNoSidewaysScroll(page, "specs with copy");
+  await expectNoSidewaysScrollStrict(page, "specs with copy");
   await expectAccessible(page, "specs with copy");
   await page.getByTestId("ex-copy-EXR-002-receiving").click();
   await expect(page.getByTestId("ex-method-EXR-002-receiving")).toHaveValue("Titration");
@@ -243,13 +232,13 @@ for (const theme of ["Light", "Dark"] as const) {
     await setTheme(page, theme);
     await hash(page, "#/excipient/library");
     await expect(page.getByTestId("exl-page")).toBeVisible();
-    await expectNoSidewaysScroll(page, "library, empty");
+    await expectNoSidewaysScrollStrict(page, "library, empty");
     await expectAccessible(page, `library, empty, ${theme}`);
     await saveRecord(page, SURF_NAME, [{ test: "Assay", note: "per batch" }, { test: "Peroxide value" }], { role: "surfactant", prompts: "Fatty acid composition" });
-    await expectNoSidewaysScroll(page, "library, one saved");
+    await expectNoSidewaysScrollStrict(page, "library, one saved");
     await expectAccessible(page, `library, one saved, ${theme}`);
     await page.getByTestId(`exl-edit-${SURF}`).click();
-    await expectNoSidewaysScroll(page, "library form");
+    await expectNoSidewaysScrollStrict(page, "library form");
     await expectAccessible(page, `library form, ${theme}`);
     await page.getByRole("button", { name: "Cancel" }).click();
     await page.getByTestId(`exl-remove-${SURF}`).click();
@@ -259,14 +248,14 @@ for (const theme of ["Light", "Dark"] as const) {
     await hash(page, "#/excipient");
     await page.getByTestId("ex-start-library").click();
     await expect(page.getByTestId("ex-lib-picker")).toBeVisible();
-    await expectNoSidewaysScroll(page, "picker");
+    await expectNoSidewaysScrollStrict(page, "picker");
     await expectAccessible(page, `picker, ${theme}`);
     await page.getByTestId(`ex-lib-item-${SURF}`).getByRole("checkbox").check();
     await page.getByTestId("ex-lib-make").click();
     await hash(page, "#/excipient?excipient=EXA-001&line=EXL-001");
     await page.getByTestId("ex-line-lib-save").click();
     await expect(page.getByTestId("ex-line-lib-save-version")).toBeVisible();
-    await expectNoSidewaysScroll(page, "line library box");
+    await expectNoSidewaysScrollStrict(page, "line library box");
     await expectAccessible(page, `line library box, ${theme}`);
   });
 }

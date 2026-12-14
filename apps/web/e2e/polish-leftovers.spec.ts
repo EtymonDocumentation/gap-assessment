@@ -2,7 +2,8 @@
 // named only by the address is remembered like a click on its radio button. Fictional data only.
 import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
-import { isPhone, openDemo } from "./nav-helper";
+import { isPhone } from "./nav-helper";
+import { seedDemo } from "./support/demo";
 
 const SHOTS = process.env["POLISH_SHOTS"];
 const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.hash = x), h);
@@ -67,7 +68,7 @@ test.describe("the Home tour", () => {
 test("a view named only by the address is remembered for the next visit", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await hash(page, "#/trd?trd=TRD-001&tab=interview&view=areas");
   await expect(page.getByTestId("trd-interview")).toBeVisible();
   await expect(page.getByTestId("iv-view-areas")).toBeChecked();

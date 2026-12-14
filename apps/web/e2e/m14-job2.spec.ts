@@ -3,12 +3,13 @@
 // tile counts equal to the list, a tile starting a run limited to its questions, the end card, "Back to the map" (focus and the status line), "Go to the next
 // open question", a left-out step, the area view with seeded areas (nested, a step in two areas, the unplaced node, both unit lists), a TRD that follows a
 // template's headings, a keyboard-only pass, no sideways scroll at 390 and 360 px, light and dark pictures and blocked browser storage. Fictional data only.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openDemo, setTheme } from "./nav-helper";
+import { setTheme } from "./nav-helper";
 import { addTemplate, HEADINGS } from "./word-template-helper";
+import { expectAccessible } from "./support/a11y";
+import { seedDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
@@ -16,12 +17,6 @@ test.beforeEach(async ({ page }) => {
 
 const hash = (page: Page, h: string) => page.evaluate((x) => (window.location.hash = x), h);
 const shot = (page: Page, name: string, theme: string) => page.screenshot({ path: join(tmpdir(), `m14-job2-${name}-${test.info().project.name}-${theme}.png`), fullPage: true });
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]);
-}
 
 /** Axe in the light and the dark theme, and a picture of each. */
 async function checkBothThemes(page: Page, label: string, name: string) {
@@ -67,7 +62,7 @@ async function startInterview(page: Page) {
 
 async function openDemoInterview(page: Page, extra = "") {
   await page.goto("./");
-  await openDemo(page, "arx", "#/register");
+  await seedDemo(page, "arx", "#/register");
   await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
   await hash(page, `#/trd?trd=TRD-001&tab=interview${extra}`);
   await expect(page.getByTestId("trd-interview")).toBeVisible();

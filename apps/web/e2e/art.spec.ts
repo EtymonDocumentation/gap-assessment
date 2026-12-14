@@ -2,37 +2,15 @@
 // its picture behind "About this page" (one panel with the explanation, closed on every visit). Also: unit-operation pictures and
 // close-ups in the interview, pictures load, no sideways scroll, accessibility, title contrast over the hero, print. Runs on the
 // desktop, tablet and phone projects.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { expectNotice, openAbout, openDemo } from "./nav-helper";
-
+import { openAbout } from "./nav-helper";
+import { expectAccessible } from "./support/a11y";
+import { expectNoSidewaysScroll } from "./support/layout";
+import { go, loadSeededDemo } from "./support/demo";
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
 });
-
-async function go(page: Page, hash: string) {
-  await page.evaluate((h) => (window.location.hash = h), hash);
-}
-
-async function loadDemo(page: Page) {
-  await page.goto("./");
-  await expectNotice(page);
-  await openDemo(page, "arx", "#/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Gap register" })).toBeVisible();
-}
-
-async function expectAccessible(page: Page, label: string) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n");
-  expect(report, label).toBe("");
-}
-
-async function expectNoHorizontalScroll(page: Page, label: string) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${label}: page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
-}
 
 /** The picture has really been fetched and decoded (a wrong path would leave naturalWidth at 0). */
 async function expectLoaded(img: Locator, label: string) {
@@ -124,7 +102,7 @@ for (const p of PAGES) {
   test(`${p.name}: no banner, the picture is behind "About this page", loads, nothing scrolls sideways, axe clean in light and dark`, async ({ page }, info) => {
     // Two axe scans on the heaviest pages (Builder, Document) take longer than the default 30 s.
     test.setTimeout(90_000);
-    await loadDemo(page);
+    await loadSeededDemo(page, "arx", { notice: true });
     await go(page, p.hash);
     await expect(page.getByRole("heading", { level: 1 }).first(), p.name).toBeVisible();
     // No big picture on the page: the Home hero and a module's empty "start" picture are the only banners.
@@ -135,7 +113,7 @@ for (const p of PAGES) {
     await expectAboutPicture(page, p.art, p.name, info.project.name === "phone");
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      await expectNoHorizontalScroll(page, `${p.name}, ${scheme}`);
+      await expectNoSidewaysScroll(page, `${p.name}, ${scheme}`);
       await expectAccessible(page, `${p.name}, ${scheme}`);
     }
   });
@@ -143,7 +121,7 @@ for (const p of PAGES) {
 
 test("Gap assessment page: the hero banner loads, its title is readable over the picture in light and dark, nothing scrolls sideways", async ({ page }, info) => {
   test.setTimeout(90_000);
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/gap");
   const hero = page.locator('.art-banner[data-art="page-home-hero"]');
   await expect(hero).toBeVisible();
@@ -153,7 +131,7 @@ test("Gap assessment page: the hero banner loads, its title is readable over the
   if (info.project.name === "phone") expect((await hero.boundingBox())!.height, "hero on a phone").toBeLessThanOrEqual(241);
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    await expectNoHorizontalScroll(page, `Gap page, ${scheme}`);
+    await expectNoSidewaysScroll(page, `Gap page, ${scheme}`);
     await expectAccessible(page, `Gap page, ${scheme}`);
     expect(await worstTitleContrast(page, hero), `Gap page, ${scheme}: title contrast over the picture`).toBeGreaterThanOrEqual(4.5);
   }
@@ -172,7 +150,7 @@ test("the gap assessment page's hero is larger than the other pictures and loads
   await expect(img).toHaveAttribute("height", "893");
   if (info.project.name === "desktop") {
     const heroHeight = (await hero.boundingBox())!.height;
-    await loadDemo(page);
+    await loadSeededDemo(page, "arx", { notice: true });
     await go(page, "#/compare");
     await openAbout(page);
     const other = (await page.locator('.about-art[data-art="page-compare"]').boundingBox())!.height;
@@ -183,7 +161,7 @@ test("the gap assessment page's hero is larger than the other pictures and loads
 });
 
 test("a template's heading mapping page keeps its picture behind About this page", async ({ page }, info) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/templates");
   await page.getByRole("button", { name: "Add the fictional sample templates" }).click();
   await expect(page.getByRole("status").filter({ hasText: "5 sample templates added" })).toBeVisible();
@@ -192,7 +170,7 @@ test("a template's heading mapping page keeps its picture behind About this page
   await expect(page.locator(".art-banner")).toHaveCount(0);
   await openAbout(page);
   await expectAboutPicture(page, "page-mapping", "mapping", info.project.name === "phone");
-  await expectNoHorizontalScroll(page, "mapping");
+  await expectNoSidewaysScroll(page, "mapping");
   await expectAccessible(page, "mapping");
 });
 
@@ -219,11 +197,11 @@ test("a module with no records shows a small start picture; once there is a reco
     await expect(start.locator(".art-banner-img")).toHaveAttribute("aria-hidden", "true");
     // A start picture is small: the card that says what to do comes right under it.
     expect((await start.boundingBox())!.height, `${name}: start picture height`).toBeLessThanOrEqual(131);
-    await expectNoHorizontalScroll(page, `${name} start`);
+    await expectNoSidewaysScroll(page, `${name} start`);
     await expectAccessible(page, `${name} start`);
   }
   // With records (the demo project) no module page carries it.
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   for (const hash of ["#/trd", "#/sampling", "#/mbr", "#/risk"]) {
     await go(page, hash);
     await expect(page.getByTestId("about-toggle")).toBeVisible();
@@ -232,7 +210,7 @@ test("a module with no records shows a small start picture; once there is a reco
 });
 
 test("interview: the unit-operation picture and the PUPSIT close-up sit with the sterile filtration questions, and the form stays near the top", async ({ page }, info) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=filt.pupsit%40source");
   const card = page.locator("article.question-card");
   await expect(card.getByRole("heading", { level: 1 })).toBeVisible();
@@ -255,7 +233,7 @@ test("interview: the unit-operation picture and the PUPSIT close-up sit with the
   // Windows (937 px there, 853 px locally), so its limit is 1000: still well inside the first 1180 px screen.
   const limit = ({ phone: 1100, tablet: 1000 } as Record<string, number>)[info.project.name] ?? 900;
   expect(y).toBeLessThan(limit);
-  await expectNoHorizontalScroll(page, "interview card");
+  await expectNoSidewaysScroll(page, "interview card");
   await expectAccessible(page, "interview card");
 
   // A question with no obvious match has the section picture but no close-up.
@@ -265,7 +243,7 @@ test("interview: the unit-operation picture and the PUPSIT close-up sit with the
 });
 
 test("interview: the section summary shows the unit-operation picture; stoppering and lyophilization share one", async ({ page }, info) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?summary=uo.aseptic_filling");
   await expect(page.getByRole("heading", { level: 1, name: /^Section summary/ })).toBeVisible();
   const fig = page.locator('article .art-fig[data-art="uo-aseptic-filling"]');
@@ -276,17 +254,17 @@ test("interview: the section summary shows the unit-operation picture; stopperin
 });
 
 test("builder: unit-operation sections carry their small picture", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/builder");
   await expect(page.getByRole("heading", { level: 1, name: "Builder" })).toBeVisible();
   const figs = page.locator(".builder-section .art-uo");
   expect(await figs.count()).toBeGreaterThan(3);
   await expectLoaded(figs.first().locator("img"), "builder thumbnail");
-  await expectNoHorizontalScroll(page, "builder");
+  await expectNoSidewaysScroll(page, "builder");
 });
 
 test("print hides every banner and picture", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/gap");
   await expect(page.locator(".art-banner")).toBeVisible();
   await page.emulateMedia({ media: "print" });
@@ -305,7 +283,7 @@ test("print hides every banner and picture", async ({ page }) => {
 });
 
 test("no picture carries text: all art is decoration (empty alt)", async ({ page }) => {
-  await loadDemo(page);
+  await loadSeededDemo(page, "arx", { notice: true });
   await go(page, "#/interview?q=filt.pupsit%40source");
   await expect(page.locator("main img")).not.toHaveCount(0);
   const withAlt = await page.locator("main img:not([alt=''])").count();
