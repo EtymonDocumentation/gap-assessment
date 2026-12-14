@@ -13,10 +13,8 @@ export function download(filename: string, data: string | Uint8Array, type: stri
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** "1 row", "2 rows": a count with its noun in the right number (a first-time tester met "1 rows" and "1 activities"). */
-export function countOf(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
+// "1 row", "2 rows": a count with its noun in the right number (a first-time tester met "1 rows" and "1 activities"). One definition, in the engine.
+export { countOf } from "@gap/engine";
 
 export function slug(s: string): string {
   const full = s
@@ -47,6 +45,37 @@ export function projectFileStem(meta: { title: string; id: string }): string {
 export function shortDocumentFileName(prefix: string, id: string, versionLabel: string, extra: string[] = []): string {
   const version = /^v\d+(\.\d+)*$/.test(versionLabel) ? versionLabel : versionLabel ? "draft" : "";
   return [prefix, slug(id), version, ...extra, today()].filter(Boolean).join("-");
+}
+
+/** The documents a person can download. One row per kind: how its file name starts and whether the project title is part of it. */
+export type DocumentFileKind = "gap" | "excipient" | "risk" | "mbr" | "trd" | "trd-evidence" | "sampling-plan" | "cmo-instructions" | "sampling-bom";
+
+const FILE_NAMING: Record<DocumentFileKind, { prefix: string; style: "project" | "short" }> = {
+  // "project" style: [prefix-]project title[-id][-extra]-date. The gap assessment has no id (one per project) and its prefix sits after the title.
+  gap: { prefix: "gap-assessment", style: "project" },
+  excipient: { prefix: "excipient-assessment", style: "project" },
+  risk: { prefix: "risk-assessment", style: "project" },
+  mbr: { prefix: "mbr", style: "project" },
+  trd: { prefix: "trd", style: "project" },
+  "trd-evidence": { prefix: "trd-evidence", style: "project" },
+  // "short" style: see shortDocumentFileName (EOU3 row 27); the project title is left out on purpose.
+  "sampling-plan": { prefix: "sampling-plan", style: "short" },
+  "cmo-instructions": { prefix: "cmo-instructions", style: "short" },
+  "sampling-bom": { prefix: "sampling-bom", style: "short" },
+};
+
+/**
+ * The automatic name of a downloaded document file, without the extension. Every Output page used to build this inline (17 places), so a
+ * naming change meant 17 edits. `id` is the document's id (not used for the gap assessment, which is one per project); `extra` adds parts
+ * between the id and the date (an MBR part "part1", a sampling figure style); `versionLabel` is only read by the short names.
+ */
+export function documentFileStem(meta: { title: string; id: string }, kind: DocumentFileKind, id = "", opts: { extra?: string[]; versionLabel?: string } = {}): string {
+  const { prefix, style } = FILE_NAMING[kind];
+  const extra = opts.extra ?? [];
+  if (style === "short") return shortDocumentFileName(prefix, id, opts.versionLabel ?? "", extra);
+  const stem = projectFileStem(meta);
+  if (kind === "gap") return [stem, prefix, ...extra, today()].join("-");
+  return [prefix, stem, id, ...extra, today()].join("-");
 }
 
 /** Version of this web app (package.json); written into the generator field of a TRD seed. */

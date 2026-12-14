@@ -1,6 +1,6 @@
 import { content } from "@gap/content";
 import { effectiveSuggestions } from "./expected-studies-store";
-import { isAnswered, planDesignReview, type Assessment, type TrdTemplateFor } from "@gap/engine";
+import { isAnswered, plural, planDesignReview, type Assessment, type TrdTemplateFor } from "@gap/engine";
 import { designReviewLine, type DesignReviewView } from "@gap/sampling";
 import type { Project } from "@gap/process-model";
 import { interviewCounts, scopeRecorded } from "./next-step";
@@ -65,8 +65,6 @@ const NAMES: Record<ChainId, string> = { gap: "Gap assessment", risk: "Risk asse
 export function chainStageOf(path: string): ChainId | undefined {
   return stageOf(path);
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function gapStatus(project: Project, a: Assessment | null): string {
   if (!a) return "Not started";

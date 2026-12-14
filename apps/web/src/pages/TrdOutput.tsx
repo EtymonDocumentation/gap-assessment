@@ -1,18 +1,16 @@
-import { DocPreview } from "../DocPreview";
-import { buildTrdData, buildTrdDocument, documentFingerprint, clearTrdTemplateChoice, projectLabel, recordExport, setTrdTemplateChoice, stampDocument, TRD_FOLLOWS_HEADINGS, TRD_TO_COMPLETE_TEXT, TRD_OPTIONAL_SECTIONS, trdAllUnitIds, trdBasisText, trdHeadingsToComplete, trdTemplateChoiceText, trdTemplateDocument, type TrdOptionalSection, trdUnitModel, updateTrd } from "@gap/engine";
-import type { DocModel } from "@gap/engine";
-import { PROCESS_MODEL_VERSION, TRD_FORMAT_VERSION, type DocumentExport, type TemplateRecord, type TrdApproval, type TrdDocument } from "@gap/process-model";
-import { DOCUMENT_CSS, renderHtml, renderHtmlPreview } from "@gap/renderers";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Modal } from "../components";
+import { buildTrdData, buildTrdDocument, clearTrdTemplateChoice, projectLabel, setTrdTemplateChoice, stampDocument, TRD_FOLLOWS_HEADINGS, TRD_TO_COMPLETE_TEXT, TRD_OPTIONAL_SECTIONS, trdAllUnitIds, trdBasisText, trdHeadingsToComplete, trdTemplateChoiceText, trdTemplateDocument, type TrdOptionalSection, trdUnitModel, updateTrd } from "@gap/engine";
+import { TRD_FORMAT_VERSION, type TrdApproval, type TrdDocument } from "@gap/process-model";
+import { renderHtmlPreview } from "@gap/renderers";
+import { useEffect, useMemo, useState } from "react";
 import { followedTemplate, useTrdTemplateFor } from "../trd-template-source";
 import { useTemplates } from "../templates-store";
 import { href } from "../router";
-import { APP_VERSION, download, projectFileStem, today } from "../lib";
+import { APP_VERSION, documentFileStem } from "../lib";
 import { useRoute } from "../router";
 import { useContent, useStore } from "../store";
 import { useVersionStamp } from "../version-ui";
 import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, trdMatchState, useWordChoice, WordPanel } from "./document-panels";
+import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "./document-output";
 import { ReasonDialog } from "./ReasonDialog";
 import type { Run } from "./SamplingFlow";
 import { trdOpenCount } from "../open-count";
@@ -29,7 +27,6 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
   const update = useStore((s) => s.update);
   // Fixed when the page opens so the preview and every download of this visit carry the same time.
   const [generatedAt] = useState(() => new Date().toISOString());
-  const [done, setDone] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const [omit, setOmit] = useState<TrdOptionalSection[]>([]);
   const [omitEvidence, setOmitEvidence] = useState<TrdOptionalSection[]>([]);
@@ -37,7 +34,7 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
   // The standard document starts on the Word template stored on the TRD (chosen when it was started) and keeps it up to date; the evidence record keeps its own, unsaved choice.
   const choice = useWordChoice(d.templateChoice, (pick) => {
     const err = update((p, actor) => setTrdTemplateChoice(p, d.id, pick, actor), "Word template of the TRD saved");
-    if (err) setDone(err);
+    if (err) flow.setDone(err);
   });
   const [removing, setRemoving] = useState(false);
   const evidenceChoice = useWordChoice();
@@ -65,8 +62,15 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
     const counted = new Set(trdHeadingsToComplete({ headings: followed.analysis.outline, mapping: followed.trdMapping, unitIds: trdAllUnitIds(project, d, content), headingTexts: d.headingTexts, addedBack: d.addedBack, ...(d.unplacedChoices?.[followed.id] ? { unplaced: d.unplacedChoices[followed.id]! } : {}) }).map((h) => h.headingIndex));
     return matchState.toComplete.filter((h) => !counted.has(h.headingIndex));
   }, [followed, matchState, omit, project, d, content]);
-  const stamp = `${projectFileStem(project.meta)}-${d.id}-${today()}`;
+  const stem = documentFileStem(project.meta, "trd", d.id);
+  const evidenceStem = documentFileStem(project.meta, "trd-evidence", d.id);
   const tbd = doc.tbdCount ?? 0;
+  // One question for both documents of the TRD: the open-item count is the standard document's, as it always was.
+  const flow = useDownloadFlow(tbd, {
+    description: `This TRD still lists ${tbd} open ${tbd === 1 ? "item" : "items"}. They are listed in the document as open, not as decided.`,
+    testId: "trd-tbd-warning",
+    goTestId: "trd-download-anyway",
+  });
   // The document lists the entries of its Open items section (tbd). The other TRD pages count those plus the blank fields in the process descriptions:
   // the line under the buttons gives both numbers in words so the two never look like a disagreement (EOU3-7).
   const openAll = useMemo(() => trdOpenCount(project, d, undefined, templateSource), [project, d, templateSource]);
@@ -87,32 +91,7 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
     return () => window.clearTimeout(t);
   }, [section, d.id]);
 
-  const [pending, setPending] = useState<(() => void) | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const guard = (go: () => void) => {
-    if (tbd > 0) {
-      opener.current = document.activeElement as HTMLElement | null;
-      setPending(() => go);
-    } else go();
-  };
-
-  const record = (format: DocumentExport["format"], template: TemplateRecord, made: DocModel = doc) =>
-    update(
-      (p, actor) =>
-        recordExport(p, {
-          at: new Date().toISOString(),
-          by: actor.name,
-          format,
-          template,
-          documentId: d.id,
-          fingerprint: documentFingerprint(made),
-          tbdCount: tbd,
-          versions: { processModel: PROCESS_MODEL_VERSION, catalog: content.versions.catalog, format: TRD_FORMAT_VERSION },
-        }),
-      "Download recorded in the export history",
-    );
-  // "Recorded" is only said when the history really took the entry; a problem is shown in its place.
-  const saved = (file: string, problem?: string | null) => setDone(problem ? `Saved ${file}. This download is not in the export history. ${problem}` : `Saved ${file}. The download is recorded in the export history below.`);
+  const record = useExportRecorder(doc, { documentId: d.id, versions: { catalog: content.versions.catalog, format: TRD_FORMAT_VERSION } });
 
   const exports = exportsOfDocument(project.document.exports, (f) => f === "trd-docx" || f === "trd-html" || f === "trd-evidence-docx" || f === "trd-evidence-html", d.id, project.trd.documents.length === 1);
   const standardOptions = TRD_OPTIONAL_SECTIONS.filter((s) => s.id === "overview");
@@ -121,8 +100,21 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
   return (
     <>
       <ApprovalsCard d={d} run={run} />
-      <section className="card stack no-print" aria-labelledby="trd-doc" data-testid="trd-output">
-        <h2 id="trd-doc">Technical requirements document</h2>
+      <DocumentOutput
+        prefix="trd"
+        title="Technical requirements document"
+        openItems={tbd}
+        done={flow.done}
+        openExtra={openAll.total > tbd && ` ${openAll.total - tbd} blank ${openAll.total - tbd === 1 ? "field" : "fields"} in the process descriptions are counted apart: ${openAll.total} in all, the number on the other TRD pages.`}
+        downloads={
+          <>
+            <ExportButton flow={flow} doc={shown} stem={stem} type="html" testId="trd-download-html" record={() => record("trd-html", BUILTIN_RECORD, shown)}>
+              Download TRD (HTML)
+            </ExportButton>
+            <PreviewToggle open={showPreview} onToggle={() => setShowPreview((v) => !v)} testId="trd-preview-toggle" />
+          </>
+        }
+      >
         <p>
           {trdBasisText(projectLabel(project.meta), d)} This is the short document for approval: document control, the numbered sections and process descriptions, one table of parameters for each process step (set point, NOR (normal operating range), PAR (proven acceptable range) and unit), the open items, the approval section and the documents referred to. Where each value came from is in the evidence record below. It states no filing category: the only wording is "Requires regulatory affairs assessment".
         </p>
@@ -140,33 +132,7 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
             </p>
           )}
         </fieldset>
-        <div className="row wrap">
-          <button
-            type="button"
-            className="btn"
-            data-testid="trd-download-html"
-            onClick={() =>
-              guard(() => {
-                const file = `trd-${stamp}.html`;
-                download(file, renderHtml(shown), "text/html;charset=utf-8");
-                saved(file, record("trd-html", BUILTIN_RECORD, shown));
-              })
-            }
-          >
-            Download TRD (HTML)
-          </button>
-          <button type="button" className="btn" aria-expanded={showPreview} onClick={() => setShowPreview((v) => !v)} data-testid="trd-preview-toggle">
-            {showPreview ? "Hide preview" : "Show preview"}
-          </button>
-        </div>
-        <p className="small muted" data-testid="trd-open-count">
-          {tbd === 0 ? "No open items." : `${tbd} open ${tbd === 1 ? "item" : "items"} will be listed in the document.`}
-          {openAll.total > tbd && ` ${openAll.total - tbd} blank ${openAll.total - tbd === 1 ? "field" : "fields"} in the process descriptions are counted apart: ${openAll.total} in all, the number on the other TRD pages.`} The drafting-aid notice is in every output.
-        </p>
-        <div role="status" aria-live="polite">
-          {done && <p data-testid="trd-done">{done}</p>}
-        </div>
-      </section>
+      </DocumentOutput>
 
       <section className="card stack no-print" aria-labelledby="trd-template-h" data-testid="trd-template-choice">
         <h2 id="trd-template-h">Word template for this TRD</h2>
@@ -207,8 +173,8 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
         content={content}
         project={project}
         generatedAt={generatedAt}
-        fileBase={`trd-${stamp}`}
-        guard={guard}
+        fileBase={stem}
+        guard={flow.guard}
         onExported={(template) => record("trd-docx", template)}
         trd={trdWord}
         tagData={(m) => m.buildDocumentTagData(doc, content, project)}
@@ -232,20 +198,9 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
           ))}
         </fieldset>
         <div className="row wrap">
-          <button
-            type="button"
-            className="btn"
-            data-testid="trd-evidence-download-html"
-            onClick={() =>
-              guard(() => {
-                const file = `trd-evidence-${stamp}.html`;
-                download(file, renderHtml(evidenceDoc), "text/html;charset=utf-8");
-                saved(file, record("trd-evidence-html", BUILTIN_RECORD, evidenceDoc));
-              })
-            }
-          >
+          <ExportButton flow={flow} doc={evidenceDoc} stem={evidenceStem} type="html" testId="trd-evidence-download-html" record={() => record("trd-evidence-html", BUILTIN_RECORD, evidenceDoc)}>
             Download evidence record (HTML)
-          </button>
+          </ExportButton>
         </div>
       </section>
 
@@ -264,8 +219,8 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
         content={content}
         project={project}
         generatedAt={generatedAt}
-        fileBase={`trd-evidence-${stamp}`}
-        guard={guard}
+        fileBase={evidenceStem}
+        guard={flow.guard}
         onExported={(template) => record("trd-evidence-docx", template, evidenceDoc)}
         modes={GENERIC_MODES}
         tagData={(m) => m.buildDocumentTagData(evidenceDoc, content, project)}
@@ -279,10 +234,7 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
       <ExportHistory exports={exports} idPrefix="trd-export-history" title="Export history" />
 
       {showPreview && (
-        <section className="stack" aria-labelledby="trd-preview-h">
-          <h2 id="trd-preview-h" className="no-print">
-            Document preview
-          </h2>
+        <DocumentPreviewSection html={body} testId="trd-preview" headingId="trd-preview-h">
           {followed && matchState && (
             <div className="stack no-print">
               <p className="small" data-testid="trd-preview-follows">
@@ -294,44 +246,10 @@ export function TrdOutput({ d, run }: { d: TrdDocument; run: Run }) {
               </p>
             </div>
           )}
-          <style>{DOCUMENT_CSS}</style>
-          {/* Built from escaped text by renderHtmlBody (every value passes through escapeHtml). */}
-          <DocPreview html={body} testId="trd-preview" />
-        </section>
+        </DocumentPreviewSection>
       )}
 
-      {pending && (
-        <Modal
-          open
-          onOpenChange={(o) => !o && setPending(null)}
-          title="Download with open items?"
-          description={`This TRD still lists ${tbd} open ${tbd === 1 ? "item" : "items"}. They are listed in the document as open, not as decided.`}
-          restoreFocus={() => opener.current}
-        >
-          <div className="stack">
-            <p data-testid="trd-tbd-warning">
-              The download will record that <strong>{tbd} open {tbd === 1 ? "item was" : "items were"}</strong> listed when it was made.
-            </p>
-            <div className="row end">
-              <button type="button" className="btn" autoFocus onClick={() => setPending(null)}>
-                Go back
-              </button>
-              <button
-                type="button"
-                className="btn primary"
-                data-testid="trd-download-anyway"
-                onClick={() => {
-                  const go = pending;
-                  setPending(null);
-                  go();
-                }}
-              >
-                Download anyway
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
+      {flow.dialog}
     </>
   );
 }

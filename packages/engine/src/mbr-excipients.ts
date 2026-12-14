@@ -13,6 +13,7 @@ import {
 import { excipientFactResolved } from "./excipient-analysis";
 import { locationText, sourceShort } from "./labels";
 import { MbrError } from "./mbr";
+import { nextId as issueId } from "./shared/ids";
 
 /*
  * The optional "Excipients used" table of a batch record (M13 job 4C, MBR format 1.3.0, project schema 1.32.0).
@@ -191,18 +192,13 @@ export function mbrExcipientNotices(project: Project, rec: MbrRecord): MbrExcipi
 // ------------------------------------------------------------------ edits
 
 function nextId(project: Project, rec: MbrRecord): string {
-  let max = 0;
-  const take = (id: string | undefined) => {
-    const m = /^EU-(\d+)$/.exec(id ?? "");
-    if (m) max = Math.max(max, Number(m[1]));
-  };
-  (rec.excipients ?? []).forEach((x) => take(x.id));
+  const taken: (string | undefined)[] = (rec.excipients ?? []).map((x) => x.id);
   // A row that only survives in the change log still counts as taken, so an old log entry can never point at a new, different row.
   for (const ev of project.changeLog) {
     const parts = (ev.path ?? "").split(".");
-    if (parts[0] === "mbr" && parts[1] === rec.id && parts[2] === "excipients") take(parts[3]);
+    if (parts[0] === "mbr" && parts[1] === rec.id && parts[2] === "excipients") taken.push(parts[3]);
   }
-  return `EU-${String(max + 1).padStart(3, "0")}`;
+  return issueId("EU", taken);
 }
 
 /** One edit on a copy of the project. An edit that returns nothing leaves the project as it was. */

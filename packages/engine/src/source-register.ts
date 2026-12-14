@@ -21,6 +21,7 @@ import { effectiveStaged } from "./custom";
 import { sourceLabel, sourceShort } from "./labels";
 import { entryDisplay, entryLabel, locationText, type EntryLabel } from "./labels";
 import { activeRefs, visibleInstances } from "./sequencer";
+import { plural } from "./shared/text";
 
 /**
  * View models for the Sources page and the "what happens if I remove this source" preview.
@@ -37,10 +38,6 @@ export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   ai_extraction: "AI extraction",
   ai_suggestion: "AI suggestion",
 };
-
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
 
 // ------------------------------------------------------------------ register rows
 

@@ -1,15 +1,14 @@
-import { DocPreview } from "../DocPreview";
-import { buildRiskAssessmentDocument, documentFingerprint, projectLabel, recordExport, RISK_OPTIONAL_SECTIONS, riskBasisText, type RiskOptionalSection, stampDocument, updateAssessment } from "@gap/engine";
+import { buildRiskAssessmentDocument, projectLabel, RISK_OPTIONAL_SECTIONS, riskBasisText, type RiskOptionalSection, stampDocument, updateAssessment } from "@gap/engine";
 import { failureModes } from "@gap/content";
-import { PROCESS_MODEL_VERSION, RISK_FORMAT_VERSION, type DocumentExport, type RiskApproval, type RiskAssessment, type TemplateRecord } from "@gap/process-model";
-import { DOCUMENT_CSS, renderHtml, renderHtmlPreview } from "@gap/renderers";
+import { RISK_FORMAT_VERSION, type RiskApproval, type RiskAssessment } from "@gap/process-model";
+import { renderHtmlPreview } from "@gap/renderers";
 import { RISK_SCORING_VERSION } from "@gap/risk";
-import { useMemo, useRef, useState } from "react";
-import { Modal } from "../components";
-import { APP_VERSION, download, projectFileStem, today } from "../lib";
+import { useMemo, useState } from "react";
+import { APP_VERSION, documentFileStem } from "../lib";
 import { useContent, useStore } from "../store";
 import { useVersionStamp } from "../version-ui";
 import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, useWordChoice, WordPanel } from "./document-panels";
+import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "./document-output";
 import type { Run } from "./SamplingFlow";
 
 /**
@@ -20,10 +19,8 @@ import type { Run } from "./SamplingFlow";
 export function RiskOutput({ a, run }: { a: RiskAssessment; run: Run }) {
   const project = useStore((s) => s.project)!;
   const content = useContent();
-  const update = useStore((s) => s.update);
   // Fixed when the page opens so the preview and every download of this visit carry the same time.
   const [generatedAt] = useState(() => new Date().toISOString());
-  const [done, setDone] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   // Optional sections are chosen per export. All are in unless the person leaves one out.
   const [omit, setOmit] = useState<RiskOptionalSection[]>([]);
@@ -32,43 +29,37 @@ export function RiskOutput({ a, run }: { a: RiskAssessment; run: Run }) {
   const versionStamp = useVersionStamp();
   const doc = useMemo(() => stampDocument(buildRiskAssessmentDocument(content, project, a, failureModes, { generatedAt, appVersion: APP_VERSION, omit }), versionStamp), [content, project, a, generatedAt, omit, versionStamp]);
   const body = useMemo(() => (showPreview ? renderHtmlPreview(doc) : ""), [doc, showPreview]);
-  const stamp = `${projectFileStem(project.meta)}-${a.id}-${today()}`;
+  const stem = documentFileStem(project.meta, "risk", a.id);
   const tbd = doc.tbdCount ?? 0;
 
-  const [pending, setPending] = useState<(() => void) | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const guard = (go: () => void) => {
-    if (tbd > 0) {
-      opener.current = document.activeElement as HTMLElement | null;
-      setPending(() => go);
-    } else go();
-  };
-
-  const record = (format: DocumentExport["format"], template: TemplateRecord) =>
-    update(
-      (p, actor) =>
-        recordExport(p, {
-          at: new Date().toISOString(),
-          by: actor.name,
-          format,
-          template,
-          documentId: a.id,
-          fingerprint: documentFingerprint(doc),
-          tbdCount: tbd,
-          versions: { processModel: PROCESS_MODEL_VERSION, catalog: content.versions.catalog, format: RISK_FORMAT_VERSION, stats: RISK_SCORING_VERSION, suggestions: failureModes.catalog.version },
-        }),
-      "Download recorded in the export history",
-    );
-  // "Recorded" is only said when the history really took the entry; a problem is shown in its place.
-  const saved = (file: string, problem?: string | null) => setDone(problem ? `Saved ${file}. This download is not in the export history. ${problem}` : `Saved ${file}. The download is recorded in the export history below.`);
+  const flow = useDownloadFlow(tbd, {
+    description: `This assessment still lists ${tbd} open ${tbd === 1 ? "item" : "items"}. They are listed in the document as open, not as decided.`,
+    testId: "risk-tbd-warning",
+  });
+  const record = useExportRecorder(doc, {
+    documentId: a.id,
+    versions: { catalog: content.versions.catalog, format: RISK_FORMAT_VERSION, stats: RISK_SCORING_VERSION, suggestions: failureModes.catalog.version },
+  });
 
   const exports = exportsOfDocument(project.document.exports, (f) => f.startsWith("risk-assessment-"), a.id, project.risk.assessments.length === 1);
 
   return (
     <>
       <ApprovalsCard a={a} run={run} />
-      <section className="card stack no-print" aria-labelledby="risk-doc" data-testid="risk-output">
-        <h2 id="risk-doc">Risk assessment document</h2>
+      <DocumentOutput
+        prefix="risk"
+        title="Risk assessment document"
+        openItems={tbd}
+        done={flow.done}
+        downloads={
+          <>
+            <ExportButton flow={flow} doc={doc} stem={stem} type="html" testId="risk-download-html" record={() => record("risk-assessment-html", BUILTIN_RECORD)}>
+              Download risk assessment (HTML)
+            </ExportButton>
+            <PreviewToggle open={showPreview} onToggle={() => setShowPreview((v) => !v)} testId="risk-preview-toggle" />
+          </>
+        }
+      >
         <p>
           {riskBasisText(projectLabel(project.meta))} The document describes the method from your entries, lists every item with its working, the actions, the open items and the traceability. It says no risk is acceptable and states no filing category.
         </p>
@@ -81,32 +72,7 @@ export function RiskOutput({ a, run }: { a: RiskAssessment; run: Run }) {
             </label>
           ))}
         </fieldset>
-        <div className="row wrap">
-          <button
-            type="button"
-            className="btn"
-            data-testid="risk-download-html"
-            onClick={() =>
-              guard(() => {
-                const file = `risk-assessment-${stamp}.html`;
-                download(file, renderHtml(doc), "text/html;charset=utf-8");
-                saved(file, record("risk-assessment-html", BUILTIN_RECORD));
-              })
-            }
-          >
-            Download risk assessment (HTML)
-          </button>
-          <button type="button" className="btn" aria-expanded={showPreview} onClick={() => setShowPreview((v) => !v)} data-testid="risk-preview-toggle">
-            {showPreview ? "Hide preview" : "Show preview"}
-          </button>
-        </div>
-        <p className="small muted" data-testid="risk-open-count">
-          {tbd === 0 ? "No open items." : `${tbd} open ${tbd === 1 ? "item" : "items"} will be listed in the document.`} The drafting-aid notice is in every output.
-        </p>
-        <div role="status" aria-live="polite">
-          {done && <p data-testid="risk-done">{done}</p>}
-        </div>
-      </section>
+      </DocumentOutput>
 
       <WordPanel
         openItems={tbd}
@@ -115,8 +81,8 @@ export function RiskOutput({ a, run }: { a: RiskAssessment; run: Run }) {
         content={content}
         project={project}
         generatedAt={generatedAt}
-        fileBase={`risk-assessment-${stamp}`}
-        guard={guard}
+        fileBase={stem}
+        guard={flow.guard}
         onExported={(template) => record("risk-assessment-docx", template)}
         modes={GENERIC_MODES}
         tagData={(m) => m.buildDocumentTagData(doc, content, project)}
@@ -127,48 +93,9 @@ export function RiskOutput({ a, run }: { a: RiskAssessment; run: Run }) {
 
       <ExportHistory exports={exports} idPrefix="risk-export-history" title="Export history" />
 
-      {showPreview && (
-        <section className="stack" aria-labelledby="risk-preview-h">
-          <h2 id="risk-preview-h" className="no-print">
-            Document preview
-          </h2>
-          <style>{DOCUMENT_CSS}</style>
-          {/* Built from escaped text by renderHtmlBody (every value passes through escapeHtml). */}
-          <DocPreview html={body} testId="risk-preview" />
-        </section>
-      )}
+      {showPreview && <DocumentPreviewSection html={body} testId="risk-preview" headingId="risk-preview-h" />}
 
-      {pending && (
-        <Modal
-          open
-          onOpenChange={(o) => !o && setPending(null)}
-          title="Download with open items?"
-          description={`This assessment still lists ${tbd} open ${tbd === 1 ? "item" : "items"}. They are listed in the document as open, not as decided.`}
-          restoreFocus={() => opener.current}
-        >
-          <div className="stack">
-            <p data-testid="risk-tbd-warning">
-              The download will record that <strong>{tbd} open {tbd === 1 ? "item was" : "items were"}</strong> listed when it was made.
-            </p>
-            <div className="row end">
-              <button type="button" className="btn" autoFocus onClick={() => setPending(null)}>
-                Go back
-              </button>
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() => {
-                  const go = pending;
-                  setPending(null);
-                  go();
-                }}
-              >
-                Download anyway
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
+      {flow.dialog}
     </>
   );
 }

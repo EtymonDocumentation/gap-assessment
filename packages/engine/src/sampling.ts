@@ -32,6 +32,7 @@ import { applyLoadout, cleanText, isPlacement, reviewCheck, snapshotResult, unit
 import type { ContentBundle } from "./content";
 import { stepGroups } from "./scope";
 import type { PointSuggestion } from "./sampling-seed";
+import { nextId as issueId } from "./shared/ids";
 
 /**
  * Edits of the PPQ sampling plans in a project. Every edit returns a new project and adds one change-log event with the old
@@ -71,23 +72,16 @@ export interface SubsectionInput {
 export type SubsectionPatch = Partial<Pick<SubsectionInput, "title" | "blocks" | "placement" | "includeInCmo">>;
 export type BatchPatch = Partial<Omit<SamplingBatch, "id">>;
 
-const pad = (n: number) => String(n).padStart(3, "0");
-
 /** Next id of a kind inside a plan. Ids are never reused: an id that only survives in the change log still counts as taken. */
 function nextId(project: Project, prefix: "SPL" | "B" | "SP" | "AR" | "CS" | "ST" | "HD" | "TT" | "SB", planId: string | undefined, existing: readonly string[]): string {
-  let max = 0;
-  const take = (id: string) => {
-    const m = new RegExp(`^${prefix}-(\\d+)$`).exec(id);
-    if (m) max = Math.max(max, Number(m[1]));
-  };
-  existing.forEach(take);
+  const taken: (string | undefined)[] = [...existing];
   for (const ev of project.changeLog) {
     const parts = (ev.path ?? "").split(".");
     if (parts[0] !== "sampling") continue;
-    if (prefix === "SPL") take(parts[1] ?? "");
-    else if (parts[1] === planId) take(parts[2] ?? "");
+    if (prefix === "SPL") taken.push(parts[1]);
+    else if (parts[1] === planId) taken.push(parts[2]);
   }
-  return `${prefix}-${pad(max + 1)}`;
+  return issueId(prefix, taken);
 }
 
 function log(project: Project, actor: Actor, ev: Omit<ChangeEvent, "at" | "by">): void {

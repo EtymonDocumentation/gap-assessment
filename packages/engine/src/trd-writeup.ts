@@ -28,6 +28,8 @@ import { resolveTrdValue } from "./mbr-values";
 import { effectiveField } from "./trd";
 import { projectStage, resolveStageMarkers, type ProgramStage } from "./stage";
 import { planMove } from "./trd-writeup-order";
+import { nextId as issueId } from "./shared/ids";
+import { countOf } from "./shared/text";
 
 /*
  * TRD write-ups: the record side. Copying a write-up from the library, editing its parts, switching optional parts, typing a value for
@@ -45,7 +47,6 @@ import { planMove } from "./trd-writeup-order";
 export class TrdWriteupError extends Error {}
 
 const text = (v: string | undefined) => (v ?? "").trim();
-const pad = (n: number) => String(n).padStart(2, "0");
 
 function log(project: Project, actor: Actor, ev: Omit<ChangeEvent, "at" | "by">): void {
   project.changeLog.push({ at: actor.at, by: actor.name, ...ev });
@@ -70,18 +71,12 @@ function assertValid(d: TrdDocument): void {
 
 /** Next WU id. Ids are never reused: an id that survives only in the change log still counts as taken. */
 function nextWriteupId(project: Project, d: TrdDocument, taken: readonly string[] = []): string {
-  let max = 0;
-  const take = (id: string) => {
-    const m = /^WU-(\d+)$/.exec(id);
-    if (m) max = Math.max(max, Number(m[1]));
-  };
-  (d.writeups ?? []).forEach((w) => take(w.id));
-  taken.forEach(take);
+  const all: (string | undefined)[] = [...(d.writeups ?? []).map((w) => w.id), ...taken];
   for (const ev of project.changeLog) {
     const parts = (ev.path ?? "").split(".");
-    if (parts[0] === "trd" && parts[1] === d.id) take(parts[2] ?? "");
+    if (parts[0] === "trd" && parts[1] === d.id) all.push(parts[2]);
   }
-  return `WU-${pad(max + 1)}`;
+  return issueId("WU", all, 2);
 }
 
 const wuPath = (d: TrdDocument, w: TrdWriteup) => `trd.${d.id}.${w.id}`;
@@ -228,16 +223,15 @@ export function setPartText(project: Project, trdId: string, writeupId: string, 
 export function describeRowChange(before: readonly (readonly string[])[], after: readonly (readonly string[])[]): string {
   const key = (r: readonly string[]) => JSON.stringify(r);
   const bits: string[] = [];
-  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  if (after.length > before.length) bits.push(`${plural(after.length - before.length, "row")} added`);
-  if (after.length < before.length) bits.push(`${plural(before.length - after.length, "row")} removed`);
+  if (after.length > before.length) bits.push(`${countOf(after.length - before.length, "row")} added`);
+  if (after.length < before.length) bits.push(`${countOf(before.length - after.length, "row")} removed`);
   // Same rows in another order: moved. Same length: compare cell by cell.
   const sameSet = after.length === before.length && [...before].map(key).sort().join("|") === [...after].map(key).sort().join("|");
   if (sameSet) bits.push("rows moved");
   else if (after.length === before.length) {
     let cells = 0;
     after.forEach((r, i) => r.forEach((c, j) => (c !== (before[i]?.[j] ?? "") ? cells++ : 0)));
-    if (cells) bits.push(`${plural(cells, "cell")} changed`);
+    if (cells) bits.push(`${countOf(cells, "cell")} changed`);
   } else bits.push("cells changed");
   return bits.join(", ") || "rows changed";
 }

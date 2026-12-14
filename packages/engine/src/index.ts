@@ -98,3 +98,4 @@ export * from "./facility";
 export * from "./interview-map";
 export * from "./interview-map-content";
 export * from "./project-file";
+export { countOf, plural } from "./shared/text";

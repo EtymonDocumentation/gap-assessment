@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "../components";
 import { dateTime } from "../lib";
+import { plural } from "@gap/engine";
 import { href } from "../router";
 import * as api from "../server/api";
 import type { MyFile, MyFolder, MyListing, MyUpload } from "../server/api";
@@ -39,7 +40,6 @@ interface QueueItem {
 }
 
 const joinFolder = (parent: string, name: string): string => (parent ? `${parent}/${name}` : name);
-const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 /** What the person is told after a batch of uploads: every name (a long list is shortened), and a word on files the site cannot preview. */
 export function uploadedMessage(saved: { name: string; previewable: boolean }[]): string {

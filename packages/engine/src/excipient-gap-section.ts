@@ -1,8 +1,8 @@
 import { EXCIPIENT_REGULATORY_SENTENCE, excipientAssessments, type Project } from "@gap/process-model";
 import type { Block } from "./document";
 import { excipientMarkers, excipientOpenItems, excipientRegulatory } from "./excipient-analysis";
+import { plural } from "./shared/text";
 
-const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /**
  * The blocks of the optional "Excipient assessment" section of the gap document, or nothing when the project has no excipient line.

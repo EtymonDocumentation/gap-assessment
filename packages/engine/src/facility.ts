@@ -15,6 +15,7 @@ import {
 } from "@gap/process-model";
 import type { ContentBundle } from "./content";
 import type { ExampleLayout } from "./interview-map-content";
+import { nextId as issueId } from "./shared/ids";
 
 /**
  * Edits of the facility areas (M14, schema 1.33.0). The areas only help a person find questions by room: they write nothing into the TRD,
@@ -29,7 +30,6 @@ import type { ExampleLayout } from "./interview-map-content";
 
 export class FacilityError extends Error {}
 
-const pad = (n: number) => String(n).padStart(2, "0");
 const text = (v: string | undefined | null) => (v ?? "").trim();
 
 /** The process steps an area can hold: the catalog's unit operations and the project's own custom ones. */
@@ -42,18 +42,13 @@ export function facilityStepKeys(content: Pick<ContentBundle, "catalog">, projec
  * come back and make an old log entry point at a different room. Change-log path: facility.AR-01
  */
 function nextAreaId(project: Project, alsoTaken: readonly string[] = []): string {
-  let max = 0;
-  const take = (id: string | undefined) => {
-    const m = /^AR-(\d+)$/.exec(id ?? "");
-    if (m) max = Math.max(max, Number(m[1]));
-  };
-  for (const u of FACILITY_UNITS) facilityAreas(project, u).forEach((a) => take(a.id));
-  alsoTaken.forEach(take);
+  const taken: (string | undefined)[] = [...alsoTaken];
+  for (const u of FACILITY_UNITS) facilityAreas(project, u).forEach((a) => taken.push(a.id));
   for (const ev of project.changeLog) {
     const parts = (ev.path ?? "").split(".");
-    if (parts[0] === "facility") take(parts[1]);
+    if (parts[0] === "facility") taken.push(parts[1]);
   }
-  return `AR-${pad(max + 1)}`;
+  return issueId("AR", taken, 2);
 }
 
 function log(project: Project, actor: Actor, ev: Omit<ChangeEvent, "at" | "by">): void {

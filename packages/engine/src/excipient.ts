@@ -23,6 +23,7 @@ import {
   type TbdInfo,
 } from "@gap/process-model";
 import { isIsoDate } from "./interview";
+import { nextId as issueId } from "./shared/ids";
 
 /**
  * Edits of the excipient assessments in a project. Every edit returns a new project and adds one change-log event with the old value
@@ -36,7 +37,6 @@ import { isIsoDate } from "./interview";
 
 export class ExcipientError extends Error {}
 
-const pad = (n: number) => String(n).padStart(3, "0");
 const text = (v: string | undefined) => (v ?? "").trim();
 
 type IdPrefix = "EXA" | "EXL" | "EXR";
@@ -48,22 +48,17 @@ type IdPrefix = "EXA" | "EXL" | "EXR";
  * excipient.EXA-001.EXL-001.spec.EXR-001 (comparison row).
  */
 function nextId(project: Project, prefix: IdPrefix, assessmentId: string | undefined, lineId: string | undefined, existing: readonly string[]): string {
-  let max = 0;
-  const take = (id: string | undefined) => {
-    const m = new RegExp(`^${prefix}-(\\d+)$`).exec(id ?? "");
-    if (m) max = Math.max(max, Number(m[1]));
-  };
-  existing.forEach(take);
+  const taken: (string | undefined)[] = [...existing];
   for (const ev of project.changeLog) {
     const parts = (ev.path ?? "").split(".");
     if (parts[0] !== "excipient") continue;
-    if (prefix === "EXA") take(parts[1]);
+    if (prefix === "EXA") taken.push(parts[1]);
     else if (parts[1] === assessmentId) {
-      if (prefix === "EXL") take(parts[2]);
-      else if (parts[2] === lineId && parts[3] === "spec") take(parts[4]);
+      if (prefix === "EXL") taken.push(parts[2]);
+      else if (parts[2] === lineId && parts[3] === "spec") taken.push(parts[4]);
     }
   }
-  return `${prefix}-${pad(max + 1)}`;
+  return issueId(prefix, taken);
 }
 
 function log(project: Project, actor: Actor, ev: Omit<ChangeEvent, "at" | "by">): void {

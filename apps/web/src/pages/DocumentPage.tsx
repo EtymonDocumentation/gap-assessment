@@ -1,17 +1,17 @@
 import { DocPreview } from "../DocPreview";
 import { buildDocument, buildGapData, documentFingerprint, omittedSectionIds, openItemsText, recordExport, stampDocument, verificationSummary } from "@gap/engine";
 import type { DocumentExport, TemplateRecord } from "@gap/process-model";
-import { DOCUMENT_CSS, renderHtml, renderHtmlPreview, renderMarkdown } from "@gap/renderers";
-import { useMemo, useRef, useState } from "react";
-import { Modal } from "../components";
+import { DOCUMENT_CSS, renderHtmlPreview } from "@gap/renderers";
+import { useMemo, useState } from "react";
 import { HelpTip } from "../HelpTip";
 import { useDocFileExport } from "../DocFileExport";
 import { PageHeader } from "../PageHeader";
-import { download, projectFileStem, sideText, today } from "../lib";
+import { documentFileStem, sideText } from "../lib";
 import { href } from "../router";
 import { useAssessment, useContent, useStageWording, useStore } from "../store";
 import { useVersionStamp } from "../version-ui";
 import { BUILTIN_RECORD, ExportHistory, useWordChoice, useWordExport, WORD_BUILDING_LABEL, WORD_EXPORT_HELP, WordPanelView } from "./document-panels";
+import { downloadDocument, useDownloadFlow } from "./document-output";
 import { DocumentSectionsBlock, ProcessStepsBlock, useScopeSummary } from "./ScopeEditor";
 
 /** Live preview of the generated document, with the scope panel, downloads (Markdown, HTML, Word) and the export history. */
@@ -26,7 +26,7 @@ export function DocumentPage() {
   const doc = useMemo(() => stampDocument(buildDocument(content, project, a, generatedAt), versionStamp), [project, a, generatedAt, versionStamp]);
   const body = useMemo(() => renderHtmlPreview(doc), [doc]);
   const vs = useMemo(() => verificationSummary(content, project), [content, project]);
-  const base = `${projectFileStem(project.meta)}-gap-assessment-${today()}`;
+  const base = documentFileStem(project.meta, "gap");
   const update = useStore((s) => s.update);
   const choice = useWordChoice();
   const wording = useStageWording();
@@ -39,14 +39,17 @@ export function DocumentPage() {
   // whenever the document lists open items, with the same count as the page header, Home and the interview (open-count rule). The number marked TBD
   // is recorded in the export history. (GMP: a document with open items must not leave the tool without that being plain.)
   const open = a.openItems.length;
-  const [pending, setPending] = useState<(() => void) | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const guard = (run: () => void) => {
-    if (open > 0) {
-      opener.current = document.activeElement as HTMLElement | null;
-      setPending(() => run);
-    } else run();
-  };
+  const n = doc.tbdCount;
+  const flow = useDownloadFlow(open, {
+    description: `This document still lists ${openItemsText(open, n)}. None of them is a confirmed value, and every result that uses a best guess is labelled Provisional.`,
+    body: (
+      <>
+        The download will record <strong>{n} marked TBD</strong> in the export history. Go back to answer them first, or download now; nothing stops you.
+      </>
+    ),
+    testId: "tbd-warning",
+  });
+  const guard = flow.guard;
 
   /** Every download is written to the export history: who, when, format, template, fingerprint, TBD count, omitted sections. */
   const recordDownload = (format: DocumentExport["format"], template: TemplateRecord) =>
@@ -67,17 +70,16 @@ export function DocumentPage() {
   const word = useWordExport({ choice, doc, content, project, assessment: a, generatedAt, fileBase: base, guard, onExported: (template) => recordDownload("docx", template), dataPart: () => ({ kind: "gap-data" as const, json: buildGapData(content, project, doc) }) });
   const downloadMarkdown = () =>
     guard(() => {
-      download(`${base}.md`, renderMarkdown(doc), "text/markdown;charset=utf-8");
+      downloadDocument("markdown", doc, base);
       recordDownload("markdown", BUILTIN_RECORD);
     });
   const downloadHtml = () =>
     guard(() => {
-      download(`${base}.html`, renderHtml(doc), "text/html;charset=utf-8");
+      downloadDocument("html", doc, base);
       recordDownload("html", BUILTIN_RECORD);
     });
   const printPdf = () => guard(() => window.print());
 
-  const n = doc.tbdCount;
   return (
     <div className="stack-lg">
       <PageHeader
@@ -198,37 +200,7 @@ export function DocumentPage() {
       {/* Content is built from escaped text by renderHtmlBody (every value passes through escapeHtml). */}
       <DocPreview html={body} />
 
-      {pending && (
-        <Modal
-          open
-          onOpenChange={(o) => !o && setPending(null)}
-          title="Download with open items?"
-          description={`This document still lists ${openItemsText(open, n)}. None of them is a confirmed value, and every result that uses a best guess is labelled Provisional.`}
-          restoreFocus={() => opener.current}
-        >
-          <div className="stack">
-            <p data-testid="tbd-warning">
-              The download will record <strong>{n} marked TBD</strong> in the export history. Go back to answer them first, or download now; nothing stops you.
-            </p>
-            <div className="row end">
-              <button type="button" className="btn" autoFocus onClick={() => setPending(null)}>
-                Go back
-              </button>
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() => {
-                  const run = pending;
-                  setPending(null);
-                  run();
-                }}
-              >
-                Download anyway
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
+      {flow.dialog}
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { sourceShort } from "./labels";
 import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "./product";
 import { STAGE_LABEL, coverStage, projectStage } from "./stage";
 import { buildTrdSeed } from "./trd-seed";
+import { plural } from "./shared/text";
 
 /**
  * The excipient assessment as a document (the same DocModel the other outputs use, so the shared HTML, Markdown and Word renderers draw it).
@@ -59,7 +60,6 @@ export interface ExcipientDocumentOptions {
 
 export const excipientBasisText = (projectName: string): string => `Draft excipient assessment generated from project ${projectName}. Not approved.`;
 
-const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 const stop = (s: string): string => (/[.!?]$/.test(s.trimEnd()) ? s : `${s}.`);
 
 /** How a fact reads in the document: an unknown stays visible. */

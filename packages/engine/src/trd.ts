@@ -37,6 +37,7 @@ import { seedValueText } from "./trd-outline";
 import { trdSeedContentFingerprint } from "./trd-seed";
 import { seedWriteups } from "./trd-writeup";
 import type { StepDraft } from "./sampling";
+import { nextId as issueId } from "./shared/ids";
 
 /**
  * The editable TRD (technical requirements document) record. Every edit returns a new project and adds one change-log event with the
@@ -241,19 +242,14 @@ export function trdTemplateChoiceText(c: TrdTemplateChoice | undefined): string 
 
 /** Next id of a kind. Ids are never reused: an id that survives only in the change log still counts as taken. */
 function nextId(project: Project, prefix: "TRD" | "TS", docId: string | undefined, existing: readonly string[]): string {
-  let max = 0;
-  const take = (id: string) => {
-    const m = new RegExp(`^${prefix}-(\\d+)$`).exec(id);
-    if (m) max = Math.max(max, Number(m[1]));
-  };
-  existing.forEach(take);
+  const taken: (string | undefined)[] = [...existing];
   for (const ev of project.changeLog) {
     const parts = (ev.path ?? "").split(".");
     if (parts[0] !== "trd") continue;
-    if (prefix === "TRD") take(parts[1] ?? "");
-    else if (parts[1] === docId) take(parts[2] ?? "");
+    if (prefix === "TRD") taken.push(parts[1]);
+    else if (parts[1] === docId) taken.push(parts[2]);
   }
-  return `${prefix}-${pad(max + 1, prefix === "TS" ? 2 : 3)}`;
+  return issueId(prefix, taken, prefix === "TS" ? 2 : 3);
 }
 
 function docOf(project: Project, id: string): TrdDocument {
