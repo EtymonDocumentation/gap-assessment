@@ -13,13 +13,13 @@ import {
 } from "@gap/engine";
 import { COMPARE_DOC_NAME, COMPARE_DOCS, type CompareDoc } from "@gap/process-model";
 import { useEffect, useId, useMemo, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Tabs, type TabDef } from "../Tabs";
-import { Empty } from "../components";
-import { countOf, download, projectFileStem, today } from "../lib";
-import { href, navigate } from "../router";
-import { useContent } from "../store";
-import { useRealProject } from "../version-ui";
+import { PageHeader } from "../../PageHeader";
+import { Tabs, type TabDef } from "../../Tabs";
+import { Empty } from "../../components";
+import { countOf, download, projectFileStem, today } from "../../lib";
+import { href, navigate } from "../../router";
+import { useContent } from "../../store";
+import { useRealProject } from "../../version-ui";
 
 /** One sentence per document tab: what the rows in it are. */
 const TAB_PURPOSE: Record<CompareDoc, string> = {

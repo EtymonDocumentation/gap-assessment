@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Modal } from "../components";
-import { dateTime } from "../lib";
+import { Modal } from "../../components";
+import { dateTime } from "../../lib";
 import { plural } from "@gap/engine";
-import { href } from "../router";
-import * as api from "../server/api";
-import type { MyFile, MyFolder, MyListing, MyUpload } from "../server/api";
-import { HelpTip } from "../HelpTip";
-import { formatBytes, formatLimitMB } from "../server/files";
-import { useIsRemote } from "../server/ServerUi";
+import { href } from "../../router";
+import * as api from "../../server/api";
+import type { MyFile, MyFolder, MyListing, MyUpload } from "../../server/api";
+import { HelpTip } from "../../HelpTip";
+import { formatBytes, formatLimitMB } from "../../server/files";
+import { useIsRemote } from "../../server/ServerUi";
 
 /**
  * "My files": move any file between your own computers through the server. Server storage only, private to the account.

@@ -1,11 +1,11 @@
 import { historyOf, historyUsage, WORKING_COPY_LABEL, limitMessage, removalLine, REASON_MAX, REASON_MIN, reviewProgress } from "@gap/engine";
 import type { VersionEntry } from "@gap/process-model";
 import { useRef, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { ReasonDialog } from "./shared/ReasonDialog";
-import { href, navigate } from "../router";
-import { READ_ONLY_MESSAGE, useStore, whoLabel } from "../store";
-import { compareHref, dayOf, SaveVersionButton, stageName, stageWords, useRealProject, useUnsaved, workingCopyText } from "../version-ui";
+import { PageHeader } from "../../PageHeader";
+import { ReasonDialog } from "../shared/ReasonDialog";
+import { href, navigate } from "../../router";
+import { READ_ONLY_MESSAGE, useStore, whoLabel } from "../../store";
+import { compareHref, dayOf, SaveVersionButton, stageName, stageWords, useRealProject, useUnsaved, workingCopyText } from "../../version-ui";
 
 const mb = (n: number) => `${(n / (1024 * 1024)).toFixed(1)} MB`;
 
