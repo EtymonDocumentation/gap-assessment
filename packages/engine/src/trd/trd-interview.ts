@@ -1,11 +1,11 @@
 import { blanksOf, optionSchema, unitsForDimension, type Actor, type Option, type Project, type SeedCollection, type TrdControl, type TrdDocument, type TrdField, type TrdItem, type TrdLibraryWriteup, type TrdLimits, type TrdPulled, type TrdStep } from "@gap/process-model";
 import { z } from "zod";
-import type { ContentBundle } from "./content";
-import { optionsFor } from "./content";
-import type { Question } from "./content-schema";
-import { evaluate } from "./conditions";
-import { notApplicableReason, stepExclusions } from "./scope";
-import { adaptText, projectStage, resolveStageMarkers, sourceValidated, type ProgramStage } from "./stage/stage";
+import type { ContentBundle } from "../content";
+import { optionsFor } from "../content";
+import type { Question } from "../content-schema";
+import { evaluate } from "../conditions";
+import { notApplicableReason, stepExclusions } from "../scope";
+import { adaptText, projectStage, resolveStageMarkers, sourceValidated, type ProgramStage } from "../stage/stage";
 import { TrdError, addCatalogTrdItem, addEmptyTrdField, addTrdStep, effectiveField, setControl, setLimits, setOverride, updateTrd, type FieldHome, type ItemRef } from "./trd";
 import { rangeText, setPointText } from "./trd-check";
 import { TrdWriteupError, activeParts, addWriteupFromLibrary, resolveBlank, setBlankValue, writeupsAvailable, type BlankContext } from "./trd-writeup";

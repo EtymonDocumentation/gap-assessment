@@ -4,7 +4,7 @@ import type { ContentBundle } from "../content";
 import { mbrPpqOnlyItems, type MbrStageItem } from "../mbr/mbr-stage";
 import { leftOutSentence, ppqOnlyLeftOut, pointStageReminder, riskStageLine, samplingStageWording, trdRangeIntro } from "./stage-chain";
 import { activityStageNote, isOpenReviewItem, programStage, resolveStageMarkers, STAGE_MARKER_OPEN, STAGE_SHORT, stageBasis, stageWordingFor, type ProgramStage } from "./stage";
-import { partIsIn } from "../trd-writeup";
+import { partIsIn } from "../trd/trd-writeup";
 
 /*
  * The stage review: what to look at after the project stage changed (STAGEUP spec, section 6).

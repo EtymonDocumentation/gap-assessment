@@ -1,10 +1,10 @@
-import type { TrdTemplateFor } from "../trd-document";
+import type { TrdTemplateFor } from "../trd/trd-document";
 import {
   POINT_AFTER_PPQ_LABEL, docRefLabel, mbrChoiceText, MBR_FORMAT_VERSION, printableUnit, PROCESS_MODEL_VERSION, SCHEMA_VERSION, type MbrParamRow, type MbrRecord, type MbrTrdRef, type Project, type TrdDocument } from "@gap/process-model";
 import type { Block, DocModel, DocSection } from "../document";
 import { methodDocumentLines } from "@gap/sampling";
-import { effectiveField } from "../trd";
-import { TRD_BANNER } from "../trd-outline";
+import { effectiveField } from "../trd/trd";
+import { TRD_BANNER } from "../trd/trd-outline";
 import { PRODUCT_NAME, TBD_MARKER } from "../product";
 import { projectLabel } from "../format";
 import { coverStage, projectStage, stageOpenItems } from "../stage/stage";

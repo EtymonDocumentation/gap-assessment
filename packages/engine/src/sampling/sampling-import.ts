@@ -24,7 +24,7 @@ import { documentFingerprint } from "../review";
 import { addBatch, addPoint, addStep, catalogInsertIndex, createPlan, projectScopeSteps, SamplingError, setParties, updatePlan, updatePoint, type PointPatch } from "./sampling";
 import { unitOpLabels } from "./sampling-document";
 import type { SamplingImportSynonyms } from "./sampling-synonyms";
-import { readValue } from "../trd-value";
+import { readValue } from "../trd/trd-value";
 
 /**
  * Upload a finished SAMPLING PLAN (job I3). The same three levels as the TRD upload, on the same shared reader and review words:

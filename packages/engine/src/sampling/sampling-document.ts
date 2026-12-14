@@ -73,7 +73,7 @@ import type { Block, DocModel, DocSection } from "../document";
 import { documentSourceRefs } from "../document";
 import { planDesignReview } from "./sampling-review";
 import type { EffectiveSuggestions } from "../expected-list";
-import { buildTrdSeed } from "../trd-seed";
+import { buildTrdSeed } from "../trd/trd-seed";
 
 /**
  * The draft PPQ sampling plan as a document (the same DocModel the gap assessment and the TRD outline use, so the shared

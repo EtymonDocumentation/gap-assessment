@@ -1,7 +1,7 @@
 import type { Project, SamplingPlan } from "@gap/process-model";
 import type { ContentBundle } from "../content";
 import type { FigureTextSuggestions } from "./sampling";
-import { buildTrdSeed } from "../trd-seed";
+import { buildTrdSeed } from "../trd/trd-seed";
 
 /**
  * Suggested lines for the step boxes of the flow figure, taken from the receiving-unit parameter values of the project (the same

@@ -25,8 +25,8 @@ import {
   type TrdDocument,
   type TrdItem,
 } from "@gap/process-model";
-import { effectiveField } from "../trd";
-import { trdOpenItemsFor, type TrdTemplateFor } from "../trd-document";
+import { effectiveField } from "../trd/trd";
+import { trdOpenItemsFor, type TrdTemplateFor } from "../trd/trd-document";
 import { resolveTrdValue, trdValueDiffers } from "./mbr-values";
 import { blockVersion } from "./mbr-library";
 

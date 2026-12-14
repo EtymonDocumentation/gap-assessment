@@ -1,5 +1,5 @@
 import type { Project, TrdDocument } from "@gap/process-model";
-import type { ContentBundle } from "./content";
+import type { ContentBundle } from "../content";
 import { buildTrdDocument } from "./trd-document";
 import type { InterviewQuestion } from "./trd-interview";
 import { trdWriteupUnitIds } from "./trd-units";

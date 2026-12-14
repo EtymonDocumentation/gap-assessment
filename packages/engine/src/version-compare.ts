@@ -3,7 +3,7 @@ import { excipientTbdText } from "./excipient/excipient-analysis";
 import type { ContentBundle } from "./content";
 import { cell } from "./shared/csv-cell";
 import { entryDisplay, entryLabel } from "./labels";
-import { effectiveField, trdTemplateChoiceText } from "./trd";
+import { effectiveField, trdTemplateChoiceText } from "./trd/trd";
 import { historyOf, readVersion } from "./version-history";
 
 /**

@@ -1,6 +1,6 @@
 import type { TrdDocument, TrdLibraryWriteup } from "@gap/process-model";
-import type { ContentBundle } from "./content";
-import type { Block, DocModel, DocSection } from "./document";
+import type { ContentBundle } from "../content";
+import type { Block, DocModel, DocSection } from "../document";
 import { OVERVIEW_SECTION_KEY, writeupOrder } from "./trd-writeup-order";
 import { OVERVIEW_TITLE } from "./trd-writeup-document";
 

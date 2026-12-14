@@ -5,9 +5,9 @@ import { excipientOpenItems } from "./excipient/excipient-analysis";
 import { mbrOpenItems } from "./mbr/mbr";
 import { riskOpenItems } from "./risk/risk";
 import { samplingOpenItems } from "./sampling/sampling-document";
-import { trdOpenItemsFor, type TrdTemplateFor, type TrdTemplateSource } from "./trd-document";
-import { openBlankCount, type BlankContext } from "./trd-writeup";
-import { writeupsInOrder } from "./trd-writeup-order";
+import { trdOpenItemsFor, type TrdTemplateFor, type TrdTemplateSource } from "./trd/trd-document";
+import { openBlankCount, type BlankContext } from "./trd/trd-writeup";
+import { writeupsInOrder } from "./trd/trd-writeup-order";
 
 // Pure rule, kept out of the UI so it can be tested without React. The catalog and the account's expected list are handed in (RulesEnv):
 // this package sits below the content package and the web store, so it cannot read them itself.

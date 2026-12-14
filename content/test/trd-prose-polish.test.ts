@@ -1,5 +1,5 @@
 import { buildDemoProject, buildTrdDocument } from "@gap/engine";
-import { listText, plainOfSegments, segmentsOf, type ResolvedBlank } from "../../packages/engine/src/trd-writeup";
+import { listText, plainOfSegments, segmentsOf, type ResolvedBlank } from "../../packages/engine/src/trd/trd-writeup";
 import { blanksOf } from "../../packages/process-model/src/trd-writeups";
 import { renderHtml } from "@gap/renderers";
 import { describe, expect, it } from "vitest";

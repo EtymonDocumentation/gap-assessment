@@ -2,7 +2,7 @@ import { SAMPLING_TYPES, designLoadoutsSchema, type DesignLoadouts, UNIT_OP_FINI
 import { z } from "zod";
 import type { ContentBundle } from "../content";
 import { buildValidationPlan } from "../validation";
-import { buildTrdSeed } from "../trd-seed";
+import { buildTrdSeed } from "../trd/trd-seed";
 
 /**
  * Suggestions for the PPQ sampling plan. They are OFFERS, never entries: a suggestion becomes a point only when a person

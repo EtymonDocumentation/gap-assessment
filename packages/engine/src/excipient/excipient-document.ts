@@ -24,7 +24,7 @@ import { projectLabel } from "../format";
 import { sourceShort } from "../labels";
 import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../product";
 import { STAGE_LABEL, coverStage, projectStage } from "../stage/stage";
-import { buildTrdSeed } from "../trd-seed";
+import { buildTrdSeed } from "../trd/trd-seed";
 import { plural } from "../shared/text";
 
 /**

@@ -7,7 +7,7 @@ import { openItemCount, openItemsCount, openItemsCountOrNone, type RulesEnv } fr
 import { planDesignReview } from "./sampling/sampling-review";
 import { isAnswered } from "./sequencer";
 import { plural } from "./shared/text";
-import type { TrdTemplateFor } from "./trd-document";
+import type { TrdTemplateFor } from "./trd/trd-document";
 
 // Pure rule, kept out of the UI so it can be tested without React. Which stage an address belongs to is the web route table's job
 // (routes.ts, stageOf); the catalog and the expected list come in as RulesEnv, because this package cannot read them itself.

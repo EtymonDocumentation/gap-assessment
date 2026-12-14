@@ -8,7 +8,7 @@ import { TBD_MARKER } from "../product";
 import { documentFingerprint } from "../review";
 import { buildSamplingPlanDocument, samplingOpenItems, SAMPLING_BANNER, studyEquipmentBlocks, type SamplingDocumentOptions } from "./sampling-document";
 import type { SamplingSuggestions } from "./sampling-seed";
-import { buildTrdSeed } from "../trd-seed";
+import { buildTrdSeed } from "../trd/trd-seed";
 
 /**
  * The CMO reporting instructions: the "Reporting instructions" block of every sampling point, in plan order, plus the custom

@@ -68,15 +68,6 @@ const KNOWN_CYCLES: string[][] = [
     "apps/web/src/templates-store.ts",
   ],
   [
-    "packages/engine/src/mbr/mbr-values.ts",
-    "packages/engine/src/trd-heading-match.ts",
-    "packages/engine/src/trd-heading-plan.ts",
-    "packages/engine/src/trd-units.ts",
-    "packages/engine/src/trd-writeup-document.ts",
-    "packages/engine/src/trd-writeup.ts",
-    "packages/engine/src/trd.ts",
-  ],
-  [
     "packages/process-model/src/excipient.ts",
     "packages/process-model/src/facility.ts",
     "packages/process-model/src/types.ts",

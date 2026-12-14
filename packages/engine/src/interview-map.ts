@@ -2,8 +2,8 @@ import { FACILITY_GRADE_LABEL, facilityAreas, type FacilityArea, type FacilityGr
 import type { ContentBundle } from "./content";
 import type { InterviewMapWording } from "./interview-map-content";
 import { notApplicableReason, stepExclusions } from "./scope";
-import { HEADING_ABOUT_TITLE, type HeadingInterview } from "./trd-heading-interview";
-import { INTERVIEW_DOCUMENT_GROUP, type InterviewQuestion } from "./trd-interview";
+import { HEADING_ABOUT_TITLE, type HeadingInterview } from "./trd/trd-heading-interview";
+import { INTERVIEW_DOCUMENT_GROUP, type InterviewQuestion } from "./trd/trd-interview";
 import { isAnswered, isTbdAnswer, type QuestionInstance, type SectionProgress } from "./sequencer";
 
 /**

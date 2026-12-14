@@ -14,9 +14,9 @@ import { addMbrStep, addParamRow, addPlanPointToSection, addTarget, createMbr, s
 import { addExcipientsUsed, mbrExcipientOffers } from "./mbr/mbr-excipients";
 import { addExcipientLine, addSpecRow, createExcipientAssessment, setExcipientFact, updateExcipientLine, updateSpecRow, type ExcipientFactAnswer } from "./excipient/excipient";
 import { startRiskItemFromExcipient } from "./excipient/excipient-links";
-import { createTrd, setControl, setLimits, setOverride, setTrdTemplateChoice, updateTrd, updateTrdStep } from "./trd";
-import { buildTrdSeed } from "./trd-seed";
-import { addWriteupFromLibrary, moveWriteup, removePart, setBlankValue, setNotApplicable, setPartImage, setPartIncluded, setPartText, setTableRows } from "./trd-writeup";
+import { createTrd, setControl, setLimits, setOverride, setTrdTemplateChoice, updateTrd, updateTrdStep } from "./trd/trd";
+import { buildTrdSeed } from "./trd/trd-seed";
+import { addWriteupFromLibrary, moveWriteup, removePart, setBlankValue, setNotApplicable, setPartImage, setPartIncluded, setPartText, setTableRows } from "./trd/trd-writeup";
 import { placeholderPng } from "./demo-image";
 import type { QuestionInstance } from "./sequencer";
 

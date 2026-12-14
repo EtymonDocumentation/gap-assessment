@@ -22,7 +22,7 @@ import { applyAnswerWritten, AnswerError, normalizeParamField, normalizeValue, t
 import { documentFingerprint } from "./review";
 import { instanceRefs, treeOrder, visibleInstances, type QuestionInstance } from "./sequencer";
 import { isProjectStageQuestion, PROJECT_STAGE_UPLOAD_NOTE } from "./stage/stage";
-import { readValue } from "./trd-value";
+import { readValue } from "./trd/trd-value";
 
 /**
  * Upload a finished GAP ASSESSMENT (job I4). The same three levels as the TRD and sampling plan uploads, on the same shared reader and

@@ -1,6 +1,6 @@
 import type { MatchHeading, TrdMapping } from "./trd-heading-match";
 import { trdHeadingsToComplete } from "./trd-heading-plan";
-import type { UnplacedChoice, UnplacedChoices } from "./unplaced";
+import type { UnplacedChoice, UnplacedChoices } from "../unplaced";
 import {
   pulledFromAnswer,
   stableStringify,
@@ -34,10 +34,11 @@ import {
 } from "@gap/process-model";
 import { checkLimits, rangeText, setPointText, type LimitFinding } from "./trd-check";
 import { seedValueText } from "./trd-outline";
+import { effectiveField, NO_REASON_RECORDED } from "./values";
 import { trdSeedContentFingerprint } from "./trd-seed";
 import { seedWriteups } from "./trd-writeup";
-import type { StepDraft } from "./sampling/sampling";
-import { nextId as issueId } from "./shared/ids";
+import type { StepDraft } from "../sampling/sampling";
+import { nextId as issueId } from "../shared/ids";
 
 /**
  * The editable TRD (technical requirements document) record. Every edit returns a new project and adds one change-log event with the
@@ -54,7 +55,7 @@ import { nextId as issueId } from "./shared/ids";
 
 export class TrdError extends Error {}
 
-export const NO_REASON_RECORDED = "No reason recorded";
+export { NO_REASON_RECORDED, effectiveField, type EffectiveValue } from "./values";
 
 const pad = (n: number, w = 3) => String(n).padStart(w, "0");
 const text = (v: string | undefined) => (v ?? "").trim();
@@ -285,40 +286,6 @@ function assertValid(d: TrdDocument): void {
 const itemPath = (docId: string, ref: ItemRef) => `trd.${docId}.${ref.stepId}.${ref.collection}.${ref.key}`;
 
 // ------------------------------------------------------------------ values
-
-export interface EffectiveValue {
-  status: SeedStatus;
-  /** The TRD value as a reader sees it: unknown stays visible, a guess is labelled. */
-  text: string;
-  provisional: boolean;
-  overridden: boolean;
-  /** The project value (pulled) as text, when there is one. */
-  pulledText?: string;
-  reason?: string;
-  by?: string;
-  at?: string;
-}
-
-/** What the override says, as a seed answer, so the same wording rules apply to typed and pulled values. */
-function overrideAnswer(o: TrdOverride) {
-  const shown = [text(o.display), text(o.unit)].filter(Boolean).join(" ");
-  return {
-    status: o.status,
-    ...(shown ? { display: shown } : {}),
-    ...(o.status === "tbd" && shown ? { provisional: true as const } : {}),
-  };
-}
-
-/** The TRD value of a field: the override if there is one, else the value that came in, else "not established". */
-export function effectiveField(f: TrdField): EffectiveValue {
-  const pulledText = f.pulled ? seedValueText(f.pulled) : undefined;
-  if (f.override) {
-    const a = overrideAnswer(f.override);
-    return { status: a.status, text: seedValueText(a), provisional: Boolean("provisional" in a && a.provisional), overridden: true, ...(pulledText !== undefined ? { pulledText } : {}), reason: f.override.reason?.trim() || NO_REASON_RECORDED, by: f.override.by, at: f.override.at };
-  }
-  if (f.pulled) return { status: f.pulled.status, text: pulledText!, provisional: Boolean(f.pulled.provisional), overridden: false, pulledText };
-  return { status: "not_established", text: seedValueText({ status: "not_established" }), provisional: false, overridden: false };
-}
 
 /** A field counts as open while it is unknown or still to be decided. "Not applicable" is an answer. */
 export const isOpenStatus = (s: SeedStatus) => s === "not_established" || s === "tbd";

@@ -21,15 +21,15 @@ import {
   type TrdStep,
   type TrdWriteup,
 } from "@gap/process-model";
-import { evaluate } from "./conditions";
-import type { ContentBundle } from "./content";
-import { formatResolved } from "./format";
-import { resolveTrdValue } from "./mbr/mbr-values";
-import { effectiveField } from "./trd";
-import { projectStage, resolveStageMarkers, type ProgramStage } from "./stage/stage";
+import { evaluate } from "../conditions";
+import type { ContentBundle } from "../content";
+import { formatResolved } from "../format";
+import { resolveTrdValue } from "../mbr/mbr-values";
+import { effectiveField } from "./values";
+import { projectStage, resolveStageMarkers, type ProgramStage } from "../stage/stage";
 import { planMove } from "./trd-writeup-order";
-import { nextId as issueId } from "./shared/ids";
-import { countOf } from "./shared/text";
+import { nextId as issueId } from "../shared/ids";
+import { countOf } from "../shared/text";
 
 /*
  * TRD write-ups: the record side. Copying a write-up from the library, editing its parts, switching optional parts, typing a value for

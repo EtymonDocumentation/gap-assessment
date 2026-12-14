@@ -5,7 +5,7 @@ import type { ContentBundle } from "../content";
 import type { Block, DocModel, DocSection } from "../document";
 import { documentSourceRefs } from "../document";
 import { evaluateItem, hasResidual, linkedConfidence, riskOpenItems, thresholdReading, type RiskOpenItem } from "./risk";
-import { buildTrdSeed } from "../trd-seed";
+import { buildTrdSeed } from "../trd/trd-seed";
 import { NOTICE_DOCUMENT, PRODUCT_NAME, TBD_MARKER } from "../product";
 import { projectLabel } from "../format";
 import { coverStage, projectStage, STAGE_LABEL, stageOpenItems } from "../stage/stage";

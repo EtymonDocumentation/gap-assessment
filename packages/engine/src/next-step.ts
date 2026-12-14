@@ -4,7 +4,7 @@ import type { ContentBundle } from "./content";
 import { openItemsCountOrNone } from "./open-count";
 import { omittedSectionIds } from "./review";
 import { isAnswered, isTbdAnswer, type QuestionInstance } from "./sequencer";
-import { deriveTrdQuestions, trdInterviewProgress, type TrdInterviewWording } from "./trd-interview";
+import { deriveTrdQuestions, trdInterviewProgress, type TrdInterviewWording } from "./trd/trd-interview";
 
 // Pure rule, kept out of the UI so it can be tested without React.
 
