@@ -1,4 +1,4 @@
-import { PracticeProjectDelete } from "./project/NewProjectDialog";
+import { PracticeProjectDelete } from "../project/NewProjectDialog";
 import {
   aiCounts,
   aiCountText,
@@ -15,17 +15,17 @@ import {
   type ImportSession,
 } from "@gap/engine";
 import { useMemo, useRef, useState } from "react";
-import { EXAMPLE_TRD_FILE, EXAMPLE_TRD_URL } from "../ai-example";
-import { Empty } from "../components";
-import { PageHeader } from "../PageHeader";
-import { href, navigate } from "../router";
-import * as api from "../server/api";
-import { SERVER_MODE } from "../server/mode";
-import { useStore } from "../store";
-import { StageChangeButton, useProjectStage } from "../stage-ui";
-import { holdImport, useHeldImport } from "../trd-import-store";
-import { useTrdWriteupLibrary } from "../trd-writeups-store";
-import { ImportDocPane } from "./shared/ImportDocPane";
+import { EXAMPLE_TRD_FILE, EXAMPLE_TRD_URL } from "../../ai-example";
+import { Empty } from "../../components";
+import { PageHeader } from "../../PageHeader";
+import { href, navigate } from "../../router";
+import * as api from "../../server/api";
+import { SERVER_MODE } from "../../server/mode";
+import { useStore } from "../../store";
+import { StageChangeButton, useProjectStage } from "../../stage-ui";
+import { holdImport, useHeldImport } from "../../trd-import-store";
+import { useTrdWriteupLibrary } from "../../trd-writeups-store";
+import { ImportDocPane } from "../shared/ImportDocPane";
 import { isParamGroup, ParamTable, SimpleTable, type Editing, type ImportCtx } from "./TrdImportFields";
 import { TrdUploadButton } from "./TrdUploadButton";
 

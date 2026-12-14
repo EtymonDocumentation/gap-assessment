@@ -2,13 +2,13 @@ import { trdWriteups } from "@gap/content";
 import { duplicateLibraryWriteup, editChangesWriteup, editLibraryWriteup, newLibraryWriteup, type WriteupLibraryEdit } from "@gap/engine";
 import { TRD_PART_KIND_LABELS, TRD_PART_KINDS, type TrdLibraryPart, type TrdLibraryWriteup, type TrdPartKind } from "@gap/process-model";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Empty, Modal } from "../components";
-import { countOf, dateTime } from "../lib";
-import { SERVER_MODE } from "../server/mode";
-import { actorOf, useContent, useStore } from "../store";
-import { RowsEditor } from "../rows-editor";
-import { useTrdWriteupLibrary, useTrdWriteups } from "../trd-writeups-store";
+import { PageHeader } from "../../PageHeader";
+import { Empty, Modal } from "../../components";
+import { countOf, dateTime } from "../../lib";
+import { SERVER_MODE } from "../../server/mode";
+import { actorOf, useContent, useStore } from "../../store";
+import { RowsEditor } from "../../rows-editor";
+import { useTrdWriteupLibrary, useTrdWriteups } from "../../trd-writeups-store";
 
 /**
  * The write-up library of the TRD: the process descriptions a TRD is written from. The shipped write-ups are never changed; an edit is

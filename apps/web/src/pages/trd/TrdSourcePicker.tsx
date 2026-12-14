@@ -1,7 +1,7 @@
 import { sourceLabel, sourceShort } from "@gap/engine";
 import { addSource, TRD_SOURCE_DOC_TYPES, type Source } from "@gap/process-model";
 import { useId, useRef, useState } from "react";
-import { useStore } from "../store";
+import { useStore } from "../../store";
 
 export type Where = Record<string, { section?: string; page?: string }>;
 

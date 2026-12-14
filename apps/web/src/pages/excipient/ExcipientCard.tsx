@@ -3,7 +3,7 @@ import type { Source } from "@gap/process-model";
 import { useState, type Ref } from "react";
 import { questionStatus } from "../../excipient-ui";
 import { InterviewCardBase, type CardCtx, type CardDraft, type CardExitDraft, type CardKit } from "../shared/InterviewCardBase";
-import { SourcePicker, type Where } from "../TrdSourcePicker";
+import { SourcePicker, type Where } from "../trd/TrdSourcePicker";
 
 export interface ExcipientCardProps {
   q: ExcipientQuestion;

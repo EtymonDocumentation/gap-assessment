@@ -1,17 +1,17 @@
-import { useTrdTemplateFor } from "../trd-template-source";
+import { useTrdTemplateFor } from "../../trd-template-source";
 import { addCheckedSteps, addTrdAddedBack, type AnswerPlace, applyTrdAnswer, buildAreaMap, buildProcessMap, clearTrdHeadingText, defaultInterviewShow, deriveTrdQuestions, filterInterviewQuestions, firstOpenQuestion, type HeadingGroup, headingMapInput, type HeadingWriting, headingWritingMatches, type InterviewAnswer, interviewHash, type InterviewQuestion, interviewSequence, interviewStateLine, type InterviewView, mapAreasOf, mapBackOnMapText, mapEndOfNodeText, type MapNode, nextIndex, nextNodeWithOpen, nodeIsOpenable, nodeOfQuestion, nodeRunKeys, openItemsCount, removeTrdAddedBack, runStartIndex, sequencePosition, setTrdHeadingText, trdAnswerLandings, trdFollowsChecklist, trdHeadingInterview, trdInterviewProgress, trdIsEmpty, trdLeftOutSteps, trdMapInput, trdOpenCount, trdStepsToAdd, type TrdUnitInfo, unitFromHash, VIEWS_HELP } from "@gap/engine";
 import { content as shippedContent, interviewMapWording, trdInterviewWording } from "@gap/content";
 import { FACILITY_UNIT_LABEL, type FacilityUnit, type TrdDocument } from "@gap/process-model";
-import { InterviewMapView } from "../interview-map-view";
+import { InterviewMapView } from "../../interview-map-view";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HelpTip } from "../HelpTip";
-import { href } from "../router";
-import { StageRow, useProjectStage } from "../stage-ui";
-import { useContent, useStore } from "../store";
-import { useHeadingFollow, useTrdUnits } from "../trd-heading-follow";
-import { useTrdWriteupLibrary, useTrdWriteups } from "../trd-writeups-store";
-import { readKept, readLast, readOne, readView, writeKept, writeLast, writeOne, writeView } from "../trd-interview-storage";
-import { ReasonDialog } from "./shared/ReasonDialog";
+import { HelpTip } from "../../HelpTip";
+import { href } from "../../router";
+import { StageRow, useProjectStage } from "../../stage-ui";
+import { useContent, useStore } from "../../store";
+import { useHeadingFollow, useTrdUnits } from "../../trd-heading-follow";
+import { useTrdWriteupLibrary, useTrdWriteups } from "../../trd-writeups-store";
+import { readKept, readLast, readOne, readView, writeKept, writeLast, writeOne, writeView } from "../../trd-interview-storage";
+import { ReasonDialog } from "../shared/ReasonDialog";
 import { AddedBackList, groupCountText, HeadingNotices, HeadingWritingCard, JumpList, NotInTemplate } from "./TrdHeadingParts";
 import { InterviewCard } from "./TrdInterviewCard";
 

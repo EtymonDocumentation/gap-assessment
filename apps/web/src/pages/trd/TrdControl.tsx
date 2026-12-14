@@ -1,7 +1,7 @@
 import { setControl, type ItemRef } from "@gap/engine";
 import { TRD_CONTROL_METHODS, TRD_CONTROL_METHOD_LABEL, type TrdControl, type TrdControlMethod, type TrdItem } from "@gap/process-model";
 import { useState } from "react";
-import type { Run } from "./sampling/SamplingFlow";
+import type { Run } from "../sampling/SamplingFlow";
 
 /**
  * Classification evidence and data map of one parameter: the quality attribute it protects, the evidence for its classification, how it

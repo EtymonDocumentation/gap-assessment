@@ -1,17 +1,17 @@
-import { DocPreview } from "../DocPreview";
+import { DocPreview } from "../../DocPreview";
 import { NO_VALUE_YET, stampDocument, buildTrdOutline, buildTrdSeed, recordExport, trdSeedCounts, trdSeedFingerprint } from "@gap/engine";
 import { PROCESS_MODEL_VERSION, TRD_SEED_VERSION, parseTrdSeed, type DocumentExport, type TemplateRecord } from "@gap/process-model";
 import { DOCUMENT_CSS, renderHtml, renderHtmlPreview } from "@gap/renderers";
 import { useMemo, useRef, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Modal } from "../components";
-import { loadDocx } from "../docx-loader";
-import { APP_VERSION, download, projectFileStem, today } from "../lib";
-import { href } from "../router";
-import { useModuleAllowed } from "../module-access";
-import { useContent, useStore } from "../store";
-import { useVersionStamp } from "../version-ui";
-import { BUILTIN_RECORD, ExportHistory, WORD_BUILDING_LABEL } from "./shared/document-panels";
+import { PageHeader } from "../../PageHeader";
+import { Modal } from "../../components";
+import { loadDocx } from "../../docx-loader";
+import { APP_VERSION, download, projectFileStem, today } from "../../lib";
+import { href } from "../../router";
+import { useModuleAllowed } from "../../module-access";
+import { useContent, useStore } from "../../store";
+import { useVersionStamp } from "../../version-ui";
+import { BUILTIN_RECORD, ExportHistory, WORD_BUILDING_LABEL } from "../shared/document-panels";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 

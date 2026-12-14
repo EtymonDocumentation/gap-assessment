@@ -33,7 +33,7 @@ import { useIsRemote } from "../server/ServerUi";
 import { actorOf, useContent, useStore } from "../store";
 import { GapFormButton, GapUploadButton } from "./GapUploadButton";
 import { ImportDocPane } from "./shared/ImportDocPane";
-import { AiTag } from "./TrdImportFields";
+import { AiTag } from "./trd/TrdImportFields";
 
 /**
  * The review screen of "Upload a gap assessment" (levels 1 to 3). One compact ROW per question: the question, the sending-unit answer,

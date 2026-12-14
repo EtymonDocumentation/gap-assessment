@@ -9,7 +9,7 @@ import { PageHeader } from "../../PageHeader";
 import { href, navigate } from "../../router";
 import { useContent, useStore } from "../../store";
 import { MbrEditor } from "./MbrEditor";
-import { TrdUploadButton } from "../TrdUploadButton";
+import { TrdUploadButton } from "../trd/TrdUploadButton";
 import { mbrPurpose, mbrScopeText } from "./mbr-text";
 
 /** The batch record list and the "New batch record" form (no `mbr` parameter), or the editor of one record. */

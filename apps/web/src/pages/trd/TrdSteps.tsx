@@ -1,13 +1,13 @@
 import { NO_VALUE_YET, addTrdItem, addTrdStep, catalogInsertIndex, checkLimits, effectiveField, moveTrdStep, removeTrdItem, removeTrdStep, updateTrdStep } from "@gap/engine";
 import { COLLECTION_LABELS, type SeedCollection, type TrdDocument, type TrdItem, type TrdStep } from "@gap/process-model";
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "../components";
-import { useContent, useStore } from "../store";
-import type { Run } from "./sampling/SamplingFlow";
+import { Modal } from "../../components";
+import { useContent, useStore } from "../../store";
+import type { Run } from "../sampling/SamplingFlow";
 import { FieldRow, FieldTags } from "./TrdFieldRow";
 import { ControlEditor, ControlSummary } from "./TrdControl";
 import { LimitsEditor, LimitsSummary } from "./TrdLimits";
-import { countOf } from "../lib";
+import { countOf } from "../../lib";
 
 /** The filters of the process view. A filter only hides items from the view; it never changes the TRD. */
 export type TrdFilter = "all" | "overridden" | "problem" | "not_established" | "tbd";

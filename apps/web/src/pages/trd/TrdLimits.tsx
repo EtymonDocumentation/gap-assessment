@@ -1,8 +1,8 @@
 import { checkLimits, copyPulledValue, rangeText, setLimits, setPointText, sourceShort, type ItemRef } from "@gap/engine";
 import { TRD_BASIS_LOADOUTS, type Source, type TrdItem, type TrdLimits, type TrdRange, type TrdSetPoint } from "@gap/process-model";
 import { useId, useState } from "react";
-import { useStore } from "../store";
-import type { Run } from "./sampling/SamplingFlow";
+import { useStore } from "../../store";
+import type { Run } from "../sampling/SamplingFlow";
 import { SourcePicker, type Where } from "./TrdSourcePicker";
 
 type Part = "setPoint" | "nor" | "par";

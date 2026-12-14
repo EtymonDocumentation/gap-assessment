@@ -7,7 +7,7 @@ import { useExcipientRecords } from "../../excipient-library-store";
 import { href } from "../../router";
 import { useStore } from "../../store";
 import { ReasonDialog } from "../shared/ReasonDialog";
-import { SourcePicker, type Where } from "../TrdSourcePicker";
+import { SourcePicker, type Where } from "../trd/TrdSourcePicker";
 
 /** A result is always an icon plus words, never colour alone. "Not compared yet" is an open item, so it has the open symbol. */
 const RESULT_ICON: Record<SpecResult, string> = { same: "✓", different: "▲", only_sending: "▲", only_receiving: "▲", not_compared: "○" };

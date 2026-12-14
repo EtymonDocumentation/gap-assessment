@@ -2,14 +2,14 @@ import { trdImportSynonyms } from "@gap/content";
 import { buildBlankFormSpec, buildTrdFormSpec, sessionFromData, sessionFromForm, sessionFromOther, TrdImportError, type UploadRead } from "@gap/engine";
 import type { TrdDocument } from "@gap/process-model";
 import { useRef, useState } from "react";
-import { buildAiExample } from "../ai-example";
-import { loadDocx } from "../docx-loader";
-import { readUploadFile } from "../import-file";
-import { download } from "../lib";
-import { navigate } from "../router";
-import { content } from "../store";
-import { holdImport } from "../trd-import-store";
-import { useProjectFirst } from "./project/NewProjectDialog";
+import { buildAiExample } from "../../ai-example";
+import { loadDocx } from "../../docx-loader";
+import { readUploadFile } from "../../import-file";
+import { download } from "../../lib";
+import { navigate } from "../../router";
+import { content } from "../../store";
+import { holdImport } from "../../trd-import-store";
+import { useProjectFirst } from "../project/NewProjectDialog";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 

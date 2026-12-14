@@ -1,8 +1,8 @@
 import { HEADING_WRITING_PROMPT, type HeadingGroup, type HeadingWriting, type TrdUnitInfo } from "@gap/engine";
 import { useState, type Ref } from "react";
-import { href } from "../router";
-import type { HeadingFollow } from "../trd-heading-follow";
-import { InterviewCardBase, type CardCtx, type CardKit, type CardQuestion } from "./shared/InterviewCardBase";
+import { href } from "../../router";
+import type { HeadingFollow } from "../../trd-heading-follow";
+import { InterviewCardBase, type CardCtx, type CardKit, type CardQuestion } from "../shared/InterviewCardBase";
 
 /*
  * The parts of the TRD interview that exist only when it follows the headings of the user's own Word template (M15, job 3A): the writing box

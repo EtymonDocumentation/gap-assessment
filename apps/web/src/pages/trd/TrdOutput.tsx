@@ -3,17 +3,17 @@ import { buildTrdData, buildTrdDocument, clearTrdTemplateChoice, projectLabel, s
 import { TRD_FORMAT_VERSION, type TrdApproval, type TrdDocument } from "@gap/process-model";
 import { renderHtmlPreview } from "@gap/renderers";
 import { useEffect, useMemo, useState } from "react";
-import { followedTemplate, useTrdTemplateFor } from "../trd-template-source";
-import { useTemplates } from "../templates-store";
-import { href } from "../router";
-import { APP_VERSION, documentFileStem } from "../lib";
-import { useRoute } from "../router";
-import { useContent, useStore } from "../store";
-import { useVersionStamp } from "../version-ui";
-import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, trdMatchState, useWordChoice, WordPanel } from "./shared/document-panels";
-import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "./shared/document-output";
-import { ReasonDialog } from "./shared/ReasonDialog";
-import type { Run } from "./sampling/SamplingFlow";
+import { followedTemplate, useTrdTemplateFor } from "../../trd-template-source";
+import { useTemplates } from "../../templates-store";
+import { href } from "../../router";
+import { APP_VERSION, documentFileStem } from "../../lib";
+import { useRoute } from "../../router";
+import { useContent, useStore } from "../../store";
+import { useVersionStamp } from "../../version-ui";
+import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, trdMatchState, useWordChoice, WordPanel } from "../shared/document-panels";
+import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "../shared/document-output";
+import { ReasonDialog } from "../shared/ReasonDialog";
+import type { Run } from "../sampling/SamplingFlow";
 import { TrdFormButton } from "./TrdUploadButton";
 
 /**

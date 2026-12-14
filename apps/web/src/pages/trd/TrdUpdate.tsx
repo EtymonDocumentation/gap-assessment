@@ -1,10 +1,10 @@
 import { applyTrdUpdate, buildTrdSeed, diffTrdAgainstSeed, finishTrdReview, pickAllUnprotected, seedIsFromOtherProject, trdSourceChanged, type TrdDiffRow } from "@gap/engine";
 import { parseTrdSeed, type TrdDocument, type TrdSeed } from "@gap/process-model";
 import { useMemo, useRef, useState } from "react";
-import { APP_VERSION } from "../lib";
-import { useContent, useStore } from "../store";
-import { HelpTip } from "../HelpTip";
-import type { Run } from "./sampling/SamplingFlow";
+import { APP_VERSION } from "../../lib";
+import { useContent, useStore } from "../../store";
+import { HelpTip } from "../../HelpTip";
+import type { Run } from "../sampling/SamplingFlow";
 
 const KIND_TEXT: Record<TrdDiffRow["kind"], string> = {
   step_added: "New step",

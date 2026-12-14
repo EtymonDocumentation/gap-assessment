@@ -17,7 +17,7 @@ import { ImportSection } from "./ImportSection";
 import { GapFormButton, GapUploadButton } from "../GapUploadButton";
 import { SamplingFormButton, SamplingUploadButton } from "../sampling/SamplingUploadButton";
 import { StartChoices } from "./StartChoices";
-import { TrdFormButton, TrdUploadButton } from "../TrdUploadButton";
+import { TrdFormButton, TrdUploadButton } from "../trd/TrdUploadButton";
 import { content, useAssessment, useContent, useStageWording, useStore } from "../../store";
 
 /** One card per document of the chain. The buttons go to the document's own page; "Not started" says so in words and the button says Start. */

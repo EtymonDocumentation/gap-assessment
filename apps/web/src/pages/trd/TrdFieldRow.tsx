@@ -1,8 +1,8 @@
 import { NO_VALUE_YET, clearOverride, effectiveField, setOverride, type FieldAddr } from "@gap/engine";
 import type { SeedStatus, TrdField } from "@gap/process-model";
 import { useId, useRef, useState } from "react";
-import { dateTime } from "../lib";
-import type { Run } from "./sampling/SamplingFlow";
+import { dateTime } from "../../lib";
+import type { Run } from "../sampling/SamplingFlow";
 
 /** Words for a status, used in tags, so the state never rests on colour or a border style alone. */
 export const STATUS_TEXT: Record<SeedStatus, string> = {

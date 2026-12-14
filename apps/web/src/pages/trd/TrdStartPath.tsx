@@ -1,18 +1,18 @@
 import { addCheckedSteps, effectiveWriteupLibrary, setTrdTemplateChoice, type TrdTemplatePick } from "@gap/engine";
 import type { TrdTemplateChoice } from "@gap/process-model";
 import { useEffect, useState } from "react";
-import { dateTime, MODE_HELP, MODE_LABEL } from "../lib";
-import { HelpTip } from "../HelpTip";
-import { addSampleHeadingsTemplate, sampleNotice, SAMPLE_BUTTON_TEXT } from "../sample-headings-template";
-import { href, navigate } from "../router";
-import { useContent, useStore } from "../store";
-import { createTrdForStartPath } from "../trd-start";
-import { useTemplates } from "../templates-store";
+import { dateTime, MODE_HELP, MODE_LABEL } from "../../lib";
+import { HelpTip } from "../../HelpTip";
+import { addSampleHeadingsTemplate, sampleNotice, SAMPLE_BUTTON_TEXT } from "../../sample-headings-template";
+import { href, navigate } from "../../router";
+import { useContent, useStore } from "../../store";
+import { createTrdForStartPath } from "../../trd-start";
+import { useTemplates } from "../../templates-store";
 import { trdWriteups } from "@gap/content";
-import { useTrdWriteups } from "../trd-writeups-store";
-import { WORD_MODES } from "./shared/document-panels";
+import { useTrdWriteups } from "../../trd-writeups-store";
+import { WORD_MODES } from "../shared/document-panels";
 import { noHeadingsText, TrdMatchPage } from "./TrdMatchPage";
-import { ProcessStepsBlock } from "./shared/ScopeEditor";
+import { ProcessStepsBlock } from "../shared/ScopeEditor";
 
 /**
  * The start path of a new TRD: numbered steps. Step 1 picks the Word template, step 2 says which process steps are in the project, the last step is
