@@ -1,8 +1,8 @@
 import { useTemplates } from "./templates-store";
 import { GAP_STEPS, STORAGE_PHRASE_BROWSER, STORAGE_PHRASE_SERVER } from "@gap/engine";
 import { useEffect, useRef } from "react";
-import { HomePage } from "./pages/HomePage";
-import { NeedsProject } from "./pages/NeedsProject";
+import { HomePage } from "./pages/project/HomePage";
+import { NeedsProject } from "./pages/project/NeedsProject";
 import { NoticeFooter, NoticeStrip } from "./components";
 import { AppHeader } from "./header";
 import type { NavGroup } from "./nav";

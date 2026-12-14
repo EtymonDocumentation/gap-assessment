@@ -1,7 +1,7 @@
-import { pageTrail } from "../page-trail";
-import { href } from "../router";
-import { ProjectListCard, useIsRemote } from "../server/ServerUi";
-import { SERVER_MODE } from "../server/mode";
+import { pageTrail } from "../../page-trail";
+import { href } from "../../router";
+import { ProjectListCard, useIsRemote } from "../../server/ServerUi";
+import { SERVER_MODE } from "../../server/mode";
 import { StartChoices } from "./StartChoices";
 
 /** The name a person knows the page by (the last part of its breadcrumb), for the sentence that says what was asked for. */

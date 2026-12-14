@@ -1,24 +1,24 @@
 import { trdInterviewWording } from "@gap/content";
-import { chainEnv } from "../chain-env";
-import { useTrdTemplateFor } from "../trd-template-source";
+import { chainEnv } from "../../chain-env";
+import { useTrdTemplateFor } from "../../trd-template-source";
 import { chainStages, exportedProjectMessage, interviewCounts, interviewCountsText, localDate, nextStep, openItemsText, PRODUCT_NAME, PRODUCT_SUBTITLE, renameProject, scopePassed, tbdItems, tbdSummary, thenStep, trdNextStep } from "@gap/engine";
 import { useMemo, useState, type ReactNode } from "react";
-import { useEffectiveSuggestions } from "../expected-studies-store";
-import { useChainAllowed } from "../DocChain";
-import { GlossaryLink, InlineRename, Modal } from "../components";
-import { download, projectFileStem, today } from "../lib";
-import { href } from "../router";
-import { CloseProjectButton, ProjectListCard, useIsRemote } from "../server/ServerUi";
-import { SERVER_MODE } from "../server/mode";
-import { useSync } from "../server/sync";
-import { StageCheckNotice, StageReviewNotice, StageRow, useOpenReviewCount } from "../stage-ui";
-import { HomeVersion } from "../version-ui";
+import { useEffectiveSuggestions } from "../../expected-studies-store";
+import { useChainAllowed } from "../../DocChain";
+import { GlossaryLink, InlineRename, Modal } from "../../components";
+import { download, projectFileStem, today } from "../../lib";
+import { href } from "../../router";
+import { CloseProjectButton, ProjectListCard, useIsRemote } from "../../server/ServerUi";
+import { SERVER_MODE } from "../../server/mode";
+import { useSync } from "../../server/sync";
+import { StageCheckNotice, StageReviewNotice, StageRow, useOpenReviewCount } from "../../stage-ui";
+import { HomeVersion } from "../../version-ui";
 import { ImportSection } from "./ImportSection";
-import { GapFormButton, GapUploadButton } from "./GapUploadButton";
-import { SamplingFormButton, SamplingUploadButton } from "./SamplingUploadButton";
+import { GapFormButton, GapUploadButton } from "../GapUploadButton";
+import { SamplingFormButton, SamplingUploadButton } from "../SamplingUploadButton";
 import { StartChoices } from "./StartChoices";
-import { TrdFormButton, TrdUploadButton } from "./TrdUploadButton";
-import { content, useAssessment, useContent, useStageWording, useStore } from "../store";
+import { TrdFormButton, TrdUploadButton } from "../TrdUploadButton";
+import { content, useAssessment, useContent, useStageWording, useStore } from "../../store";
 
 /** One card per document of the chain. The buttons go to the document's own page; "Not started" says so in words and the button says Start. */
 interface DocCardSpec {

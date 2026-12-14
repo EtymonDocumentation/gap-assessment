@@ -9,7 +9,7 @@ import { download } from "../lib";
 import { navigate } from "../router";
 import { content, useStore } from "../store";
 import { holdSamplingImport } from "../sampling-import-store";
-import { useProjectFirst } from "./NewProjectDialog";
+import { useProjectFirst } from "./project/NewProjectDialog";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 

@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { DEMO_NAMES, demoProjectTitle, type DemoId } from "../demo-build";
-import { href, navigate } from "../router";
-import { useIsRemote } from "../server/ServerUi";
-import { SERVER_MODE } from "../server/mode";
-import { loadList, openProject, useSync } from "../server/sync";
-import { useStore } from "../store";
-import { useChainAllowed } from "../DocChain";
-import { openTrdStart } from "../trd-start";
+import { DEMO_NAMES, demoProjectTitle, type DemoId } from "../../demo-build";
+import { href, navigate } from "../../router";
+import { useIsRemote } from "../../server/ServerUi";
+import { SERVER_MODE } from "../../server/mode";
+import { loadList, openProject, useSync } from "../../server/sync";
+import { useStore } from "../../store";
+import { useChainAllowed } from "../../DocChain";
+import { openTrdStart } from "../../trd-start";
 import { NewProjectDialog } from "./NewProjectDialog";
 
 /**

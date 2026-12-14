@@ -1,4 +1,4 @@
-import { PracticeProjectDelete } from "./NewProjectDialog";
+import { PracticeProjectDelete } from "./project/NewProjectDialog";
 import {
   aiCounts,
   aiCountText,

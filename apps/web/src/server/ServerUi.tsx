@@ -5,7 +5,7 @@ import { CascadeMark, ProductEyebrow } from "../brand";
 import { InlineRename, Modal, NoticeFooter, NoticeStrip } from "../components";
 import { useDisclosure } from "../disclosure";
 import { dateTime, shortHash, slug, today, download } from "../lib";
-import { AboutPage } from "../pages/AboutPage";
+import { AboutPage } from "../pages/project/AboutPage";
 import { href, useRoute } from "../router";
 import { actorOf, useStore } from "../store";
 import { readBrowserLibrary, removeFromBrowserLibrary, useTemplates, type StoredTemplate } from "../templates-store";

@@ -1,8 +1,8 @@
 import { FILING_CATEGORY_STATEMENT, NOTICE_DOCUMENT, PRODUCT_NAME } from "@gap/engine";
 import type { ReactNode } from "react";
-import { PageHeader } from "../PageHeader";
-import { SERVER_MODE } from "../server/mode";
-import { useSession } from "../server/session-store";
+import { PageHeader } from "../../PageHeader";
+import { SERVER_MODE } from "../../server/mode";
+import { useSession } from "../../server/session-store";
 
 /**
  * Which kind of copy of the site this is. It decides what the page can truthfully say about where a person's data goes:

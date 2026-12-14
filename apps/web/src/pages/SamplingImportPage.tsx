@@ -1,4 +1,4 @@
-import { PracticeProjectDelete } from "./NewProjectDialog";
+import { PracticeProjectDelete } from "./project/NewProjectDialog";
 import { samplingImportSynonyms } from "@gap/content";
 import {
   aiRowFields,

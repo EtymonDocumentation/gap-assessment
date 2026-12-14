@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AboutPage } from "./pages/AboutPage";
+import { AboutPage } from "./pages/project/AboutPage";
 import { AreasPage } from "./pages/AreasPage";
 import { BuilderPage } from "./pages/BuilderPage";
 import { ChangesPage } from "./pages/ChangesPage";
@@ -12,7 +12,7 @@ import { GapImportPage } from "./pages/GapImportPage";
 import { GapPage } from "./pages/GapPage";
 import { GlossaryPage } from "./pages/GlossaryPage";
 import { GuidancePage } from "./pages/GuidancePage";
-import { HomePage } from "./pages/HomePage";
+import { HomePage } from "./pages/project/HomePage";
 import { InterviewPage } from "./pages/InterviewPage";
 import { MappingPage } from "./pages/MappingPage";
 import { MbrLibraryPage } from "./pages/MbrLibraryPage";

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { Modal, ResponderForm } from "../components";
-import { useStore } from "../store";
-import { navigate } from "../router";
-import { SERVER_MODE } from "../server/mode";
+import { Modal, ResponderForm } from "../../components";
+import { useStore } from "../../store";
+import { navigate } from "../../router";
+import { SERVER_MODE } from "../../server/mode";
 
 /**
  * The one "New project" dialog: the project title, who is answering, and a Cancel. Every start that has no project yet uses it (Home, the

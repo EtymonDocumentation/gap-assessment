@@ -11,12 +11,12 @@ import {
 import { DOC_WORDS, type Project } from "@gap/process-model";
 import { parseProject } from "@gap/process-model";
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "../components";
-import { SERVER_MODE } from "../server/mode";
-import * as api from "../server/api";
-import { ensureSaved, loadList, openProject, useSync } from "../server/sync";
-import { useIsRemote } from "../server/ServerUi";
-import { useStore } from "../store";
+import { Modal } from "../../components";
+import { SERVER_MODE } from "../../server/mode";
+import * as api from "../../server/api";
+import { ensureSaved, loadList, openProject, useSync } from "../../server/sync";
+import { useIsRemote } from "../../server/ServerUi";
+import { useStore } from "../../store";
 
 type Choice = "" | "new" | "replace" | "add";
 
