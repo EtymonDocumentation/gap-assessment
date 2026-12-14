@@ -1,11 +1,11 @@
 import { applySavedSet, buildSavedSet, reviewSavedSet, savedDay, type ReviewRow, type SetSides } from "@gap/engine";
 import type { SavedAnswerSet } from "@gap/process-model";
 import { useEffect, useId, useMemo, useState } from "react";
-import { Modal } from "../components";
-import { SIDE_SHORT } from "../lib";
-import { href } from "../router";
-import { newSetId, useSavedAnswers } from "../saved-answers-store";
-import { useContent, useStore } from "../store";
+import { Modal } from "../../components";
+import { SIDE_SHORT } from "../../lib";
+import { href } from "../../router";
+import { newSetId, useSavedAnswers } from "../../saved-answers-store";
+import { useContent, useStore } from "../../store";
 
 /** "SU", "RU" or "SU and RU" for a set's units. */
 export const setSidesText = (s: SetSides): string => (s === "both" ? "SU and RU" : SIDE_SHORT[s]);

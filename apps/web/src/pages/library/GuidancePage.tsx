@@ -17,8 +17,8 @@ import {
   type GuidanceItem,
 } from "@gap/engine";
 import { useMemo, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Empty } from "../components";
+import { PageHeader } from "../../PageHeader";
+import { Empty } from "../../components";
 
 const NO_FILTER: Required<GuidanceFilter> = { text: "", jurisdiction: "all", agency: "all", topic: "all", type: "all", status: "all" };
 

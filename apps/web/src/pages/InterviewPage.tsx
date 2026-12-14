@@ -14,7 +14,7 @@ import { TailorButton } from "./TailorDialog";
 import { HelpTip } from "../HelpTip";
 import { InterviewMapView } from "../interview-map-view";
 import { readGapView, writeGapView } from "../trd-interview-storage";
-import { ApplyAnswersDialog, SaveAnswersDialog } from "./SavedAnswersDialogs";
+import { ApplyAnswersDialog, SaveAnswersDialog } from "./library/SavedAnswersDialogs";
 import { StageRow } from "../stage-ui";
 import { QuestionInput, formTouched, initialForm, initialTbd, sameForm, toAnswer, toTbdAnswer, type FormState, type TbdMeta } from "./question-inputs";
 

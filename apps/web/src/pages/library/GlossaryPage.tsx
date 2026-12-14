@@ -1,7 +1,7 @@
 import { glossary } from "@gap/content";
 import { useEffect, useId, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { href } from "../router";
+import { PageHeader } from "../../PageHeader";
+import { href } from "../../router";
 
 const byId = new Map(glossary.map((t) => [t.id, t]));
 

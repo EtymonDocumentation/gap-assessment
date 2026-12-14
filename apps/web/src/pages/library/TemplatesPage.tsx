@@ -1,18 +1,18 @@
 import type { ImportedTemplate, TemplateAnalysis, TemplateMode } from "@gap/docx";
 import { useEffect, useRef, useState } from "react";
-import { PageHeader } from "../PageHeader";
-import { Empty, Modal } from "../components";
-import { ReasonDialog } from "./shared/ReasonDialog";
-import { loadDocx, useDocx } from "../docx-loader";
-import { dateTime, download, MODE_LABEL, slug } from "../lib";
-import { addSampleHeadingsTemplate } from "../sample-headings-template";
-import { fetchSample, SAMPLE_TEMPLATES } from "../sample-templates";
-import { href } from "../router";
-import { BrowserLibraryPanel, useIsRemote } from "../server/ServerUi";
-import { SERVER_MODE } from "../server/mode";
-import { HelpTip } from "../HelpTip";
-import { useStore } from "../store";
-import { newTemplateId, nameFromFile, parseTemplateFile, sha256Hex, templateFileJson, useTemplates, type StoredTemplate } from "../templates-store";
+import { PageHeader } from "../../PageHeader";
+import { Empty, Modal } from "../../components";
+import { ReasonDialog } from "../shared/ReasonDialog";
+import { loadDocx, useDocx } from "../../docx-loader";
+import { dateTime, download, MODE_LABEL, slug } from "../../lib";
+import { addSampleHeadingsTemplate } from "../../sample-headings-template";
+import { fetchSample, SAMPLE_TEMPLATES } from "../../sample-templates";
+import { href } from "../../router";
+import { BrowserLibraryPanel, useIsRemote } from "../../server/ServerUi";
+import { SERVER_MODE } from "../../server/mode";
+import { HelpTip } from "../../HelpTip";
+import { useStore } from "../../store";
+import { newTemplateId, nameFromFile, parseTemplateFile, sha256Hex, templateFileJson, useTemplates, type StoredTemplate } from "../../templates-store";
 
 const FORMAT_TEXT = { docx: "Word document (.docx)", dotx: "Word template (.dotx)", docm: "Word macro-enabled document (.docm)", pdf: "PDF" } as const;
 
