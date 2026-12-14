@@ -2,7 +2,7 @@ import { excipientClasses, excipientWording } from "@gap/content";
 import { deriveExcipientQuestions, type ExcipientOpenItem, type ExcipientQuestion } from "@gap/engine";
 import type { ExcipientAssessment } from "@gap/process-model";
 import { useMemo } from "react";
-import type { CardStatus } from "./pages/InterviewCardBase";
+import type { CardStatus } from "./pages/shared/InterviewCardBase";
 import { useStore } from "./store";
 
 /*

@@ -11,7 +11,7 @@ import { useContent, useStore } from "../store";
 import { useHeadingFollow, useTrdUnits } from "../trd-heading-follow";
 import { useTrdWriteupLibrary, useTrdWriteups } from "../trd-writeups-store";
 import { readKept, readLast, readOne, readView, writeKept, writeLast, writeOne, writeView } from "../trd-interview-storage";
-import { ReasonDialog } from "./ReasonDialog";
+import { ReasonDialog } from "./shared/ReasonDialog";
 import { AddedBackList, groupCountText, HeadingNotices, HeadingWritingCard, JumpList, NotInTemplate } from "./TrdHeadingParts";
 import { InterviewCard } from "./TrdInterviewCard";
 

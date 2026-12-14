@@ -25,7 +25,7 @@ import { useStore } from "../store";
 import { StageChangeButton, useProjectStage } from "../stage-ui";
 import { holdImport, useHeldImport } from "../trd-import-store";
 import { useTrdWriteupLibrary } from "../trd-writeups-store";
-import { ImportDocPane } from "./ImportDocPane";
+import { ImportDocPane } from "./shared/ImportDocPane";
 import { isParamGroup, ParamTable, SimpleTable, type Editing, type ImportCtx } from "./TrdImportFields";
 import { TrdUploadButton } from "./TrdUploadButton";
 

@@ -32,7 +32,7 @@ import { SERVER_MODE } from "../server/mode";
 import { useIsRemote } from "../server/ServerUi";
 import { actorOf, useContent, useStore } from "../store";
 import { GapFormButton, GapUploadButton } from "./GapUploadButton";
-import { ImportDocPane } from "./ImportDocPane";
+import { ImportDocPane } from "./shared/ImportDocPane";
 import { AiTag } from "./TrdImportFields";
 
 /**

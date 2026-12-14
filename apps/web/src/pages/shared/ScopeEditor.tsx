@@ -10,10 +10,10 @@ import {
   type StepInfo,
 } from "@gap/engine";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Modal } from "../components";
-import { dateTime } from "../lib";
-import { href } from "../router";
-import { useContent, useStore } from "../store";
+import { Modal } from "../../components";
+import { dateTime } from "../../lib";
+import { href } from "../../router";
+import { useContent, useStore } from "../../store";
 
 /**
  * The scope choices, shown in two places (the Scope step and the top of the Document page) from ONE stored choice: the

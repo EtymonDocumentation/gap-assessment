@@ -21,7 +21,7 @@ import { Modal } from "../components";
 import { EXCIPIENT_PATH } from "../excipient-ui";
 import { href } from "../router";
 import { useStore } from "../store";
-import { ReasonDialog } from "./ReasonDialog";
+import { ReasonDialog } from "./shared/ReasonDialog";
 
 type Dialog = { kind: "add" } | { kind: "update"; row: MbrExcipientUsed; notice: MbrExcipientNotice } | { kind: "remove"; row: MbrExcipientUsed } | { kind: "table" } | null;
 

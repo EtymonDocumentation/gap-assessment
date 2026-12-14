@@ -1,6 +1,6 @@
 import { PageHeader } from "../PageHeader";
 import { href } from "../router";
-import { DocumentSectionsBlock, ProcessStepsBlock, useScopeSummary } from "./ScopeEditor";
+import { DocumentSectionsBlock, ProcessStepsBlock, useScopeSummary } from "./shared/ScopeEditor";
 
 /**
  * The Scope step: choose what the assessment covers BEFORE the interview, so nobody answers questions about steps the process

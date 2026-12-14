@@ -9,7 +9,7 @@ import { useExcipientLibrary } from "../excipient-library-store";
 import { countOf, dateTime } from "../lib";
 import { SERVER_MODE } from "../server/mode";
 import { actorOf, useStore } from "../store";
-import { ReasonDialog } from "./ReasonDialog";
+import { ReasonDialog } from "./shared/ReasonDialog";
 
 /** Who saved a record: the open project's person, or a plain word when no project is open (the library works without one). */
 export function libraryActor(): string {

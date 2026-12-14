@@ -10,7 +10,7 @@ import { useStore } from "../store";
 import { ExcipientCard } from "./ExcipientCard";
 import { ExcipientLibraryBox } from "./ExcipientLibraryUse";
 import { ExcipientLinksBox } from "./ExcipientLinks";
-import { ReasonDialog } from "./ReasonDialog";
+import { ReasonDialog } from "./shared/ReasonDialog";
 
 /**
  * The page of one excipient: every fact in groups, the sending and receiving site side by side, the change-risk markers in words, and what

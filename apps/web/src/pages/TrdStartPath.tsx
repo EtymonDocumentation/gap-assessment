@@ -10,9 +10,9 @@ import { createTrdForStartPath } from "../trd-start";
 import { useTemplates } from "../templates-store";
 import { trdWriteups } from "@gap/content";
 import { useTrdWriteups } from "../trd-writeups-store";
-import { WORD_MODES } from "./document-panels";
+import { WORD_MODES } from "./shared/document-panels";
 import { noHeadingsText, TrdMatchPage } from "./TrdMatchPage";
-import { ProcessStepsBlock } from "./ScopeEditor";
+import { ProcessStepsBlock } from "./shared/ScopeEditor";
 
 /**
  * The start path of a new TRD: numbered steps. Step 1 picks the Word template, step 2 says which process steps are in the project, the last step is

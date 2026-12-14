@@ -2,10 +2,10 @@ import { documentFingerprint, recordExport, type DocModel } from "@gap/engine";
 import { PROCESS_MODEL_VERSION, type DocumentExport, type TemplateRecord } from "@gap/process-model";
 import { DOCUMENT_CSS, renderHtml, renderMarkdown } from "@gap/renderers";
 import { useRef, useState, type ReactNode } from "react";
-import { DocPreview } from "../DocPreview";
-import { Modal } from "../components";
-import { download } from "../lib";
-import { useStore } from "../store";
+import { DocPreview } from "../../DocPreview";
+import { Modal } from "../../components";
+import { download } from "../../lib";
+import { useStore } from "../../store";
 
 /**
  * The parts every Output page (gap assessment, excipient, risk, MBR, sampling, TRD) shares: the download flow with its open-items

@@ -23,7 +23,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { HelpTip } from "../HelpTip";
 import { PageHeader } from "../PageHeader";
-import { CopyToOther } from "./CopyToOther";
+import { CopyToOther } from "./shared/CopyToOther";
 import { Empty } from "../components";
 import { APP_VERSION } from "../lib";
 import { href } from "../router";
@@ -31,7 +31,7 @@ import { useContent, useStore } from "../store";
 import { useTemplates, type StoredTemplate } from "../templates-store";
 import { useTrdWriteupLibrary } from "../trd-writeups-store";
 import { useVersionStamp } from "../version-ui";
-import { ReasonDialog } from "./ReasonDialog";
+import { ReasonDialog } from "./shared/ReasonDialog";
 
 const TITLE = "Match your headings";
 

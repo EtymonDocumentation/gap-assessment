@@ -10,9 +10,9 @@ import { documentFileStem, sideText } from "../lib";
 import { href } from "../router";
 import { useAssessment, useContent, useStageWording, useStore } from "../store";
 import { useVersionStamp } from "../version-ui";
-import { BUILTIN_RECORD, ExportHistory, useWordChoice, useWordExport, WORD_BUILDING_LABEL, WORD_EXPORT_HELP, WordPanelView } from "./document-panels";
-import { downloadDocument, useDownloadFlow } from "./document-output";
-import { DocumentSectionsBlock, ProcessStepsBlock, useScopeSummary } from "./ScopeEditor";
+import { BUILTIN_RECORD, ExportHistory, useWordChoice, useWordExport, WORD_BUILDING_LABEL, WORD_EXPORT_HELP, WordPanelView } from "./shared/document-panels";
+import { downloadDocument, useDownloadFlow } from "./shared/document-output";
+import { DocumentSectionsBlock, ProcessStepsBlock, useScopeSummary } from "./shared/ScopeEditor";
 
 /** Live preview of the generated document, with the scope panel, downloads (Markdown, HTML, Word) and the export history. */
 export function DocumentPage() {

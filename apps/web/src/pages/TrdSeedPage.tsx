@@ -11,7 +11,7 @@ import { href } from "../router";
 import { useModuleAllowed } from "../module-access";
 import { useContent, useStore } from "../store";
 import { useVersionStamp } from "../version-ui";
-import { BUILTIN_RECORD, ExportHistory, WORD_BUILDING_LABEL } from "./document-panels";
+import { BUILTIN_RECORD, ExportHistory, WORD_BUILDING_LABEL } from "./shared/document-panels";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 

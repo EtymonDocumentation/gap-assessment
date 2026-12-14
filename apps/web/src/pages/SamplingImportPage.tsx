@@ -42,7 +42,7 @@ import * as api from "../server/api";
 import { SERVER_MODE } from "../server/mode";
 import { StageChangeButton, useProjectStage } from "../stage-ui";
 import { useContent, useStore } from "../store";
-import { ImportDocPane } from "./ImportDocPane";
+import { ImportDocPane } from "./shared/ImportDocPane";
 import { AiTag } from "./TrdImportFields";
 import { SamplingFormButton, SamplingUploadButton } from "./SamplingUploadButton";
 

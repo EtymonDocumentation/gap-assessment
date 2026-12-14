@@ -3,15 +3,15 @@ import { BUILTIN_TEMPLATE_VERSION } from "@gap/docx/version";
 import { isExcipientFormat, isMbrFormat, isRiskFormat, isSamplingBomFormat, isSamplingCmoFormat, isSamplingFormat, isTrdDocumentFormat, isTrdFormat, optionalSectionTitle, rematchTrdMapping, setGapUnplacedChoice, setTrdUnplacedChoice, TRD_TO_COMPLETE_TEXT, trdHeadingPlan, trdHeadingsToComplete, trdLeftOut, trdUnitsOf, UNPLACED_LABEL, withAddedBack, type Assessment, type ContentBundle, type DocModel, type TrdUnitInfo, type UnplacedChoice, type UnplacedChoices } from "@gap/engine";
 import type { DocumentExport, Project, TemplateRecord, TrdDocument } from "@gap/process-model";
 import { useEffect, useMemo, useState } from "react";
-import { Empty } from "../components";
-import { loadDocx, useDocx, type DocxModule } from "../docx-loader";
-import { browserRasteriser } from "../figureRasteriser";
-import { dateTime, download, FORMAT_LABEL, MODE_HELP, MODE_LABEL, shortHash } from "../lib";
-import { HelpTip } from "../HelpTip";
-import { href } from "../router";
-import { useStore, whoLabel } from "../store";
+import { Empty } from "../../components";
+import { loadDocx, useDocx, type DocxModule } from "../../docx-loader";
+import { browserRasteriser } from "../../figureRasteriser";
+import { dateTime, download, FORMAT_LABEL, MODE_HELP, MODE_LABEL, shortHash } from "../../lib";
+import { HelpTip } from "../../HelpTip";
+import { href } from "../../router";
+import { useStore, whoLabel } from "../../store";
 import { UnplacedChoicesPanel, type UnplacedItem } from "./UnplacedChoicesPanel";
-import { recordOf, useTemplates, type StoredTemplate } from "../templates-store";
+import { recordOf, useTemplates, type StoredTemplate } from "../../templates-store";
 
 export const BUILTIN_RECORD: TemplateRecord = { mode: "builtin", name: "Built-in default", version: BUILTIN_TEMPLATE_VERSION };
 

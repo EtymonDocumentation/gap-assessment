@@ -1,6 +1,6 @@
 import { glossary } from "@gap/content";
 import { useId, useRef, useState, type ReactNode, type Ref } from "react";
-import { href } from "../router";
+import { href } from "../../router";
 
 /*
  * The shared interview card. One question: the prompt, the reason beside it (always visible), a hint with a glossary link, the input, and

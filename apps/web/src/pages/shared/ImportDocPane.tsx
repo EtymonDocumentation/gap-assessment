@@ -1,6 +1,6 @@
 import type { ViewBlock } from "@gap/engine";
 import type { RefObject } from "react";
-import { Empty } from "../components";
+import { Empty } from "../../components";
 
 /**
  * "Your document as read": the left pane of every upload review screen (TRD and sampling plan). It shows the file's headings, text and

@@ -2,7 +2,7 @@ import type { ImportedTemplate, TemplateAnalysis, TemplateMode } from "@gap/docx
 import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "../PageHeader";
 import { Empty, Modal } from "../components";
-import { ReasonDialog } from "./ReasonDialog";
+import { ReasonDialog } from "./shared/ReasonDialog";
 import { loadDocx, useDocx } from "../docx-loader";
 import { dateTime, download, MODE_LABEL, slug } from "../lib";
 import { addSampleHeadingsTemplate } from "../sample-headings-template";

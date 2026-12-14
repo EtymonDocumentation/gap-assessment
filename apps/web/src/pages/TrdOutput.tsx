@@ -10,9 +10,9 @@ import { APP_VERSION, documentFileStem } from "../lib";
 import { useRoute } from "../router";
 import { useContent, useStore } from "../store";
 import { useVersionStamp } from "../version-ui";
-import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, trdMatchState, useWordChoice, WordPanel } from "./document-panels";
-import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "./document-output";
-import { ReasonDialog } from "./ReasonDialog";
+import { BUILTIN_RECORD, ExportHistory, exportsOfDocument, GENERIC_MODES, trdMatchState, useWordChoice, WordPanel } from "./shared/document-panels";
+import { DocumentOutput, DocumentPreviewSection, ExportButton, PreviewToggle, useDownloadFlow, useExportRecorder } from "./shared/document-output";
+import { ReasonDialog } from "./shared/ReasonDialog";
 import type { Run } from "./SamplingFlow";
 import { TrdFormButton } from "./TrdUploadButton";
 

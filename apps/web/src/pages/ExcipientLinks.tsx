@@ -16,7 +16,7 @@ import { classText, useExcipientQuestions } from "../excipient-ui";
 import { href } from "../router";
 import { useModuleAllowed } from "../module-access";
 import { useAssessment, useStore } from "../store";
-import { ReasonDialog } from "./ReasonDialog";
+import { ReasonDialog } from "./shared/ReasonDialog";
 
 /**
  * "Linked to" on the page of one excipient (spec section 7): the gaps it relates to, the draft risk items started from it, and the

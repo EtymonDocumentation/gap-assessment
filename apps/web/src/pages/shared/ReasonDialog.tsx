@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal } from "../components";
+import { Modal } from "../../components";
 
 const EMPTY_REASON = "Write a short reason. It is kept in the change log.";
 

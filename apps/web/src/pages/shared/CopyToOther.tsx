@@ -1,11 +1,11 @@
 import { buildDocument, copyPlacements, stampDocument, trdLibraryUnits, type TrdMapping, type TrdPlacement } from "@gap/engine";
 import type { HeadingMapping, TemplateMapping } from "@gap/docx";
 import { useMemo, useState } from "react";
-import { useDocx } from "../docx-loader";
-import { useAssessment, useContent, useStore } from "../store";
-import { useTemplates, type StoredTemplate } from "../templates-store";
-import { useTrdWriteupLibrary } from "../trd-writeups-store";
-import { useVersionStamp } from "../version-ui";
+import { useDocx } from "../../docx-loader";
+import { useAssessment, useContent, useStore } from "../../store";
+import { useTemplates, type StoredTemplate } from "../../templates-store";
+import { useTrdWriteupLibrary } from "../../trd-writeups-store";
+import { useVersionStamp } from "../../version-ui";
 
 /**
  * "Copy to the other document" (ease-of-use pass 3, row 13). A template keeps one heading set-up per document (the gap assessment's "Heading

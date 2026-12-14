@@ -13,7 +13,7 @@ import { AddExcipientForm } from "./ExcipientAdd";
 import { ExcipientInterview, type ExcipientShow } from "./ExcipientInterview";
 import { ExcipientOutput } from "./ExcipientOutput";
 import { ExcipientSpecs } from "./ExcipientSpecs";
-import { ReasonDialog } from "./ReasonDialog";
+import { ReasonDialog } from "./shared/ReasonDialog";
 
 const TAB_INFO: Omit<TabDef<ExcipientTab>, "label">[] = [
   {

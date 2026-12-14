@@ -2,7 +2,7 @@ import { type AnswerPlace, checkLimits, type InterviewAnswer, type InterviewQues
 import type { Source, TrdDocument, TrdItem, TrdLimits } from "@gap/process-model";
 import { useId, useRef, useState, type Ref } from "react";
 import { href } from "../router";
-import { InterviewCardBase, UnitControl, type CardCtx, type CardDraft, type CardExitDraft, type CardKit } from "./InterviewCardBase";
+import { InterviewCardBase, UnitControl, type CardCtx, type CardDraft, type CardExitDraft, type CardKit } from "./shared/InterviewCardBase";
 import { SourcePicker, type Where } from "./TrdSourcePicker";
 
 type Part = "setPoint" | "nor" | "par";
