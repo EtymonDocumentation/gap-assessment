@@ -3,6 +3,7 @@ import { SCHEMA_VERSION, newId } from "../entries";
 import { isValidCustomKey } from "../custom";
 import { categoryToType, samplingStateSchema } from "../sampling";
 import { EXPORT_FORMAT_IDS } from "../export-formats";
+import { REVIEW_DOCS, type ReviewDoc } from "../doc-kinds";
 import { riskStateSchema } from "../risk";
 import { trdStateSchema } from "../trd";
 import { mbrStateSchema } from "../mbr";
@@ -228,7 +229,9 @@ export const documentStateSchema = z.object({
 const versionKind = z.enum(["start", "stage-change", "manual", "before-change"]);
 const reviewItemSchema = z.object({
   key: z.string(),
-  doc: z.enum(["gap", "trd", "sampling", "mbr", "risk"]),
+  // Read from the document-kind list (not typed out here) so every document that can have a stage review is accepted on
+  // load. A hand-typed list once left the excipient assessment out, so such an item would have been refused.
+  doc: z.enum(REVIEW_DOCS as [ReviewDoc, ...ReviewDoc[]]),
   title: z.string(),
   before: z.string(),
   after: z.string(),

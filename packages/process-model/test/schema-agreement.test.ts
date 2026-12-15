@@ -15,7 +15,7 @@ type Inferred = z.infer<typeof projectSchema>;
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const yes = <T extends true>(): T | undefined => undefined;
 
-// Everything except the two places listed below must agree exactly, both ways.
+// Everything except the place listed below must agree exactly, both ways.
 type Checked<P> = Omit<P, "document" | "versionHistory">;
 type DocumentChecked<P> = Omit<P extends { document: infer D } ? D : never, "archivedReview">;
 yes<Same<Checked<Inferred>, Checked<Project>>>();
@@ -25,26 +25,37 @@ yes<Same<DocumentChecked<Inferred>, DocumentChecked<Project>>>();
 // untyped JSON (`unknown[]`) while the type describes what they used to hold. The type is the narrower reading of the same data.
 yes<Same<NonNullable<Project["document"]["archivedReview"]> extends NonNullable<Inferred["document"]["archivedReview"]> ? 1 : 0, 1>>();
 
-// KNOWN difference 2 (a real mismatch, reported, not changed here): the type lets a stage-review item belong to the excipient
-// document, the schema's list of documents leaves it out, so such an item would be refused when the project is loaded.
-// When the schema is fixed this line stops compiling: delete KNOWN difference 2 and use the full check on `reviews` instead.
+// The version history agrees in full, including which documents a stage-review item may belong to. That list used to be
+// typed out in the schema and left the excipient assessment out; it is now read from the document-kind list, so a new
+// document with a stage review is accepted on load without a second edit.
 type VHI = NonNullable<Inferred["versionHistory"]>;
 type VHP = NonNullable<Project["versionHistory"]>;
-yes<Same<VHI["entries"], VHP["entries"]>>();
-yes<Same<VHI["removed"], VHP["removed"]>>();
-type ReviewItemDoc = NonNullable<Inferred["versionHistory"]>["reviews"][number]["items"][number]["doc"];
-yes<Same<Exclude<ReviewDoc, ReviewItemDoc>, "excipient">>();
-yes<Same<Exclude<ReviewItemDoc, ReviewDoc>, never>>();
-
-// The rest of a stage review agrees: everything except the item's document is the same both ways.
-type StageReviewOf<P> = NonNullable<P extends { versionHistory?: infer V } ? V : never> extends { reviews: (infer R)[] } ? R : never;
-type ItemOf<P> = StageReviewOf<P> extends { items: (infer I)[] } ? Omit<I, "doc"> : never;
-yes<Same<Omit<StageReviewOf<Inferred>, "items">, Omit<StageReviewOf<Project>, "items">>>();
-yes<Same<ItemOf<Inferred>, ItemOf<Project>>>();
+yes<Same<VHI, VHP>>();
+type ReviewItemDoc = VHI["reviews"][number]["items"][number]["doc"];
+yes<Same<ReviewItemDoc, ReviewDoc>>();
 
 describe("the project schema and the Project type agree (review finding A3)", () => {
   it.each(Object.keys(demos) as (keyof typeof demos)[])("the %s demonstration project survives a save and load unchanged", (id) => {
     const demo = buildDemoProject(content, demos[id]);
     expect(parseProject(JSON.parse(JSON.stringify(demo)))).toEqual(demo);
+  });
+
+  it("loads a stage review with an item for every document that can have one, the excipient assessment included", () => {
+    const demo = buildDemoProject(content, demos[Object.keys(demos)[0] as keyof typeof demos]);
+    const docs: ReviewDoc[] = ["gap", "trd", "sampling", "mbr", "risk", "excipient"];
+    const project: Project = {
+      ...demo,
+      versionHistory: {
+        entries: demo.versionHistory?.entries ?? [],
+        reviews: [
+          {
+            id: "review-1", versionId: "version-1", versionLabel: "1", toStage: "Clinical", direction: "first-set",
+            reason: "Stage set", at: "2026-12-14T10:00:00.000Z", by: "Reviewer",
+            items: docs.map((doc) => ({ key: `${doc}-1`, doc, title: "Check the wording", before: "", after: "", check: "Read it", link: "/" })),
+          },
+        ],
+      },
+    };
+    expect(parseProject(JSON.parse(JSON.stringify(project))).versionHistory?.reviews[0]?.items.map((i) => i.doc)).toEqual(docs);
   });
 });
